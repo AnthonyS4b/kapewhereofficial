@@ -1,0 +1,454 @@
+-- KapeWhere initial schema
+-- Run this in the Supabase SQL editor or through the Supabase CLI.
+--
+-- Design notes:
+--   * No cafe-owner accounts. Cafes are added and corrected through suggestions.
+--   * Core cafe fields live on `cafes`; flexible work attributes live in
+--     `cafe_attributes` as key/value rows with confidence and verification dates.
+--   * `cafe_search` pivots the most-used attributes into columns for filtering.
+--   * Reviews and suggestions are written by contributors; admins moderate.
+
+create extension if not exists pgcrypto;
+
+-- ---------------------------------------------------------------------------
+-- Profiles (contributors and admins, never cafe owners)
+-- ---------------------------------------------------------------------------
+
+create table public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  display_name text,
+  avatar_url text,
+  role text not null default 'contributor'
+    check (role in ('contributor', 'admin')),
+  trust_level integer not null default 0
+    check (trust_level between 0 and 3),
+  accepted_edits integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.profiles (id, display_name)
+  values (
+    new.id,
+    coalesce(
+      new.raw_user_meta_data ->> 'full_name',
+      split_part(coalesce(new.email, 'contributor'), '@', 1)
+    )
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+create trigger on_auth_user_created
+after insert on auth.users
+for each row execute function public.handle_new_user();
+
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.profiles
+    where id = auth.uid() and role = 'admin'
+  );
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Cafes
+-- ---------------------------------------------------------------------------
+
+create table public.cafes (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  name text not null,
+  description text,
+  address_line text not null,
+  barangay text,
+  city text not null,
+  province text,
+  lat double precision not null check (lat between -90 and 90),
+  lng double precision not null check (lng between -180 and 180),
+  price_band smallint not null default 2 check (price_band between 1 and 4),
+  cheapest_drink numeric(8, 2),
+  avg_drink numeric(8, 2),
+  opens_at time,
+  closes_at time,
+  is_24h boolean not null default false,
+  closed_days text[] not null default '{}',
+  phone text,
+  facebook_url text,
+  instagram_url text,
+  status text not null default 'draft'
+    check (status in ('draft', 'published', 'temporarily_closed', 'closed', 'archived')),
+  work_score numeric(3, 1) check (work_score between 0 and 5),
+  last_verified_at timestamptz,
+  verified_by uuid references public.profiles (id) on delete set null,
+  confirmations integer not null default 0,
+  created_by uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index cafes_geo_idx on public.cafes (lat, lng);
+create index cafes_status_idx on public.cafes (status);
+create index cafes_city_idx on public.cafes (city);
+
+-- Flexible, verifiable attributes. `value` is JSONB so a boolean, number, or
+-- string all fit the same table.
+create table public.cafe_attributes (
+  id uuid primary key default gen_random_uuid(),
+  cafe_id uuid not null references public.cafes (id) on delete cascade,
+  key text not null,
+  value jsonb not null,
+  confidence numeric(3, 2) not null default 0.50
+    check (confidence between 0 and 1),
+  source text not null default 'community'
+    check (source in ('field', 'owner', 'community', 'import', 'partner')),
+  last_verified_at timestamptz,
+  verified_by uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (cafe_id, key)
+);
+
+create index cafe_attributes_key_idx on public.cafe_attributes (key);
+
+create table public.cafe_photos (
+  id uuid primary key default gen_random_uuid(),
+  cafe_id uuid not null references public.cafes (id) on delete cascade,
+  storage_path text not null,
+  alt text,
+  credit text,
+  sort_order integer not null default 0,
+  created_by uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------------------
+-- Reviews
+-- ---------------------------------------------------------------------------
+
+create table public.reviews (
+  id uuid primary key default gen_random_uuid(),
+  cafe_id uuid not null references public.cafes (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  overall smallint not null check (overall between 1 and 5),
+  work smallint check (work between 1 and 5),
+  coffee smallint check (coffee between 1 and 5),
+  vibe smallint check (vibe between 1 and 5),
+  body text,
+  visited_at date,
+  status text not null default 'published'
+    check (status in ('published', 'pending', 'hidden')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index reviews_cafe_idx on public.reviews (cafe_id, created_at desc);
+create unique index reviews_one_per_user_per_cafe
+  on public.reviews (cafe_id, user_id);
+
+create table public.review_tags (
+  review_id uuid not null references public.reviews (id) on delete cascade,
+  tag text not null,
+  primary key (review_id, tag)
+);
+
+-- ---------------------------------------------------------------------------
+-- Suggestions and moderation
+-- ---------------------------------------------------------------------------
+
+create table public.suggestions (
+  id uuid primary key default gen_random_uuid(),
+  type text not null
+    check (type in ('new_cafe', 'edit', 'closed', 'duplicate')),
+  cafe_id uuid references public.cafes (id) on delete set null,
+  payload jsonb not null,
+  evidence_urls text[] not null default '{}',
+  note text,
+  status text not null default 'pending'
+    check (status in ('pending', 'needs_info', 'approved', 'rejected')),
+  submitted_by uuid references public.profiles (id) on delete set null,
+  reviewed_by uuid references public.profiles (id) on delete set null,
+  reviewed_at timestamptz,
+  admin_note text,
+  created_at timestamptz not null default now()
+);
+
+create index suggestions_status_idx
+  on public.suggestions (status, created_at);
+
+create table public.audit_log (
+  id uuid primary key default gen_random_uuid(),
+  actor_id uuid references public.profiles (id) on delete set null,
+  action text not null,
+  entity text not null,
+  entity_id uuid,
+  before jsonb,
+  after jsonb,
+  created_at timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------------------
+-- Lists
+-- ---------------------------------------------------------------------------
+
+create table public.lists (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  title text not null,
+  slug text not null unique,
+  description text,
+  is_public boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table public.list_items (
+  list_id uuid not null references public.lists (id) on delete cascade,
+  cafe_id uuid not null references public.cafes (id) on delete cascade,
+  position integer not null default 0,
+  note text,
+  primary key (list_id, cafe_id)
+);
+
+-- ---------------------------------------------------------------------------
+-- Search view: pivots common attributes for filtering
+-- ---------------------------------------------------------------------------
+
+create or replace view public.cafe_search
+with (security_invoker = true) as
+select
+  c.*,
+  (
+    select (a.value #>> '{}')::numeric
+    from public.cafe_attributes a
+    where a.cafe_id = c.id and a.key = 'wifi_mbps'
+  ) as wifi_mbps,
+  (
+    select a.value #>> '{}'
+    from public.cafe_attributes a
+    where a.cafe_id = c.id and a.key = 'outlet_coverage'
+  ) as outlet_coverage,
+  (
+    select a.value #>> '{}'
+    from public.cafe_attributes a
+    where a.cafe_id = c.id and a.key = 'noise_level'
+  ) as noise_level,
+  (
+    select (a.value #>> '{}')::boolean
+    from public.cafe_attributes a
+    where a.cafe_id = c.id and a.key = 'aircon'
+  ) as aircon,
+  (
+    select (a.value #>> '{}')::integer
+    from public.cafe_attributes a
+    where a.cafe_id = c.id and a.key = 'seats'
+  ) as seats
+from public.cafes c
+where c.status = 'published';
+
+-- ---------------------------------------------------------------------------
+-- updated_at triggers
+-- ---------------------------------------------------------------------------
+
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+create trigger cafes_updated_at
+before update on public.cafes
+for each row execute function public.set_updated_at();
+
+create trigger cafe_attributes_updated_at
+before update on public.cafe_attributes
+for each row execute function public.set_updated_at();
+
+create trigger reviews_updated_at
+before update on public.reviews
+for each row execute function public.set_updated_at();
+
+create trigger lists_updated_at
+before update on public.lists
+for each row execute function public.set_updated_at();
+
+-- ---------------------------------------------------------------------------
+-- Row-level security
+-- ---------------------------------------------------------------------------
+
+alter table public.profiles enable row level security;
+alter table public.cafes enable row level security;
+alter table public.cafe_attributes enable row level security;
+alter table public.cafe_photos enable row level security;
+alter table public.reviews enable row level security;
+alter table public.review_tags enable row level security;
+alter table public.suggestions enable row level security;
+alter table public.audit_log enable row level security;
+alter table public.lists enable row level security;
+alter table public.list_items enable row level security;
+
+-- Profiles: public display names, no self-serve role changes yet.
+create policy "Profiles are publicly readable"
+  on public.profiles for select
+  using (true);
+
+-- Cafes: public read for published listings, admins manage everything.
+create policy "Published cafes are publicly readable"
+  on public.cafes for select
+  using (status = 'published');
+
+create policy "Admins manage cafes"
+  on public.cafes for all
+  using (public.is_admin())
+  with check (public.is_admin());
+
+-- Attributes/photos follow their cafe's visibility.
+create policy "Attributes of published cafes are readable"
+  on public.cafe_attributes for select
+  using (
+    exists (
+      select 1 from public.cafes c
+      where c.id = cafe_id and c.status = 'published'
+    )
+  );
+
+create policy "Admins manage attributes"
+  on public.cafe_attributes for all
+  using (public.is_admin())
+  with check (public.is_admin());
+
+create policy "Photos of published cafes are readable"
+  on public.cafe_photos for select
+  using (
+    exists (
+      select 1 from public.cafes c
+      where c.id = cafe_id and c.status = 'published'
+    )
+  );
+
+create policy "Admins manage photos"
+  on public.cafe_photos for all
+  using (public.is_admin())
+  with check (public.is_admin());
+
+-- Reviews: anyone can read published reviews; signed-in users write their own.
+create policy "Published reviews are readable"
+  on public.reviews for select
+  using (status = 'published');
+
+create policy "Users insert their own reviews"
+  on public.reviews for insert
+  with check (auth.uid() = user_id and status = 'published');
+
+create policy "Users update their own reviews"
+  on public.reviews for update
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id and status = 'published');
+
+create policy "Users delete their own reviews"
+  on public.reviews for delete
+  using (auth.uid() = user_id);
+
+create policy "Tags of published reviews are readable"
+  on public.review_tags for select
+  using (
+    exists (
+      select 1 from public.reviews r
+      where r.id = review_id and r.status = 'published'
+    )
+  );
+
+create policy "Users add tags to their own reviews"
+  on public.review_tags for insert
+  with check (
+    exists (
+      select 1 from public.reviews r
+      where r.id = review_id and r.user_id = auth.uid()
+    )
+  );
+
+-- Suggestions: anonymous submissions go through the server API. Signed-in
+-- users can submit directly and read their own history.
+create policy "Users submit suggestions as themselves"
+  on public.suggestions for insert
+  with check (auth.uid() = submitted_by);
+
+create policy "Users read their own suggestions"
+  on public.suggestions for select
+  using (auth.uid() = submitted_by or public.is_admin());
+
+create policy "Admins manage suggestions"
+  on public.suggestions for all
+  using (public.is_admin())
+  with check (public.is_admin());
+
+create policy "Admins read audit log"
+  on public.audit_log for select
+  using (public.is_admin());
+
+-- Lists: public lists are readable by anyone; owners manage their own.
+create policy "Public lists are readable"
+  on public.lists for select
+  using (is_public or auth.uid() = user_id);
+
+create policy "Users manage their own lists"
+  on public.lists for all
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+create policy "Items of visible lists are readable"
+  on public.list_items for select
+  using (
+    exists (
+      select 1 from public.lists l
+      where l.id = list_id and (l.is_public or l.user_id = auth.uid())
+    )
+  );
+
+create policy "Users manage items in their own lists"
+  on public.list_items for all
+  using (
+    exists (
+      select 1 from public.lists l
+      where l.id = list_id and l.user_id = auth.uid()
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.lists l
+      where l.id = list_id and l.user_id = auth.uid()
+    )
+  );
+
+-- ---------------------------------------------------------------------------
+-- Storage (run once, or create the bucket in the Supabase dashboard)
+-- ---------------------------------------------------------------------------
+
+insert into storage.buckets (id, name, public)
+values ('cafe-photos', 'cafe-photos', true)
+on conflict (id) do nothing;
+
+create policy "Cafe photos are publicly readable"
+  on storage.objects for select
+  using (bucket_id = 'cafe-photos');
+
+create policy "Authed users upload cafe photos"
+  on storage.objects for insert
+  with check (bucket_id = 'cafe-photos' and auth.role() = 'authenticated');
