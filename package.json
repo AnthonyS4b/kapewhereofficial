@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "postinstall": "node scripts/sync-maplibre-worker.mjs",
+    "check:supabase": "node scripts/check-supabase.mjs",
     "seed:sql": "node scripts/generate-seed-sql.mjs",
     "sync:maplibre-worker": "node scripts/sync-maplibre-worker.mjs"
   },

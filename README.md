@@ -44,6 +44,7 @@ npm run lint
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY` (server only; never expose it)
 5. Restart `npm run dev`.
+6. Run `npm run check:supabase` to verify the public reads and keys.
 
 The suggestion form will now insert into `suggestions` with `status = 'pending'`
 instead of returning demo mode. New cafes use `type = 'new_cafe'`; corrections
@@ -82,6 +83,7 @@ supabase/
   seed.sql                    Generated sample cafes + attributes
 scripts/
   generate-seed-sql.mjs       Regenerates supabase/seed.sql
+  check-supabase.mjs          Verifies env + public reads
   sync-maplibre-worker.mjs    Copies the MapLibre worker into /public
 docs/
   BUILD-PLAN.md               Architecture, sprints, definition of done
