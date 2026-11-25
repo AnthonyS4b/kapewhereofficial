@@ -33,6 +33,21 @@ npm run build
 npm run lint
 ```
 
+## Supabase setup
+
+1. Create a Supabase project in the Singapore region.
+2. In the SQL editor, run `supabase/migrations/0001_init.sql`.
+3. Then run `supabase/seed.sql` to load the 12 sample Quezon City cafes.
+4. Copy `.env.example` to `.env.local` and fill in:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY` (server only; never expose it)
+5. Restart `npm run dev`.
+
+The suggestion form will now insert into `suggestions` with `status = 'pending'`
+instead of returning demo mode. The seed file is generated from
+`src/data/cafes.ts`; after editing the sample data, run `npm run seed:sql`.
+
 ## Project structure
 
 ```text
@@ -57,7 +72,9 @@ src/
     supabase/admin.ts         Server-only Supabase client
 supabase/
   migrations/0001_init.sql    Initial schema + RLS
+  seed.sql                    Generated sample cafes + attributes
 scripts/
+  generate-seed-sql.mjs       Regenerates supabase/seed.sql
   sync-maplibre-worker.mjs    Copies the MapLibre worker into /public
 docs/
   BUILD-PLAN.md               Architecture, sprints, definition of done
