@@ -1,14 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
+  ArrowLeft,
   CheckCircle2,
   Coffee,
   Info,
   Loader2,
+  PencilLine,
   Send,
   ShieldCheck,
 } from "lucide-react";
+import type { Cafe } from "@/lib/types";
 
 interface FormState {
   cafeName: string;
@@ -26,14 +30,17 @@ interface FormState {
 
 type Status = "idle" | "submitting" | "success" | "error";
 
-const initialForm = (cafeName: string): FormState => ({
-  cafeName,
-  address: "",
-  city: "Quezon City",
+const initialForm = (
+  cafeName: string,
+  editCafe?: Cafe | null,
+): FormState => ({
+  cafeName: editCafe?.name ?? cafeName,
+  address: editCafe?.address ?? "",
+  city: editCafe?.city ?? "Quezon City",
   facebookUrl: "",
-  wifiMbps: "",
-  outletCoverage: "unsure",
-  noiseLevel: "unsure",
+  wifiMbps: editCafe?.wifiMbps != null ? String(editCafe.wifiMbps) : "",
+  outletCoverage: editCafe?.outletCoverage ?? "unsure",
+  noiseLevel: editCafe?.noiseLevel ?? "unsure",
   notes: "",
   evidenceUrl: "",
   submitterName: "",
@@ -46,10 +53,15 @@ const labelClass = "mb-1.5 block text-xs font-semibold text-espresso/70";
 
 export default function SuggestionForm({
   defaultCafeName = "",
+  editCafe = null,
 }: {
   defaultCafeName?: string;
+  editCafe?: Cafe | null;
 }) {
-  const [form, setForm] = useState<FormState>(initialForm(defaultCafeName));
+  const isEdit = editCafe !== null;
+  const [form, setForm] = useState<FormState>(() =>
+    initialForm(defaultCafeName, editCafe),
+  );
   const [status, setStatus] = useState<Status>("idle");
   const [mode, setMode] = useState<"demo" | "stored" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -65,6 +77,8 @@ export default function SuggestionForm({
 
     const payload = {
       ...form,
+      type: isEdit ? "edit" : "new_cafe",
+      cafeSlug: editCafe?.slug ?? "",
       wifiMbps: form.wifiMbps.trim() ? Number(form.wifiMbps) : null,
     };
 
@@ -111,7 +125,9 @@ export default function SuggestionForm({
         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-emerald-950">
           {mode === "demo"
             ? "Demo mode: Supabase isn't connected yet, so this submission wasn't stored. Once it is connected, suggestions go to the review queue."
-            : "Your suggestion is in the review queue. We check new cafes before publishing them, so expect a short wait."}
+            : isEdit
+              ? "Your correction is in the review queue. We check edits against the cafe before updating the listing."
+              : "Your suggestion is in the review queue. We check new cafes before publishing them, so expect a short wait."}
         </p>
         {mode === "demo" && (
           <p className="mx-auto mt-4 max-w-md rounded-lg bg-white/70 px-3 py-2 text-[11px] leading-5 text-emerald-950">
@@ -119,18 +135,28 @@ export default function SuggestionForm({
             to persist suggestions.
           </p>
         )}
-        <button
-          type="button"
-          onClick={() => {
-            setForm(initialForm(""));
-            setStatus("idle");
-            setMode(null);
-          }}
-          className="mt-6 inline-flex h-10 items-center gap-2 rounded-lg border border-emerald-300 bg-white px-4 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100"
-        >
-          <Coffee className="size-4" />
-          Suggest another cafe
-        </button>
+        {isEdit && editCafe ? (
+          <Link
+            href={`/cafes/${editCafe.slug}`}
+            className="mt-6 inline-flex h-10 items-center gap-2 rounded-lg border border-emerald-300 bg-white px-4 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100"
+          >
+            <ArrowLeft className="size-4" />
+            Back to {editCafe.name}
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setForm(initialForm(""));
+              setStatus("idle");
+              setMode(null);
+            }}
+            className="mt-6 inline-flex h-10 items-center gap-2 rounded-lg border border-emerald-300 bg-white px-4 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100"
+          >
+            <Coffee className="size-4" />
+            Suggest another cafe
+          </button>
+        )}
       </div>
     );
   }
@@ -140,6 +166,28 @@ export default function SuggestionForm({
       onSubmit={handleSubmit}
       className="rounded-2xl border border-espresso/10 bg-white p-5 shadow-sm sm:p-7"
     >
+      {isEdit && editCafe && (
+        <div className="mb-4 flex items-start gap-3 rounded-xl border border-caramel/25 bg-[#fdf6ec] p-4">
+          <PencilLine className="mt-0.5 size-5 shrink-0 text-caramel" />
+          <div>
+            <p className="text-sm font-semibold">
+              Suggesting an edit for {editCafe.name}
+            </p>
+            <p className="mt-1 text-xs leading-5 text-espresso/65">
+              Current details are prefilled. Change what&apos;s wrong and add a
+              note about what changed.
+            </p>
+            <Link
+              href={`/cafes/${editCafe.slug}`}
+              className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-caramel-ink underline decoration-caramel/30 underline-offset-2"
+            >
+              <ArrowLeft className="size-3" />
+              Back to the cafe
+            </Link>
+          </div>
+        </div>
+      )}
+
       <div className="flex items-start gap-3 rounded-xl bg-[#f4efe6] p-4">
         <ShieldCheck className="mt-0.5 size-5 shrink-0 text-emerald-700" />
         <div>
@@ -296,7 +344,11 @@ export default function SuggestionForm({
               value={form.notes}
               onChange={(event) => update("notes", event.target.value)}
               rows={4}
-              placeholder="What makes this cafe good for studying or working? Any time limits, minimum spend, or quirks?"
+              placeholder={
+                isEdit
+                  ? "What changed? e.g. new closing time, outlets were removed, faster wifi."
+                  : "What makes this cafe good for studying or working? Any time limits, minimum spend, or quirks?"
+              }
               className="w-full rounded-lg border border-espresso/15 bg-white px-3 py-2.5 text-sm text-espresso outline-none transition placeholder:text-espresso/55 focus:border-caramel/60 focus:ring-4 focus:ring-caramel/10"
             />
           </div>
@@ -350,7 +402,11 @@ export default function SuggestionForm({
           ) : (
             <Send className="size-4" />
           )}
-          {status === "submitting" ? "Sending…" : "Submit suggestion"}
+          {status === "submitting"
+            ? "Sending…"
+            : isEdit
+              ? "Submit correction"
+              : "Submit suggestion"}
         </button>
       </div>
     </form>

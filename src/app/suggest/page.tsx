@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { notFound } from "next/navigation";
 import SuggestionForm from "@/components/suggestion-form";
+import { getCafeBySlug } from "@/lib/queries";
 import { Coffee, MapPin, ShieldCheck } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Suggest a cafe",
   description:
-    "Know a good study or work cafe in the Philippines? Suggest it to KapeWhere. No account needed.",
+    "Know a good study or work cafe in the Philippines, or spotted something out of date? Suggest a cafe or correction to KapeWhere. No account needed.",
 };
 
 export default function SuggestPage({
   searchParams,
 }: {
-  searchParams: Promise<{ cafe?: string }>;
+  searchParams: Promise<{ cafe?: string; edit?: string }>;
 }) {
   return (
     <>
@@ -24,11 +26,12 @@ export default function SuggestPage({
             Community suggestions
           </div>
           <h1 className="mt-5 font-display text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
-            Know a cafe we missed?
+            Help improve the map.
           </h1>
           <p className="mt-3 max-w-xl text-base leading-7 text-espresso/65">
-            Add it to the map. A link, a photo, or a quick note is enough — we
-            verify every cafe before publishing.
+            Add a missing cafe or correct details on an existing one. A link, a
+            photo, or a quick note is enough — we verify every change before
+            publishing.
           </p>
           <div className="mt-5 flex flex-wrap gap-4 text-[11px] font-medium text-espresso/65">
             <span className="inline-flex items-center gap-1.5">
@@ -55,8 +58,15 @@ export default function SuggestPage({
 async function SuggestionFormWithParams({
   searchParams,
 }: {
-  searchParams: Promise<{ cafe?: string }>;
+  searchParams: Promise<{ cafe?: string; edit?: string }>;
 }) {
-  const { cafe } = await searchParams;
-  return <SuggestionForm defaultCafeName={cafe ?? ""} />;
+  const { cafe: cafeName, edit } = await searchParams;
+
+  if (edit) {
+    const cafe = await getCafeBySlug(edit);
+    if (!cafe) notFound();
+    return <SuggestionForm editCafe={cafe} />;
+  }
+
+  return <SuggestionForm defaultCafeName={cafeName ?? ""} />;
 }

@@ -15,7 +15,7 @@ Walking skeleton / Sprint 0.
 - 12 fictional Quezon City cafes for UI development.
 - Search, filters, sort, geolocation, and a MapLibre map.
 - Cafe detail pages with a transparent work score.
-- Suggest-a-cafe form with validation; demo mode until Supabase is configured.
+- Suggest-a-cafe and suggest-an-edit forms with validation; demo mode until Supabase is configured.
 - Postgres schema, RLS, and generated seed SQL ready for Supabase.
 - Cafe reads use Supabase when configured and fall back to the sample data.
 
@@ -46,10 +46,12 @@ npm run lint
 5. Restart `npm run dev`.
 
 The suggestion form will now insert into `suggestions` with `status = 'pending'`
-instead of returning demo mode. Home, cafe detail, and sitemap reads come from
-the `cafe_search` view and `cafe_attributes`; if the Supabase query fails, they
-fall back to the sample data and log the error. The seed file is generated from
-`src/data/cafes.ts`; after editing the sample data, run `npm run seed:sql`.
+instead of returning demo mode. New cafes use `type = 'new_cafe'`; corrections
+opened from a cafe page use `type = 'edit'` and link to that cafe. Home, cafe
+detail, and sitemap reads come from the `cafe_search` view and
+`cafe_attributes`; if the Supabase query fails, they fall back to the sample
+data and log the error. The seed file is generated from `src/data/cafes.ts`;
+after editing the sample data, run `npm run seed:sql`.
 
 ## Project structure
 

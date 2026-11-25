@@ -76,7 +76,7 @@ export default async function CafePage({
   const mapUrl = `https://www.google.com/maps/dir/?api=1&destination=${cafe.lat},${cafe.lng}`;
   const transitUrl = `${mapUrl}&travelmode=transit`;
   const walkUrl = `${mapUrl}&travelmode=walking`;
-  const suggestUrl = `/suggest?cafe=${encodeURIComponent(cafe.name)}`;
+  const suggestUrl = `/suggest?edit=${encodeURIComponent(cafe.slug)}`;
 
   const essentials = [
     {

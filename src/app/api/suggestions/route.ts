@@ -30,8 +30,36 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, mode: "demo" });
   }
 
+  let cafeId: string | null = null;
+
+  if (data.type === "edit" && data.cafeSlug) {
+    const { data: cafe, error: cafeError } = await supabase
+      .from("cafes")
+      .select("id")
+      .eq("slug", data.cafeSlug)
+      .maybeSingle();
+
+    if (cafeError) {
+      console.error("Could not look up cafe for edit suggestion", cafeError);
+      return NextResponse.json(
+        { error: "Could not check that cafe. Please try again." },
+        { status: 500 },
+      );
+    }
+
+    if (!cafe) {
+      return NextResponse.json(
+        { error: "That cafe no longer exists. Try suggesting it as a new cafe." },
+        { status: 400 },
+      );
+    }
+
+    cafeId = cafe.id;
+  }
+
   const { error } = await supabase.from("suggestions").insert({
-    type: "new_cafe",
+    type: data.type,
+    cafe_id: cafeId,
     payload: {
       name: data.cafeName,
       address: data.address,

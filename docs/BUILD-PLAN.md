@@ -14,7 +14,7 @@
 - Seeded Quezon City walking skeleton with 12 fictional cafes.
 - Home: search, work-friendly filters, sort, geolocation, MapLibre map.
 - Cafe detail pages with work score breakdown, menu highlights, commute note, directions.
-- Suggest-a-cafe form with Zod validation and an API route; demo mode when Supabase is absent, `suggestions` insert when configured.
+- Suggest-a-cafe and suggest-an-edit form with Zod validation and an API route; demo mode when Supabase is absent, `suggestions` insert when configured.
 - Public cafe reads through `cafe_search` + `cafe_attributes` with a seed-data fallback.
 - Postgres schema for cafes, attributes, reviews, suggestions, lists, photos, and audit logs.
 - Generated `supabase/seed.sql` for the 12 sample cafes and their work attributes.
