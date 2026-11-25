@@ -22,14 +22,6 @@ export default function SiteFooter() {
           <Link href="/suggest" className="transition hover:text-espresso">
             Suggest a cafe
           </Link>
-          <a
-            href="https://github.com"
-            target="_blank"
-            rel="noreferrer"
-            className="transition hover:text-espresso"
-          >
-            GitHub
-          </a>
         </div>
       </div>
     </footer>

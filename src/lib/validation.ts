@@ -14,7 +14,7 @@ export const suggestionSchema = z.object({
     .trim()
     .min(5, "Please enter a street or landmark.")
     .max(300, "That address is too long."),
-  city: z.string().trim().min(2).max(80).default("Quezon City"),
+  city: z.string().trim().max(80).optional().or(z.literal("")),
   facebookUrl: z
     .string()
     .trim()

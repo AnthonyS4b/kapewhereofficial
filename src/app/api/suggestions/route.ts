@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     payload: {
       name: data.cafeName,
       address: data.address,
-      city: data.city,
+      city: data.city || "Quezon City",
       facebook_url: data.facebookUrl || null,
       wifi_mbps: data.wifiMbps ?? null,
       outlet_coverage: data.outletCoverage,

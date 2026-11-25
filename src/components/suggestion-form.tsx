@@ -79,10 +79,16 @@ export default function SuggestionForm({
         ok?: boolean;
         mode?: "demo" | "stored";
         error?: string;
+        issues?: Record<string, string[]>;
       };
 
       if (!response.ok) {
-        setError(json.error ?? "Something went wrong. Please try again.");
+        const firstIssue = json.issues
+          ? Object.values(json.issues).flat()[0]
+          : undefined;
+        setError(
+          firstIssue ?? json.error ?? "Something went wrong. Please try again.",
+        );
         setStatus("error");
         return;
       }
@@ -103,14 +109,14 @@ export default function SuggestionForm({
           Salamat!
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-emerald-950">
-          Your suggestion is in the review queue. We check new cafes before
-          publishing them, so expect a short wait.
+          {mode === "demo"
+            ? "Demo mode: Supabase isn't connected yet, so this submission wasn't stored. Once it is connected, suggestions go to the review queue."
+            : "Your suggestion is in the review queue. We check new cafes before publishing them, so expect a short wait."}
         </p>
         {mode === "demo" && (
           <p className="mx-auto mt-4 max-w-md rounded-lg bg-white/70 px-3 py-2 text-[11px] leading-5 text-emerald-950">
-            Demo mode: Supabase isn&apos;t connected yet, so this submission
-            wasn&apos;t stored. Add your keys to{" "}
-            <code className="font-mono">.env.local</code> to persist it.
+            Add your Supabase keys to <code className="font-mono">.env.local</code>{" "}
+            to persist suggestions.
           </p>
         )}
         <button
