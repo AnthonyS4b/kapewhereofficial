@@ -1,6 +1,8 @@
 import CafeExplorer from "@/components/cafe-explorer";
-import { cafes } from "@/lib/cafes";
+import { getPublishedCafes } from "@/lib/queries";
 
-export default function Home() {
+export default async function Home() {
+  const cafes = await getPublishedCafes();
+
   return <CafeExplorer cafes={cafes} />;
 }

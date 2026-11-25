@@ -1,4 +1,3 @@
-import { cafes } from "@/data/cafes";
 import type {
   Cafe,
   LaptopPolicy,
@@ -6,12 +5,6 @@ import type {
   OutletCoverage,
   WorkScore,
 } from "@/lib/types";
-
-export { cafes };
-
-export function getCafeBySlug(slug: string): Cafe | undefined {
-  return cafes.find((cafe) => cafe.slug === slug);
-}
 
 const OUTLET_POINTS: Record<OutletCoverage, number> = {
   none: 0,

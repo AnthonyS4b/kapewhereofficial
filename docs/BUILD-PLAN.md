@@ -15,6 +15,7 @@
 - Home: search, work-friendly filters, sort, geolocation, MapLibre map.
 - Cafe detail pages with work score breakdown, menu highlights, commute note, directions.
 - Suggest-a-cafe form with Zod validation and an API route; demo mode when Supabase is absent, `suggestions` insert when configured.
+- Public cafe reads through `cafe_search` + `cafe_attributes` with a seed-data fallback.
 - Postgres schema for cafes, attributes, reviews, suggestions, lists, photos, and audit logs.
 - Generated `supabase/seed.sql` for the 12 sample cafes and their work attributes.
 - MapLibre worker served from `/public`; `npm install` keeps it in sync.

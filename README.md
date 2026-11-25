@@ -15,8 +15,9 @@ Walking skeleton / Sprint 0.
 - 12 fictional Quezon City cafes for UI development.
 - Search, filters, sort, geolocation, and a MapLibre map.
 - Cafe detail pages with a transparent work score.
-- Suggest-a-cafe form with validation and a demo API route.
-- Postgres schema ready for Supabase.
+- Suggest-a-cafe form with validation; demo mode until Supabase is configured.
+- Postgres schema, RLS, and generated seed SQL ready for Supabase.
+- Cafe reads use Supabase when configured and fall back to the sample data.
 
 ## Getting started
 
@@ -45,7 +46,9 @@ npm run lint
 5. Restart `npm run dev`.
 
 The suggestion form will now insert into `suggestions` with `status = 'pending'`
-instead of returning demo mode. The seed file is generated from
+instead of returning demo mode. Home, cafe detail, and sitemap reads come from
+the `cafe_search` view and `cafe_attributes`; if the Supabase query fails, they
+fall back to the sample data and log the error. The seed file is generated from
 `src/data/cafes.ts`; after editing the sample data, run `npm run seed:sql`.
 
 ## Project structure
@@ -67,9 +70,11 @@ src/
     cafes.ts                  Sample seed data
   lib/
     cafes.ts                  Work score, hours, distance helpers
+    queries.ts                Supabase cafe reads with seed fallback
     types.ts                  Shared TypeScript types
     validation.ts             Zod schemas
-    supabase/admin.ts         Server-only Supabase client
+    supabase/admin.ts         Server-only service-role client
+    supabase/public.ts        Server-side anon client for public reads
 supabase/
   migrations/0001_init.sql    Initial schema + RLS
   seed.sql                    Generated sample cafes + attributes

@@ -24,10 +24,8 @@ import {
 import { VerifiedBadge } from "@/components/verified-badge";
 import { WorkScorePanel } from "@/components/work-score";
 import {
-  cafes,
   closedDaysLabel,
   estimateStay,
-  getCafeBySlug,
   getWorkScore,
   hoursLabel,
   laptopLabel,
@@ -35,9 +33,11 @@ import {
   outletLabel,
   priceBandLabel,
 } from "@/lib/cafes";
+import { getCafeBySlug, getCafeSlugs } from "@/lib/queries";
 
-export function generateStaticParams() {
-  return cafes.map((cafe) => ({ slug: cafe.slug }));
+export async function generateStaticParams() {
+  const slugs = await getCafeSlugs();
+  return slugs.map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({
@@ -46,7 +46,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const cafe = getCafeBySlug(slug);
+  const cafe = await getCafeBySlug(slug);
 
   if (!cafe) return { title: "Cafe not found" };
 
@@ -66,7 +66,7 @@ export default async function CafePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const cafe = getCafeBySlug(slug);
+  const cafe = await getCafeBySlug(slug);
 
   if (!cafe) notFound();
 
