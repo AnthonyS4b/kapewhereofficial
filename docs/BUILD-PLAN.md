@@ -12,7 +12,7 @@
 
 - Next.js 16 App Router + TypeScript + Tailwind CSS 4.
 - Seeded Quezon City walking skeleton with 12 fictional cafes.
-- Home: search, work-friendly filters, sort, geolocation, MapLibre map.
+- Home: shareable URL filters, search, sort, geolocation, MapLibre map.
 - Cafe detail pages with work score breakdown, menu highlights, commute note, directions.
 - Suggest-a-cafe and suggest-an-edit form with Zod validation and an API route; demo mode when Supabase is absent, `suggestions` insert when configured.
 - Public cafe reads through `cafe_search` + `cafe_attributes` with a seed-data fallback.
@@ -68,7 +68,7 @@ Browser
 
 - Create Supabase project; run `supabase/migrations/0001_init.sql`.
 - Import the 12 sample cafes into `cafes` + `cafe_attributes`.
-- Add `src/lib/queries.ts` and read cafes from the DB.
+- Add `src/lib/queries.ts` and read cafes from the DB. *(Implemented with seed fallback; verify once Supabase is connected.)*
 - Add Facebook/Google OAuth; profile trigger; auth callback route.
 - Wire `/api/suggestions` to persist when env vars exist.
 - Verify RLS with anon and authenticated clients.
@@ -80,7 +80,7 @@ Browser
 - Build `/admin` with an email/role gate.
 - Suggestions queue: approve → create/update cafe; reject; needs info; audit log.
 - Phone-friendly field verification form.
-- Move filters into URL search params (`?outlets=1&quiet=1`) for shareable links.
+- Move filters into URL search params (`?outlets=1&quiet=1`) for shareable links. *(Done.)*
 - Server-side filtering through `cafe_search`.
 
 **Done:** admin can approve a suggested cafe and it appears on the map; a filtered URL restores the same view.

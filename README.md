@@ -13,7 +13,7 @@ Walking skeleton / Sprint 0.
 
 - Next.js 16 + TypeScript + Tailwind CSS 4.
 - 12 fictional Quezon City cafes for UI development.
-- Search, filters, sort, geolocation, and a MapLibre map.
+- Shareable URL filters, search, sort, geolocation, and a MapLibre map.
 - Cafe detail pages with a transparent work score.
 - Suggest-a-cafe and suggest-an-edit forms with validation; demo mode until Supabase is configured.
 - Postgres schema, RLS, and generated seed SQL ready for Supabase.

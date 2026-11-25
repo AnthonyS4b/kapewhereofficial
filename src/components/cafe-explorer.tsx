@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
   ArrowDownWideNarrow,
   Banknote,
@@ -49,6 +49,8 @@ type FilterKey = (typeof FILTERS)[number]["key"];
 type Filters = Record<FilterKey, boolean>;
 type SortKey = "work" | "price" | "distance";
 
+const FILTER_KEYS = FILTERS.map((filter) => filter.key);
+
 const EMPTY_FILTERS: Filters = {
   openNow: false,
   outlets: false,
@@ -59,9 +61,53 @@ const EMPTY_FILTERS: Filters = {
   student: false,
 };
 
+function filtersFromParams(params: URLSearchParams): Filters {
+  const next = { ...EMPTY_FILTERS };
+  for (const key of FILTER_KEYS) {
+    next[key] = params.get(key) === "1";
+  }
+  return next;
+}
+
+const FILTERS_EVENT = "kapewhere:filters";
+
+function subscribeToUrl(callback: () => void) {
+  window.addEventListener("popstate", callback);
+  window.addEventListener(FILTERS_EVENT, callback);
+
+  return () => {
+    window.removeEventListener("popstate", callback);
+    window.removeEventListener(FILTERS_EVENT, callback);
+  };
+}
+
+function getUrlSnapshot() {
+  return window.location.search;
+}
+
+function getServerUrlSnapshot() {
+  return "";
+}
+
+function writeUrl(params: URLSearchParams) {
+  const search = params.toString();
+  window.history.replaceState(
+    null,
+    "",
+    `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`,
+  );
+  window.dispatchEvent(new Event(FILTERS_EVENT));
+}
+
 export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
-  const [query, setQuery] = useState("");
-  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
+  const search = useSyncExternalStore(
+    subscribeToUrl,
+    getUrlSnapshot,
+    getServerUrlSnapshot,
+  );
+  const params = useMemo(() => new URLSearchParams(search), [search]);
+  const query = params.get("q") ?? "";
+  const filters = useMemo(() => filtersFromParams(params), [params]);
   const [sort, setSort] = useState<SortKey>("work");
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
     null,
@@ -134,13 +180,25 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
 
   const activeFilterCount = Object.values(filters).filter(Boolean).length;
 
+  function updateQuery(value: string) {
+    const next = new URLSearchParams(window.location.search);
+    if (value) next.set("q", value);
+    else next.delete("q");
+    writeUrl(next);
+  }
+
   function toggleFilter(key: FilterKey) {
-    setFilters((current) => ({ ...current, [key]: !current[key] }));
+    const next = new URLSearchParams(window.location.search);
+    if (next.get(key) === "1") next.delete(key);
+    else next.set(key, "1");
+    writeUrl(next);
   }
 
   function clearAll() {
-    setFilters({ ...EMPTY_FILTERS });
-    setQuery("");
+    const next = new URLSearchParams(window.location.search);
+    for (const key of FILTER_KEYS) next.delete(key);
+    next.delete("q");
+    writeUrl(next);
     setGeoMessage(null);
     setSort("work");
   }
@@ -198,7 +256,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
               <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-espresso/40" />
               <input
                 value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={(event) => updateQuery(event.target.value)}
                 placeholder="Search cafe, area, or vibe…"
                 aria-label="Search cafes"
                 className="h-14 w-full rounded-xl border border-espresso/15 bg-white/90 pl-12 pr-10 text-sm text-espresso shadow-sm outline-none transition placeholder:text-espresso/55 focus:border-caramel/60 focus:ring-4 focus:ring-caramel/10"
@@ -206,7 +264,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
               {query && (
                 <button
                   type="button"
-                  onClick={() => setQuery("")}
+                  onClick={() => updateQuery("")}
                   aria-label="Clear search"
                   className="absolute right-3 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-espresso/40 transition hover:bg-espresso/5 hover:text-espresso"
                 >
