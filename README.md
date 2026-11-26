@@ -37,14 +37,18 @@ npm run lint
 ## Supabase setup
 
 1. Create a Supabase project in the Singapore region.
-2. In the SQL editor, run `supabase/migrations/0001_init.sql`.
-3. Then run `supabase/seed.sql` to load the 12 sample Quezon City cafes.
-4. Copy `.env.example` to `.env.local` and fill in:
+2. On a fresh project, paste `supabase/setup.sql` into the SQL editor. It
+   contains the schema migrations and the 12 sample cafes.
+   - To build it yourself, run every file in `supabase/migrations/` in order,
+     then `supabase/seed.sql`.
+   - `supabase/migrations/0002_cafe_search_grants.sql` exposes the
+     `cafe_search` view to the public API; views need an explicit grant.
+3. Copy `.env.example` to `.env.local` and fill in:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY` (server only; never expose it)
-5. Restart `npm run dev`.
-6. Run `npm run check:supabase` to verify the public reads and keys.
+4. Restart `npm run dev`.
+5. Run `npm run check:supabase` to verify the public reads and keys.
 
 The suggestion form will now insert into `suggestions` with `status = 'pending'`
 instead of returning demo mode. New cafes use `type = 'new_cafe'`; corrections
@@ -80,9 +84,12 @@ src/
     supabase/public.ts        Server-side anon client for public reads
 supabase/
   migrations/0001_init.sql    Initial schema + RLS
+  migrations/0002_cafe_search_grants.sql  Public view grant
   seed.sql                    Generated sample cafes + attributes
+  setup.sql                   Generated one-paste setup (migrations + seed)
 scripts/
   generate-seed-sql.mjs       Regenerates supabase/seed.sql
+  generate-setup-sql.mjs      Builds the one-paste supabase/setup.sql
   check-supabase.mjs          Verifies env + public reads
   sync-maplibre-worker.mjs    Copies the MapLibre worker into /public
 docs/

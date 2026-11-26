@@ -32,33 +32,39 @@ const supabase = createClient(url, anonKey, {
 
 const results = [];
 
+function errorMessage(error) {
+  if (error instanceof Error) return error.message;
+  if (error && typeof error === "object" && "message" in error) {
+    return String(error.message);
+  }
+  return JSON.stringify(error);
+}
+
 async function check(name, fn) {
   try {
     const detail = await fn();
     results.push({ name, ok: true, detail });
   } catch (error) {
-    results.push({
-      name,
-      ok: false,
-      detail: error instanceof Error ? error.message : String(error),
-    });
+    results.push({ name, ok: false, detail: errorMessage(error) });
   }
 }
 
 await check("cafe_search view", async () => {
-  const { count, error } = await supabase
+  const { data, count, error } = await supabase
     .from("cafe_search")
-    .select("id", { count: "exact", head: true });
+    .select("id", { count: "exact" })
+    .limit(1);
   if (error) throw error;
-  return `${count ?? 0} published cafes`;
+  return `${count ?? data?.length ?? 0} published cafes`;
 });
 
 await check("cafe_attributes", async () => {
-  const { count, error } = await supabase
+  const { data, count, error } = await supabase
     .from("cafe_attributes")
-    .select("id", { count: "exact", head: true });
+    .select("id", { count: "exact" })
+    .limit(1);
   if (error) throw error;
-  return `${count ?? 0} attribute rows`;
+  return `${count ?? data?.length ?? 0} attribute rows`;
 });
 
 await check("public cafe sample", async () => {
@@ -73,9 +79,7 @@ await check("public cafe sample", async () => {
 });
 
 await check("suggestions table", async () => {
-  const { error } = await supabase
-    .from("suggestions")
-    .select("id", { head: true, count: "exact" });
+  const { error } = await supabase.from("suggestions").select("id").limit(1);
   if (error) throw error;
   return "reachable (RLS hides non-admin rows)";
 });
