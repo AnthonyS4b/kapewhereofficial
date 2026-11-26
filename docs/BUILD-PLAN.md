@@ -21,6 +21,7 @@
 - MapLibre worker served from `/public`; `npm install` keeps it in sync.
 - Lighthouse (local): 100 accessibility, best practices, and SEO on home, cafe detail, and suggest pages.
 - Production build passes.
+- Supabase verified: 12 published cafes, 165 attribute rows, DB-backed cafe pages, stored new/edit suggestions, and anon RLS blocking direct suggestion inserts.
 
 ## Architecture
 
@@ -32,7 +33,7 @@ Browser
        ├─ Route Handlers: suggestions, reviews, admin actions
        └─ Supabase
             ├─ Postgres + RLS
-            ├─ Auth (Facebook + Google OAuth)
+            ├─ Auth (admin magic link)
             ├─ Storage (cafe/review photos)
             └─ Scheduled jobs (freshness checks)
 ```
@@ -45,7 +46,7 @@ Browser
 | Styling | Tailwind CSS 4 | Fast UI iteration, no component library lock-in. |
 | Database | Supabase Postgres | Auth, storage, RLS, and a generous free tier. |
 | Map | MapLibre GL + OpenFreeMap tiles | No per-load Google Maps bill; OSM-based. |
-| Auth | Facebook + Google OAuth | Facebook is the default identity in PH; avoids SMS costs. |
+| Auth | Supabase Auth magic link | Passwordless admin/contributor sign-in; avoids SMS and OAuth setup. No owner accounts. |
 | Validation | Zod | Same schema on client and server. |
 | Analytics | PostHog free tier | Funnel events: search → filter → cafe view → directions. |
 | Hosting | Vercel Hobby for beta | Free while non-commercial; move to Pro/Cloudflare before charging. |
@@ -66,18 +67,19 @@ Browser
 
 ### Sprint 1 — Supabase and real data
 
-- Create Supabase project; run `supabase/migrations/0001_init.sql`.
-- Import the 12 sample cafes into `cafes` + `cafe_attributes`.
-- Add `src/lib/queries.ts` and read cafes from the DB. *(Implemented with seed fallback; verify once Supabase is connected.)*
-- Add Facebook/Google OAuth; profile trigger; auth callback route.
-- Wire `/api/suggestions` to persist when env vars exist.
-- Verify RLS with anon and authenticated clients.
+- Create Supabase project; run `supabase/migrations/0001_init.sql`. *(Done; the old prototype schema was replaced with `supabase/repair-existing-project.sql`.)*
+- Import the 12 sample cafes into `cafes` + `cafe_attributes`. *(Done: 12 cafes, 165 attributes.)*
+- Add `src/lib/queries.ts` and read cafes from the DB. *(Done and verified against a temporary DB-only cafe.)*
+- Build admin magic-link auth; profile trigger; callback route. *(Next.)*
+- Wire `/api/suggestions` to persist when env vars exist. *(Done for both new-cafe and edit suggestions.)*
+- Verify RLS with anon and authenticated clients. *(Anon reads and anon insert blocking verified; authenticated admin flows pending.)*
 
-**Done:** home reads from Supabase; a suggestion lands in `suggestions` as `pending`; no service key in the browser.
+**Done:** home reads from Supabase; a suggestion lands in `suggestions` as `pending`; no service key in the browser. *(Verified.)*
 
 ### Sprint 2 — Admin review loop and shareable filters
 
-- Build `/admin` with an email/role gate.
+- Build `/admin` with a magic-link email session and `profiles.role = 'admin'` gate.
+- Promote the first admin with a SQL snippet after the first sign-in.
 - Suggestions queue: approve → create/update cafe; reject; needs info; audit log.
 - Phone-friendly field verification form.
 - Move filters into URL search params (`?outlets=1&quiet=1`) for shareable links. *(Done.)*
