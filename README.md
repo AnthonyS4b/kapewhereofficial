@@ -43,6 +43,11 @@ npm run lint
      then `supabase/seed.sql`.
    - `supabase/migrations/0002_cafe_search_grants.sql` exposes the
      `cafe_search` view to the public API; views need an explicit grant.
+   - Reusing a project that still has the older Coffee Scout prototype? Run
+     `npm run repair:sql` and paste `supabase/repair-existing-project.sql`
+     instead. It drops only the old prototype's public objects (3 demo cafes,
+     no users) and aborts if that prototype is not present. It does not touch
+     a working KapeWhere database.
 3. Copy `.env.example` to `.env.local` and fill in:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
@@ -87,9 +92,12 @@ supabase/
   migrations/0002_cafe_search_grants.sql  Public view grant
   seed.sql                    Generated sample cafes + attributes
   setup.sql                   Generated one-paste setup (migrations + seed)
+  reset-legacy-prototype.sql  Guarded cleanup for the old Coffee Scout schema
+  repair-existing-project.sql Generated reset + setup for an existing project
 scripts/
   generate-seed-sql.mjs       Regenerates supabase/seed.sql
   generate-setup-sql.mjs      Builds the one-paste supabase/setup.sql
+  generate-repair-sql.mjs     Builds supabase/repair-existing-project.sql
   check-supabase.mjs          Verifies env + public reads
   sync-maplibre-worker.mjs    Copies the MapLibre worker into /public
 docs/

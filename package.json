@@ -11,6 +11,7 @@
     "check:supabase": "node scripts/check-supabase.mjs",
     "seed:sql": "node scripts/generate-seed-sql.mjs",
     "setup:sql": "node scripts/generate-setup-sql.mjs",
+    "repair:sql": "node scripts/generate-repair-sql.mjs",
     "sync:maplibre-worker": "node scripts/sync-maplibre-worker.mjs"
   },
   "dependencies": {
