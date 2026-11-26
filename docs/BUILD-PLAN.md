@@ -12,8 +12,9 @@
 
 - Next.js 16 App Router + TypeScript + Tailwind CSS 4.
 - Seeded Quezon City walking skeleton with 12 fictional cafes.
-- Home: shareable URL filters, search, sort, geolocation, MapLibre map.
-- Cafe detail pages with work score breakdown, menu highlights, commute note, directions.
+- Home: shareable URL filters, search, sort, geolocation with a 1/3/5/10 km radius filter, and a MapLibre map with a user marker.
+- Cafe detail pages with work score breakdown, menu highlights, commute note, and in-app walking/driving directions with step-by-step maneuvers.
+- `/api/directions` proxies Valhalla so directions never leave KapeWhere; straight-line estimate and commute note are the fallback.
 - Suggest-a-cafe and suggest-an-edit form with Zod validation and an API route; demo mode when Supabase is absent, `suggestions` insert when configured.
 - Public cafe reads through `cafe_search` + `cafe_attributes` with a seed-data fallback.
 - Postgres schema for cafes, attributes, reviews, suggestions, lists, photos, and audit logs.
@@ -46,6 +47,7 @@ Browser
 | Styling | Tailwind CSS 4 | Fast UI iteration, no component library lock-in. |
 | Database | Supabase Postgres | Auth, storage, RLS, and a generous free tier. |
 | Map | MapLibre GL + OpenFreeMap tiles | No per-load Google Maps bill; OSM-based. |
+| Routing | Valhalla via server-side proxy | Walking/driving routes and maneuvers without Google Maps; defaults to the FOSSGIS demo, self-host for production. |
 | Auth | Supabase Auth magic link | Passwordless admin/contributor sign-in; avoids SMS and OAuth setup. No owner accounts. |
 | Validation | Zod | Same schema on client and server. |
 | Analytics | PostHog free tier | Funnel events: search → filter → cafe view → directions. |
@@ -158,6 +160,7 @@ See `.env.example`.
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY` (server only; never expose)
 - `NEXT_PUBLIC_MAP_STYLE_URL` (defaults to OpenFreeMap Liberty)
+- `ROUTING_BASE_URL` (server only; defaults to `https://valhalla1.openstreetmap.de`)
 - `NEXT_PUBLIC_SITE_URL`
 
 ## Deliberately not building yet

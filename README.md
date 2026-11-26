@@ -15,6 +15,8 @@ Walking skeleton / Sprint 0.
 - 12 fictional Quezon City cafes for UI development.
 - Shareable URL filters, search, sort, geolocation, and a MapLibre map.
 - Cafe detail pages with a transparent work score.
+- In-app walking and driving directions (Valhalla + MapLibre), with a
+  straight-line fallback when the routing service is unavailable.
 - Suggest-a-cafe and suggest-an-edit forms with validation; demo mode until Supabase is configured.
 - Postgres schema, RLS, and generated seed SQL ready for Supabase.
 - Cafe reads use Supabase when configured and fall back to the sample data.
@@ -60,8 +62,10 @@ instead of returning demo mode. New cafes use `type = 'new_cafe'`; corrections
 opened from a cafe page use `type = 'edit'` and link to that cafe. Home, cafe
 detail, and sitemap reads come from the `cafe_search` view and
 `cafe_attributes`; if the Supabase query fails, they fall back to the sample
-data and log the error. The seed file is generated from `src/data/cafes.ts`;
-after editing the sample data, run `npm run seed:sql`.
+data and log the error. Cafe reads are cached for one hour with the `cafes`
+cache tag; call `revalidateTag("cafes")` after moderation writes. The seed file
+is generated from `src/data/cafes.ts`; after editing the sample data, run
+`npm run seed:sql`.
 
 ## Project structure
 
@@ -72,16 +76,21 @@ src/
     cafes/[slug]/page.tsx     Cafe detail
     suggest/page.tsx          Public suggestion form
     api/suggestions/route.ts  Suggestion endpoint (demo or Supabase)
+    api/directions/route.ts   Server-side Valhalla routing proxy
     sitemap.ts, robots.ts     SEO basics
   components/
-    cafe-explorer.tsx         Filters, search, map, results
-    cafe-map.tsx              MapLibre map + markers
+    cafe-explorer.tsx         Filters, search, radius, map, results
+    cafe-map.tsx              MapLibre map + cafe/user markers
     cafe-card.tsx             Result card
+    directions-button.tsx     Starts the in-app directions flow
+    directions-panel.tsx      Geolocation, route request, steps, fallback
+    route-map.tsx             MapLibre route line + markers
     suggestion-form.tsx       Contribution form
   data/
     cafes.ts                  Sample seed data
   lib/
     cafes.ts                  Work score, hours, distance helpers
+    routing.ts                Route types, polyline6 decoder, event name
     queries.ts                Supabase cafe reads with seed fallback
     types.ts                  Shared TypeScript types
     validation.ts             Zod schemas
@@ -111,6 +120,21 @@ resolve MapLibre's inline worker URL, so the worker is served from
 `public/maplibre/maplibre-gl-worker.mjs`. `npm install` copies the worker from
 `node_modules` automatically (see `scripts/sync-maplibre-worker.mjs`). After
 upgrading `maplibre-gl`, run `npm run sync:maplibre-worker` or reinstall.
+
+## In-app directions
+
+Directions stay in KapeWhere. The cafe page asks for the visitor's location,
+then `/api/directions` proxies a request to
+[Valhalla](https://github.com/valhalla/valhalla) and returns distance, duration,
+a polyline6 route shape, and maneuver instructions. MapLibre draws the route
+and the panel lists the steps. Walking uses the `pedestrian` costing; driving
+uses `auto`. If the provider fails or permission is denied, the panel shows a
+straight-line estimate and the cafe's commute note.
+
+By default the proxy uses the public FOSSGIS demo at
+`https://valhalla1.openstreetmap.de`. That instance is shared and rate-limited,
+so set `ROUTING_BASE_URL` to your own Valhalla endpoint before production.
+`ROUTING_BASE_URL` is server-only; never prefix it with `NEXT_PUBLIC_`.
 
 ## Data note
 

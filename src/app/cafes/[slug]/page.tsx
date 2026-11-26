@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ArrowLeft,
-  ArrowUpRight,
   Banknote,
   CalendarDays,
   Clock,
@@ -11,7 +10,6 @@ import {
   Info,
   Laptop,
   MapPin,
-  Navigation,
   PencilLine,
   Plug,
   ShieldCheck,
@@ -21,6 +19,8 @@ import {
   Volume2,
   Wifi,
 } from "lucide-react";
+import { DirectionsButton } from "@/components/directions-button";
+import DirectionsPanel from "@/components/directions-panel";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { WorkScorePanel } from "@/components/work-score";
 import {
@@ -34,6 +34,10 @@ import {
   priceBandLabel,
 } from "@/lib/cafes";
 import { getCafeBySlug, getCafeSlugs } from "@/lib/queries";
+
+// Cafe data is read per request; opt this segment out of instant-navigation
+// validation so the page can block while Supabase responds.
+export const instant = false;
 
 export async function generateStaticParams() {
   const slugs = await getCafeSlugs();
@@ -73,9 +77,6 @@ export default async function CafePage({
   const { score, breakdown } = getWorkScore(cafe);
   const budget = estimateStay(cafe);
   const closed = closedDaysLabel(cafe);
-  const mapUrl = `https://www.google.com/maps/dir/?api=1&destination=${cafe.lat},${cafe.lng}`;
-  const transitUrl = `${mapUrl}&travelmode=transit`;
-  const walkUrl = `${mapUrl}&travelmode=walking`;
   const suggestUrl = `/suggest?edit=${encodeURIComponent(cafe.slug)}`;
 
   const essentials = [
@@ -236,16 +237,7 @@ export default async function CafePage({
             </p>
 
             <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-              <a
-                href={mapUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-espresso px-5 text-sm font-semibold text-cream transition hover:bg-espresso/90"
-              >
-                <Navigation className="size-4" />
-                Directions
-                <ArrowUpRight className="size-3.5 opacity-60" />
-              </a>
+              <DirectionsButton />
               <Link
                 href={suggestUrl}
                 className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-espresso/15 bg-white px-5 text-sm font-semibold text-espresso/75 transition hover:border-espresso/30 hover:text-espresso"
@@ -343,41 +335,25 @@ export default async function CafePage({
               </p>
             </section>
 
-            <section className="rounded-2xl border border-espresso/10 bg-white p-5 sm:p-6">
+            <section
+              id="directions"
+              className="scroll-mt-24 rounded-2xl border border-espresso/10 bg-white p-5 sm:p-6"
+            >
               <h2 className="font-display text-xl font-semibold">
                 How to get there
               </h2>
-              <div className="mt-3 flex gap-3 rounded-xl bg-[#eef3ea] p-4">
-                <Navigation className="mt-0.5 size-5 shrink-0 text-emerald-700" />
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-emerald-900">
-                    Commute note
-                  </p>
-                  <p className="mt-1 text-sm leading-6 text-espresso/75">
-                    {cafe.commuteNote}
-                  </p>
-                </div>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <a
-                  href={transitUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-espresso/15 px-3 text-xs font-semibold text-espresso/70 transition hover:border-espresso/30 hover:text-espresso"
-                >
-                  <Navigation className="size-3.5 text-caramel" />
-                  Transit directions
-                </a>
-                <a
-                  href={walkUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-espresso/15 px-3 text-xs font-semibold text-espresso/70 transition hover:border-espresso/30 hover:text-espresso"
-                >
-                  <MapPin className="size-3.5 text-caramel" />
-                  Walking directions
-                </a>
-              </div>
+              <p className="mt-1 text-xs text-espresso/65">
+                Get a walking or driving route inside KapeWhere — no external
+                maps app.
+              </p>
+              <DirectionsPanel
+                cafe={{
+                  name: cafe.name,
+                  lat: cafe.lat,
+                  lng: cafe.lng,
+                  commuteNote: cafe.commuteNote,
+                }}
+              />
             </section>
           </div>
 

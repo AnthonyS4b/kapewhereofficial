@@ -1,6 +1,6 @@
 import "server-only";
 
-import { cache } from "react";
+import { cacheLife, cacheTag } from "next/cache";
 
 import { cafes as sampleCafes } from "@/data/cafes";
 import { getPublicClient } from "@/lib/supabase/public";
@@ -212,12 +212,20 @@ async function fetchCafesFromDb(slug?: string): Promise<Cafe[] | null> {
   return cafeRows.map((row) => mapCafe(row, grouped.get(row.id)));
 }
 
-export const getPublishedCafes = cache(async (): Promise<Cafe[]> => {
+export async function getPublishedCafes(): Promise<Cafe[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("cafes");
+
   const fromDb = await fetchCafesFromDb();
   return fromDb ?? sampleCafes;
-});
+}
 
-export const getCafeBySlug = cache(async (slug: string): Promise<Cafe | null> => {
+export async function getCafeBySlug(slug: string): Promise<Cafe | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("cafes");
+
   const fromDb = await fetchCafesFromDb(slug);
 
   if (fromDb !== null) {
@@ -225,9 +233,13 @@ export const getCafeBySlug = cache(async (slug: string): Promise<Cafe | null> =>
   }
 
   return sampleCafes.find((cafe) => cafe.slug === slug) ?? null;
-});
+}
 
-export const getCafeSlugs = cache(async (): Promise<string[]> => {
+export async function getCafeSlugs(): Promise<string[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("cafes");
+
   const supabase = getPublicClient();
   if (!supabase) return sampleCafes.map((cafe) => cafe.slug);
 
@@ -242,4 +254,4 @@ export const getCafeSlugs = cache(async (): Promise<string[]> => {
   }
 
   return (data ?? []).map((row: { slug: string }) => row.slug);
-});
+}

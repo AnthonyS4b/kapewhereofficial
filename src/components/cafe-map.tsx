@@ -15,6 +15,7 @@ interface CafeMapProps {
   cafes: Cafe[];
   selectedId: string | null;
   onSelect: (id: string) => void;
+  userLocation?: { lat: number; lng: number } | null;
 }
 
 interface Pin {
@@ -23,10 +24,17 @@ interface Pin {
   el: HTMLButtonElement;
 }
 
-export default function CafeMap({ cafes, selectedId, onSelect }: CafeMapProps) {
+export default function CafeMap({
+  cafes,
+  selectedId,
+  onSelect,
+  userLocation = null,
+}: CafeMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markersRef = useRef<Pin[]>([]);
+  const userMarkerRef = useRef<Marker | null>(null);
+  const lastFitKeyRef = useRef("");
   const selectedRef = useRef(selectedId);
 
   useEffect(() => {
@@ -66,8 +74,11 @@ export default function CafeMap({ cafes, selectedId, onSelect }: CafeMapProps) {
     return () => {
       markersRef.current.forEach(({ marker }) => marker.remove());
       markersRef.current = [];
+      userMarkerRef.current?.remove();
+      userMarkerRef.current = null;
       map.remove();
       mapRef.current = null;
+      lastFitKeyRef.current = "";
     };
   }, []);
 
@@ -125,6 +136,86 @@ export default function CafeMap({ cafes, selectedId, onSelect }: CafeMapProps) {
       map.off("load", addMarkers);
     };
   }, [cafes, onSelect]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    userMarkerRef.current?.remove();
+    userMarkerRef.current = null;
+
+    if (!userLocation) return;
+
+    const el = document.createElement("div");
+    el.className = "user-location-dot";
+    el.setAttribute("role", "img");
+    el.setAttribute("aria-label", "Your current location");
+
+    userMarkerRef.current = new maplibregl.Marker({
+      element: el,
+      anchor: "center",
+    })
+      .setLngLat([userLocation.lng, userLocation.lat])
+      .addTo(map);
+
+    return () => {
+      userMarkerRef.current?.remove();
+      userMarkerRef.current = null;
+    };
+  }, [userLocation]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const cafeKey = cafes
+      .map((cafe) => `${cafe.id}:${cafe.lat}:${cafe.lng}`)
+      .join("|");
+    const locationKey = userLocation
+      ? `${userLocation.lat.toFixed(5)},${userLocation.lng.toFixed(5)}`
+      : "none";
+    const fitKey = `${locationKey}|${cafeKey}`;
+
+    if (lastFitKeyRef.current === fitKey) return;
+    lastFitKeyRef.current = fitKey;
+
+    const run = () => {
+      const points: [number, number][] = cafes.map((cafe) => [
+        cafe.lng,
+        cafe.lat,
+      ]);
+
+      if (userLocation) points.push([userLocation.lng, userLocation.lat]);
+
+      if (points.length === 0) return;
+
+      if (points.length === 1) {
+        map.easeTo({ center: points[0], zoom: 14.5, duration: 600 });
+        return;
+      }
+
+      const bounds = points.reduce(
+        (acc, point) => acc.extend(point),
+        new maplibregl.LngLatBounds(points[0], points[0]),
+      );
+
+      map.fitBounds(bounds, {
+        padding: 44,
+        maxZoom: 14.5,
+        duration: 600,
+      });
+    };
+
+    if (map.isStyleLoaded()) {
+      run();
+      return;
+    }
+
+    map.once("load", run);
+    return () => {
+      map.off("load", run);
+    };
+  }, [cafes, userLocation]);
 
   return (
     <div

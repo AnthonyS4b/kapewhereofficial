@@ -50,6 +50,7 @@ type Filters = Record<FilterKey, boolean>;
 type SortKey = "work" | "price" | "distance";
 
 const FILTER_KEYS = FILTERS.map((filter) => filter.key);
+const RADIUS_OPTIONS = [1, 3, 5, 10] as const;
 
 const EMPTY_FILTERS: Filters = {
   openNow: false,
@@ -113,7 +114,8 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
     null,
   );
   const [locating, setLocating] = useState(false);
-  const [geoMessage, setGeoMessage] = useState<string | null>(null);
+  const [geoError, setGeoError] = useState<string | null>(null);
+  const [radiusKm, setRadiusKm] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(
     cafes[0]?.id ?? null,
   );
@@ -156,6 +158,11 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
       if (filters.budget && estimateStay(cafe, 3) > 250) return false;
       if (filters.student && !cafe.studentDiscount) return false;
 
+      if (coords && radiusKm !== null) {
+        const km = distances?.get(cafe.id);
+        if (km === undefined || km > radiusKm) return false;
+      }
+
       return true;
     });
 
@@ -176,7 +183,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
     return [...list].sort(
       (a, b) => getWorkScore(b).score - getWorkScore(a).score,
     );
-  }, [cafes, distances, filters, now, query, sort]);
+  }, [cafes, coords, distances, filters, now, query, radiusKm, sort]);
 
   const activeFilterCount = Object.values(filters).filter(Boolean).length;
 
@@ -199,18 +206,25 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
     for (const key of FILTER_KEYS) next.delete(key);
     next.delete("q");
     writeUrl(next);
-    setGeoMessage(null);
+    setGeoError(null);
     setSort("work");
+  }
+
+  function clearLocation() {
+    setCoords(null);
+    setRadiusKm(null);
+    setGeoError(null);
+    if (sort === "distance") setSort("work");
   }
 
   function handleNearMe() {
     if (!("geolocation" in navigator)) {
-      setGeoMessage("Geolocation isn't available in this browser.");
+      setGeoError("Geolocation isn't available in this browser.");
       return;
     }
 
     setLocating(true);
-    setGeoMessage(null);
+    setGeoError(null);
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
@@ -219,13 +233,19 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
           lng: position.coords.longitude,
         });
         setSort("distance");
-        setGeoMessage("Sorted by distance from your current location.");
+        setRadiusKm(5);
+        setGeoError(null);
         setLocating(false);
       },
-      () => {
-        setGeoMessage(
-          "Location permission denied. You can still browse by area.",
-        );
+      (error) => {
+        const message =
+          error.code === error.PERMISSION_DENIED
+            ? "Location permission denied. Allow location access or browse by area."
+            : error.code === error.TIMEOUT
+              ? "Getting your location timed out. Try again or browse by area."
+              : "We couldn't get your location. Try again or browse by area.";
+
+        setGeoError(message);
         setLocating(false);
       },
       { enableHighAccuracy: false, timeout: 8000 },
@@ -285,11 +305,68 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
             </button>
           </div>
 
-          {geoMessage && (
-            <p className="mt-2 flex items-center gap-1.5 text-xs text-espresso/65">
-              <LocateFixed className="size-3.5 text-caramel" />
-              {geoMessage}
+          {geoError && (
+            <p
+              className="mt-2 flex items-start gap-1.5 text-xs text-amber-800"
+              role="alert"
+            >
+              <LocateFixed className="mt-0.5 size-3.5 shrink-0 text-amber-600" />
+              {geoError}
             </p>
+          )}
+
+          {coords && (
+            <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-2 rounded-xl border border-espresso/10 bg-white/75 px-3 py-2 shadow-sm backdrop-blur">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-espresso/75">
+                <span className="size-2 rounded-full bg-emerald-600" />
+                Near your location
+              </span>
+              <span className="hidden text-espresso/20 sm:inline">·</span>
+              <span className="text-[11px] font-medium text-espresso/55">
+                Within
+              </span>
+              <div
+                className="flex flex-wrap gap-1"
+                role="group"
+                aria-label="Search radius"
+              >
+                {RADIUS_OPTIONS.map((km) => (
+                  <button
+                    key={km}
+                    type="button"
+                    aria-pressed={radiusKm === km}
+                    onClick={() => setRadiusKm(km)}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                      radiusKm === km
+                        ? "bg-espresso text-cream"
+                        : "bg-stone-100 text-espresso/60 hover:bg-stone-200 hover:text-espresso"
+                    }`}
+                  >
+                    {km} km
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  aria-pressed={radiusKm === null}
+                  onClick={() => setRadiusKm(null)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                    radiusKm === null
+                      ? "bg-espresso text-cream"
+                      : "bg-stone-100 text-espresso/60 hover:bg-stone-200 hover:text-espresso"
+                  }`}
+                >
+                  Any
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={clearLocation}
+                className="ml-auto inline-flex items-center gap-1 text-[11px] font-semibold text-espresso/50 transition hover:text-espresso"
+              >
+                <X className="size-3" />
+                Clear location
+              </button>
+            </div>
           )}
 
           <div className="no-scrollbar mt-5 flex gap-2 overflow-x-auto pb-1">
@@ -370,7 +447,9 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                   No cafes match yet
                 </h3>
                 <p className="mx-auto mt-1 max-w-sm text-sm text-espresso/65">
-                  Try removing a filter or searching a different area.
+                  {coords && radiusKm !== null
+                    ? `No cafes within ${radiusKm} km of you. Try a wider radius or remove a filter.`
+                    : "Try removing a filter or searching a different area."}
                 </p>
                 <button
                   type="button"
@@ -413,6 +492,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                     cafes={filtered}
                     selectedId={selectedId}
                     onSelect={setSelectedId}
+                    userLocation={coords}
                   />
                 </div>
               </div>
