@@ -13,27 +13,28 @@ const json = (value) => `${q(JSON.stringify(value))}::jsonb`;
 const arr = (values) =>
   values.length === 0 ? "'{}'::text[]" : `array[${values.map(q).join(", ")}]::text[]`;
 
-const cafeRows = cafes.map((cafe) =>
-  [
-    q(cafe.slug),
-    q(cafe.name),
-    q(cafe.description),
-    q(cafe.address),
-    q(cafe.neighborhood),
-    q(cafe.city),
-    cafe.lat,
-    cafe.lng,
-    cafe.priceBand,
-    cafe.cheapestDrink,
-    cafe.avgDrink,
-    q(cafe.opensAt),
-    q(cafe.closesAt),
-    cafe.is24h ? "true" : "false",
-    arr(cafe.closedDays),
-    "'published'",
-    q(cafe.verifiedAt),
-    cafe.confirmations,
-  ].join(", "),
+const cafeRows = cafes.map(
+  (cafe) =>
+    `(${[
+      q(cafe.slug),
+      q(cafe.name),
+      q(cafe.description),
+      q(cafe.address),
+      q(cafe.neighborhood),
+      q(cafe.city),
+      cafe.lat,
+      cafe.lng,
+      cafe.priceBand,
+      cafe.cheapestDrink,
+      cafe.avgDrink,
+      q(cafe.opensAt),
+      q(cafe.closesAt),
+      cafe.is24h ? "true" : "false",
+      arr(cafe.closedDays),
+      "'published'",
+      q(cafe.verifiedAt),
+      cafe.confirmations,
+    ].join(", ")})`,
 );
 
 const attributeRows = [];
