@@ -1,8 +1,28 @@
 import { NextResponse } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { getServerClient } from "@/lib/supabase/server";
 import { suggestionSchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
+  const authSupabase = await getServerClient();
+  if (!authSupabase) {
+    return NextResponse.json(
+      { error: "Authentication service is not configured." },
+      { status: 503 },
+    );
+  }
+
+  const {
+    data: { user },
+  } = await authSupabase.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json(
+      { error: "Please sign in with Google before submitting a cafe suggestion." },
+      { status: 401 },
+    );
+  }
+
   let body: unknown;
 
   try {
@@ -60,10 +80,13 @@ export async function POST(request: Request) {
   const { error } = await supabase.from("suggestions").insert({
     type: data.type,
     cafe_id: cafeId,
+    submitted_by: user.id,
     payload: {
       name: data.cafeName,
       address: data.address,
-      city: data.city || "Quezon City",
+      city: data.city || null,
+      lat: data.lat ?? null,
+      lng: data.lng ?? null,
       facebook_url: data.facebookUrl || null,
       wifi_mbps: data.wifiMbps ?? null,
       outlet_coverage: data.outletCoverage,

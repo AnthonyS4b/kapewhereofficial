@@ -1,26 +1,33 @@
 import Link from "next/link";
-import { Coffee } from "lucide-react";
+import BrandLogo from "@/components/brand-logo";
+import DitherBackground from "@/components/dither-background";
 
 export default function SiteFooter() {
   return (
-    <footer className="mt-auto border-t border-espresso/10 bg-[#f4efe6]">
-      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-start sm:justify-between">
+    <footer className="relative mt-auto overflow-hidden border-t border-espresso/10 bg-[#f4efe6]/75">
+      <DitherBackground variant="subtle" />
+      <div className="relative mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-start sm:justify-between">
         <div className="max-w-md">
-          <p className="flex items-center gap-2 text-sm font-semibold text-espresso">
-            <Coffee className="size-4 text-caramel" />
-            KapeWhere
-          </p>
+          <Link href="/" aria-label="KapeWhere home" className="inline-flex">
+            <BrandLogo className="h-7 w-auto" />
+          </Link>
           <p className="mt-2 text-xs leading-5 text-espresso/65">
-            A student-built beta for finding cafes you can actually work from.
-            Cafe details are sample data for now — verify before you go.
+            A student-built beta for finding great cafes nearby — live open
+            hours, walking routes, and OpenStreetMap discovery.
           </p>
         </div>
-        <div className="flex gap-6 text-xs text-espresso/65">
+        <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-espresso/65">
           <Link href="/" className="transition hover:text-espresso">
-            Find cafes
+            Explore
+          </Link>
+          <Link href="/cafes" className="transition hover:text-espresso">
+            All Cafés
           </Link>
           <Link href="/suggest" className="transition hover:text-espresso">
             Suggest a cafe
+          </Link>
+          <Link href="/about" className="transition hover:text-espresso">
+            About
           </Link>
         </div>
       </div>

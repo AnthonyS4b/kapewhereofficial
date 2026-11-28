@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import {
   ArrowLeft,
   Banknote,
-  CalendarDays,
   Clock,
   GraduationCap,
   Info,
@@ -19,12 +18,15 @@ import {
   Volume2,
   Wifi,
 } from "lucide-react";
+import { CafeHoursCard } from "@/components/cafe-hours-card";
 import { DirectionsButton } from "@/components/directions-button";
 import DirectionsPanel from "@/components/directions-panel";
+import { SamplePhotoGallery } from "@/components/sample-photo-gallery";
+import { SaveCafeButton } from "@/components/save-cafe-button";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { WorkScorePanel } from "@/components/work-score";
+import { toSavedFromCurated } from "@/lib/saved-cafes";
 import {
-  closedDaysLabel,
   estimateStay,
   getWorkScore,
   hoursLabel,
@@ -33,16 +35,11 @@ import {
   outletLabel,
   priceBandLabel,
 } from "@/lib/cafes";
-import { getCafeBySlug, getCafeSlugs } from "@/lib/queries";
+import { getCafeBySlug } from "@/lib/queries";
 
 // Cafe data is read per request; opt this segment out of instant-navigation
 // validation so the page can block while Supabase responds.
 export const instant = false;
-
-export async function generateStaticParams() {
-  const slugs = await getCafeSlugs();
-  return slugs.map((slug) => ({ slug }));
-}
 
 export async function generateMetadata({
   params,
@@ -76,7 +73,6 @@ export default async function CafePage({
 
   const { score, breakdown } = getWorkScore(cafe);
   const budget = estimateStay(cafe);
-  const closed = closedDaysLabel(cafe);
   const suggestUrl = `/suggest?edit=${encodeURIComponent(cafe.slug)}`;
 
   const essentials = [
@@ -163,20 +159,13 @@ export default async function CafePage({
 
   return (
     <div className="pb-16">
-      <div
-        className="relative h-52 overflow-hidden sm:h-64"
-        style={{
-          backgroundImage: `linear-gradient(135deg, ${cafe.toneFrom}, ${cafe.toneTo})`,
-        }}
-      >
-        <div
-          className="absolute inset-0 opacity-25"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 20% 25%, white 0, transparent 35%), radial-gradient(circle at 78% 65%, white 0, transparent 30%)",
-          }}
-        />
-      </div>
+      <SamplePhotoGallery
+        seed={cafe.slug}
+        cafeName={cafe.name}
+        suggestHref={suggestUrl}
+        variant="banner"
+        fallbackGradient={`linear-gradient(135deg, ${cafe.toneFrom}, ${cafe.toneTo})`}
+      />
 
       <div className="mx-auto max-w-5xl px-4">
         <div className="relative -mt-20">
@@ -185,7 +174,7 @@ export default async function CafePage({
             className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-espresso/70 shadow-sm ring-1 ring-espresso/10 backdrop-blur transition hover:text-espresso"
           >
             <ArrowLeft className="size-3.5" />
-            All cafes
+            All Cafés
           </Link>
 
           <div className="mt-3 rounded-2xl border border-espresso/10 bg-white p-5 shadow-sm sm:p-7">
@@ -236,8 +225,9 @@ export default async function CafePage({
               {cafe.description}
             </p>
 
-            <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+            <div className="mt-5 flex flex-wrap items-center gap-2">
               <DirectionsButton />
+              <SaveCafeButton cafe={toSavedFromCurated(cafe)} variant="button" />
               <Link
                 href={suggestUrl}
                 className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-espresso/15 bg-white px-5 text-sm font-semibold text-espresso/75 transition hover:border-espresso/30 hover:text-espresso"
@@ -331,7 +321,9 @@ export default async function CafePage({
                 ))}
               </ul>
               <p className="mt-3 text-[11px] text-espresso/65">
-                Sample menu highlights. Prices may change; confirm in-store.
+                {cafe.isSample
+                  ? "Sample menu highlights. Prices may change; confirm in-store."
+                  : "Prices may change; confirm in-store."}
               </p>
             </section>
 
@@ -358,26 +350,11 @@ export default async function CafePage({
           </div>
 
           <aside className="space-y-4">
+            <CafeHoursCard cafe={cafe} />
+
             <div className="rounded-2xl border border-espresso/10 bg-white p-5">
               <h2 className="font-display text-lg font-semibold">Plan your stay</h2>
               <dl className="mt-3 divide-y divide-espresso/10 text-sm">
-                <div className="flex items-center justify-between gap-3 py-2.5">
-                  <dt className="flex items-center gap-2 text-espresso/65">
-                    <CalendarDays className="size-4 text-caramel" />
-                    Hours
-                  </dt>
-                  <dd className="text-right font-semibold">
-                    {hoursLabel(cafe)}
-                  </dd>
-                </div>
-                {closed && (
-                  <div className="flex items-center justify-between gap-3 py-2.5">
-                    <dt className="text-espresso/65">Closed</dt>
-                    <dd className="text-right font-semibold text-red-700">
-                      {closed.replace("Closed ", "")}
-                    </dd>
-                  </div>
-                )}
                 <div className="flex items-center justify-between gap-3 py-2.5">
                   <dt className="text-espresso/65">Cheapest drink</dt>
                   <dd className="font-semibold">₱{cafe.cheapestDrink}</dd>
@@ -430,13 +407,15 @@ export default async function CafePage({
               </p>
             </div>
 
-            <div className="rounded-2xl border border-espresso/10 bg-white p-4">
-              <p className="flex items-start gap-2 text-[11px] leading-5 text-espresso/65">
-                <Info className="mt-0.5 size-3.5 shrink-0" />
-                This is sample data for the walking skeleton. Hours, prices, and
-                amenities are placeholders until field verification.
-              </p>
-            </div>
+            {cafe.isSample && (
+              <div className="rounded-2xl border border-espresso/10 bg-white p-4">
+                <p className="flex items-start gap-2 text-[11px] leading-5 text-espresso/65">
+                  <Info className="mt-0.5 size-3.5 shrink-0" />
+                  This is sample data for the walking skeleton. Hours, prices,
+                  and amenities are placeholders until field verification.
+                </p>
+              </div>
+            )}
           </aside>
         </div>
       </div>

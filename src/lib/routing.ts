@@ -4,6 +4,8 @@ export interface RouteStep {
   instruction: string;
   distanceMeters: number;
   durationSeconds: number;
+  /** [lng, lat] start coordinate for this maneuver, when available. */
+  location?: [number, number];
 }
 
 export interface RouteResult {

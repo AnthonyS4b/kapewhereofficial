@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -16,9 +17,12 @@ import {
   outletLabel,
   priceBandLabel,
 } from "@/lib/cafes";
+import { getSamplePhotosFor } from "@/lib/sample-photos";
 import type { Cafe } from "@/lib/types";
+import { SaveCafeButton } from "@/components/save-cafe-button";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { WorkScoreBadge } from "@/components/work-score";
+import { toSavedFromCurated } from "@/lib/saved-cafes";
 
 interface CafeCardProps {
   cafe: Cafe;
@@ -29,25 +33,28 @@ interface CafeCardProps {
 export function CafeCard({ cafe, openNow, distance }: CafeCardProps) {
   const { score } = getWorkScore(cafe);
   const budget = estimateStay(cafe);
+  const leadPhoto = getSamplePhotosFor(cafe.slug)[0];
 
   return (
-    <Link
-      href={`/cafes/${cafe.slug}`}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-espresso/10 bg-white shadow-[0_1px_0_rgba(35,26,18,0.04)] transition duration-200 hover:-translate-y-0.5 hover:border-espresso/20 hover:shadow-lg hover:shadow-espresso/5"
-    >
+    <div className="group relative flex flex-col overflow-hidden rounded-2xl border border-espresso/10 bg-white shadow-[0_1px_0_rgba(35,26,18,0.04)] transition duration-200 hover:-translate-y-0.5 hover:border-espresso/20 hover:shadow-lg hover:shadow-espresso/5">
+      <div className="absolute right-3 bottom-3 z-10">
+        <SaveCafeButton cafe={toSavedFromCurated(cafe)} variant="icon" />
+      </div>
+      <Link href={`/cafes/${cafe.slug}`} className="flex flex-1 flex-col">
       <div
         className="relative h-40 overflow-hidden"
         style={{
           backgroundImage: `linear-gradient(135deg, ${cafe.toneFrom}, ${cafe.toneTo})`,
         }}
       >
-        <div
-          className="absolute inset-0 opacity-20"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 18% 20%, white 0, transparent 38%), radial-gradient(circle at 82% 72%, white 0, transparent 32%)",
-          }}
+        <Image
+          src={leadPhoto.src}
+          alt={`${leadPhoto.alt} (sample photo)`}
+          fill
+          sizes="(max-width: 640px) 100vw, 350px"
+          className="object-cover transition duration-300 group-hover:scale-[1.03]"
         />
+        <div className="absolute inset-0 bg-gradient-to-b from-espresso/25 via-transparent to-espresso/45" />
         <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
           <VerifiedBadge
             verifiedAt={cafe.verifiedAt}
@@ -58,16 +65,7 @@ export function CafeCard({ cafe, openNow, distance }: CafeCardProps) {
         </div>
 
         <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-espresso/75 backdrop-blur">
-            <span
-              className={`size-1.5 rounded-full ${
-                openNow === null
-                  ? "bg-stone-400"
-                  : openNow
-                    ? "bg-emerald-600"
-                    : "bg-stone-400"
-              }`}
-            />
+          <span className="inline-flex items-center rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-espresso/75 backdrop-blur">
             {openNow === null
               ? hoursLabel(cafe)
               : openNow
@@ -117,7 +115,7 @@ export function CafeCard({ cafe, openNow, distance }: CafeCardProps) {
           />
         </div>
 
-        <div className="mt-auto flex items-center justify-between gap-2 border-t border-espresso/10 pt-3">
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-espresso/10 py-3 pl-0 pr-11">
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-espresso/70">
             <Banknote className="size-3.5 text-caramel" />~₱{budget} for 3 hrs
           </span>
@@ -127,6 +125,7 @@ export function CafeCard({ cafe, openNow, distance }: CafeCardProps) {
         </div>
       </div>
     </Link>
+    </div>
   );
 }
 

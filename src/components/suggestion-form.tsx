@@ -12,6 +12,7 @@ import {
   Send,
   ShieldCheck,
 } from "lucide-react";
+import { useAuthSession } from "@/lib/auth-client";
 import type { Cafe } from "@/lib/types";
 
 interface FormState {
@@ -30,14 +31,21 @@ interface FormState {
 
 type Status = "idle" | "submitting" | "success" | "error";
 
+interface InitialDefaults {
+  cafeName: string;
+  address: string;
+  city: string;
+  facebookUrl: string;
+}
+
 const initialForm = (
-  cafeName: string,
+  defaults: InitialDefaults,
   editCafe?: Cafe | null,
 ): FormState => ({
-  cafeName: editCafe?.name ?? cafeName,
-  address: editCafe?.address ?? "",
-  city: editCafe?.city ?? "Quezon City",
-  facebookUrl: "",
+  cafeName: editCafe?.name ?? defaults.cafeName,
+  address: editCafe?.address ?? defaults.address,
+  city: editCafe?.city ?? defaults.city,
+  facebookUrl: defaults.facebookUrl,
   wifiMbps: editCafe?.wifiMbps != null ? String(editCafe.wifiMbps) : "",
   outletCoverage: editCafe?.outletCoverage ?? "unsure",
   noiseLevel: editCafe?.noiseLevel ?? "unsure",
@@ -53,14 +61,33 @@ const labelClass = "mb-1.5 block text-xs font-semibold text-espresso/70";
 
 export default function SuggestionForm({
   defaultCafeName = "",
+  defaultAddress = "",
+  defaultCity = "",
+  defaultFacebookUrl = "",
+  defaultLat = null,
+  defaultLng = null,
   editCafe = null,
 }: {
   defaultCafeName?: string;
+  defaultAddress?: string;
+  defaultCity?: string;
+  defaultFacebookUrl?: string;
+  defaultLat?: number | null;
+  defaultLng?: number | null;
   editCafe?: Cafe | null;
 }) {
+  const auth = useAuthSession();
   const isEdit = editCafe !== null;
   const [form, setForm] = useState<FormState>(() =>
-    initialForm(defaultCafeName, editCafe),
+    initialForm(
+      {
+        cafeName: defaultCafeName,
+        address: defaultAddress,
+        city: defaultCity,
+        facebookUrl: defaultFacebookUrl,
+      },
+      editCafe,
+    ),
   );
   const [status, setStatus] = useState<Status>("idle");
   const [mode, setMode] = useState<"demo" | "stored" | null>(null);
@@ -79,6 +106,8 @@ export default function SuggestionForm({
       ...form,
       type: isEdit ? "edit" : "new_cafe",
       cafeSlug: editCafe?.slug ?? "",
+      lat: isEdit ? (editCafe?.lat ?? null) : defaultLat,
+      lng: isEdit ? (editCafe?.lng ?? null) : defaultLng,
       wifiMbps: form.wifiMbps.trim() ? Number(form.wifiMbps) : null,
     };
 
@@ -147,7 +176,14 @@ export default function SuggestionForm({
           <button
             type="button"
             onClick={() => {
-              setForm(initialForm(""));
+              setForm(
+                initialForm({
+                  cafeName: "",
+                  address: "",
+                  city: "",
+                  facebookUrl: "",
+                }),
+              );
               setStatus("idle");
               setMode(null);
             }}
@@ -240,6 +276,7 @@ export default function SuggestionForm({
               id="city"
               value={form.city}
               onChange={(event) => update("city", event.target.value)}
+              placeholder="e.g. Dasmariñas or Quezon City"
               className={inputClass}
             />
           </div>
@@ -389,8 +426,27 @@ export default function SuggestionForm({
 
       <div className="mt-6 flex flex-col gap-3 border-t border-espresso/10 pt-5 sm:flex-row sm:items-center sm:justify-between">
         <p className="flex items-center gap-1.5 text-[11px] text-espresso/65">
-          <Info className="size-3.5" />
-          No account needed. We never publish your email.
+          <Info className="size-3.5 shrink-0" />
+          {auth.user ? (
+            <span>
+              Submitting as <strong>{auth.user.name}</strong> · track status on{" "}
+              <Link href="/me" className="underline underline-offset-2">
+                My account
+              </Link>
+              .
+            </span>
+          ) : (
+            <span>
+              Google sign-in required.{" "}
+              <Link
+                href="/auth/signin?next=/suggest"
+                className="font-semibold text-caramel-ink underline underline-offset-2"
+              >
+                Sign in with Google
+              </Link>
+              .
+            </span>
+          )}
         </p>
         <button
           type="submit"

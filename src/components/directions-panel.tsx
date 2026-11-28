@@ -46,6 +46,9 @@ interface DirectionsPanelProps {
     lng: number;
     commuteNote: string;
   };
+  initialOrigin?: Origin | null;
+  prioritizeMap?: boolean;
+  mapClassName?: string;
 }
 
 type Status = "idle" | "locating" | "routing" | "ready" | "error";
@@ -69,12 +72,20 @@ function estimateMinutes(km: number, mode: TravelMode): number {
   return Math.max(1, Math.round((km / speed) * 60));
 }
 
-export default function DirectionsPanel({ cafe }: DirectionsPanelProps) {
+export default function DirectionsPanel({
+  cafe,
+  initialOrigin = null,
+  prioritizeMap = false,
+  mapClassName,
+}: DirectionsPanelProps) {
   const [mode, setMode] = useState<TravelMode>("walking");
-  const [origin, setOrigin] = useState<Origin | null>(null);
+  const [origin, setOrigin] = useState<Origin | null>(initialOrigin);
   const [route, setRoute] = useState<RouteResult | null>(null);
-  const [status, setStatus] = useState<Status>("idle");
+  const [status, setStatus] = useState<Status>(
+    initialOrigin ? "routing" : "idle",
+  );
   const [error, setError] = useState<string | null>(null);
+  const [activeStepIndex, setActiveStepIndex] = useState<number | null>(null);
   const requestIdRef = useRef(0);
 
   const start = useCallback(() => {
@@ -88,6 +99,7 @@ export default function DirectionsPanel({ cafe }: DirectionsPanelProps) {
     setError(null);
     setRoute(null);
     setOrigin(null);
+    setActiveStepIndex(null);
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
@@ -148,6 +160,7 @@ export default function DirectionsPanel({ cafe }: DirectionsPanelProps) {
       .then((data) => {
         if (requestId !== requestIdRef.current) return;
 
+        setActiveStepIndex(null);
         setRoute(data);
         setStatus("ready");
       })
@@ -173,6 +186,7 @@ export default function DirectionsPanel({ cafe }: DirectionsPanelProps) {
     setMode(next);
     setRoute(null);
     setError(null);
+    setActiveStepIndex(null);
     if (origin) setStatus("routing");
   }
 
@@ -180,6 +194,212 @@ export default function DirectionsPanel({ cafe }: DirectionsPanelProps) {
   const straightLineMinutes =
     straightLineKm !== null ? estimateMinutes(straightLineKm, mode) : null;
   const showMap = origin !== null;
+
+  const mapSection = showMap ? (
+    <>
+      <div className="mt-3 overflow-hidden rounded-xl border border-espresso/10 bg-[#e9e3d8]">
+        <RouteMap
+          cafe={cafe}
+          origin={origin}
+          geometry={status === "ready" ? (route?.geometry ?? null) : null}
+          mode={mode}
+          steps={status === "ready" ? (route?.steps ?? []) : []}
+          activeStepIndex={activeStepIndex}
+          onSelectStep={setActiveStepIndex}
+          className={mapClassName}
+        />
+      </div>
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[10px] text-espresso/50">
+        <span>
+          {route ? `Routing by ${route.provider} · ` : ""}
+          <a
+            href="https://openfreemap.org"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-espresso hover:underline"
+          >
+            OpenFreeMap
+          </a>{" "}
+          ·{" "}
+          <a
+            href="https://www.openmaptiles.org"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-espresso hover:underline"
+          >
+            © OpenMapTiles
+          </a>{" "}
+          ·{" "}
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-espresso hover:underline"
+          >
+            © OpenStreetMap contributors
+          </a>
+        </span>
+        {origin && (
+          <button
+            type="button"
+            onClick={start}
+            className="inline-flex items-center gap-1 font-semibold text-espresso/65 transition hover:text-espresso"
+          >
+            <RefreshCw className="size-3" />
+            Update location
+          </button>
+        )}
+      </div>
+    </>
+  ) : null;
+
+  const modeToggle = (
+    <div
+      className="inline-flex rounded-lg border border-espresso/15 bg-stone-50 p-0.5"
+      role="group"
+      aria-label="Travel mode"
+    >
+      <ModeButton
+        active={mode === "walking"}
+        onClick={() => changeMode("walking")}
+      >
+        <Footprints className="size-3.5" />
+        Walk
+      </ModeButton>
+      <ModeButton
+        active={mode === "driving"}
+        onClick={() => changeMode("driving")}
+      >
+        <Car className="size-3.5" />
+        Drive
+      </ModeButton>
+    </div>
+  );
+
+  if (prioritizeMap) {
+    return (
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            {status === "ready" && route ? (
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-caramel">
+                  {mode === "walking" ? "Walking route" : "Driving route"}
+                </p>
+                <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                  <span className="font-display text-3xl font-bold tracking-tight tabular-nums text-espresso">
+                    {formatDuration(route.durationSeconds)}
+                  </span>
+                  <span className="font-mono text-xs font-medium text-espresso/65">
+                    {formatDistance(route.distanceMeters / 1000)} ·{" "}
+                    {route.steps.length}{" "}
+                    {route.steps.length === 1 ? "step" : "steps"}
+                  </span>
+                </div>
+              </div>
+            ) : status === "routing" || status === "locating" ? (
+              <div className="flex items-center gap-2.5" role="status" aria-live="polite">
+                <Loader2 className="size-4 shrink-0 animate-spin text-caramel" />
+                <div>
+                  <p className="font-display text-lg font-semibold text-espresso">
+                    {status === "locating"
+                      ? "Getting your location…"
+                      : `Calculating ${mode} route…`}
+                  </p>
+                  {straightLineKm !== null && (
+                    <p className="text-xs text-espresso/60">
+                      About {formatDistance(straightLineKm)} straight line
+                    </p>
+                  )}
+                </div>
+              </div>
+            ) : status === "error" ? (
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-700">
+                  Straight-line fallback
+                </p>
+                <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                  {straightLineKm !== null && straightLineMinutes !== null ? (
+                    <span className="font-display text-2xl font-bold tracking-tight tabular-nums text-espresso">
+                      ~{straightLineMinutes} min ·{" "}
+                      {formatDistance(straightLineKm)}
+                    </span>
+                  ) : (
+                    <span className="font-display text-lg font-semibold text-espresso">
+                      Directions unavailable
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={start}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-caramel-ink underline decoration-caramel/30 underline-offset-2 hover:text-espresso"
+                  >
+                    <RefreshCw className="size-3" />
+                    Retry
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <p className="font-display text-xl font-semibold text-espresso">
+                  Route to {cafe.name}
+                </p>
+                <p className="text-xs text-espresso/60">
+                  Use your location for walking or driving steps.
+                </p>
+              </div>
+            )}
+          </div>
+
+          {modeToggle}
+        </div>
+
+        {status === "idle" && (
+          <div className="mt-3 rounded-xl border border-dashed border-espresso/20 bg-stone-50/60 p-4">
+            <button
+              type="button"
+              onClick={start}
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-espresso px-4 text-sm font-semibold text-cream transition hover:bg-espresso/90"
+            >
+              <LocateFixed className="size-4" />
+              Use my location
+            </button>
+          </div>
+        )}
+
+        {mapSection}
+
+        {status === "error" && error && (
+          <p
+            className="mt-3 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900"
+            role="alert"
+          >
+            <AlertCircle className="size-4 shrink-0 text-amber-700" />
+            {error}
+          </p>
+        )}
+
+        {status === "ready" && route && route.steps.length > 0 && (
+          <div className="mt-4 border-t border-espresso/10 pt-4">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="font-display text-base font-bold text-espresso">
+                Step-by-step directions
+              </h3>
+              <span className="font-mono text-[11px] font-medium text-espresso/55">
+                {route.steps.length}{" "}
+                {route.steps.length === 1 ? "step" : "steps"}
+              </span>
+            </div>
+            <StepList
+              steps={route.steps}
+              activeStepIndex={activeStepIndex}
+              onSelectStep={setActiveStepIndex}
+            />
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="mt-4">
@@ -191,26 +411,7 @@ export default function DirectionsPanel({ cafe }: DirectionsPanelProps) {
             redirect.
           </p>
         </div>
-        <div
-          className="inline-flex rounded-lg border border-espresso/15 bg-white p-0.5"
-          role="group"
-          aria-label="Travel mode"
-        >
-          <ModeButton
-            active={mode === "walking"}
-            onClick={() => changeMode("walking")}
-          >
-            <Footprints className="size-3.5" />
-            Walk
-          </ModeButton>
-          <ModeButton
-            active={mode === "driving"}
-            onClick={() => changeMode("driving")}
-          >
-            <Car className="size-3.5" />
-            Drive
-          </ModeButton>
-        </div>
+        {modeToggle}
       </div>
 
       {status === "idle" && (
@@ -305,7 +506,7 @@ export default function DirectionsPanel({ cafe }: DirectionsPanelProps) {
               <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-caramel">
                 {mode === "walking" ? "Walking route" : "Driving route"}
               </p>
-              <p className="mt-1 font-display text-3xl font-semibold">
+              <p className="mt-1 font-display text-3xl font-bold tabular-nums">
                 {formatDuration(route.durationSeconds)}
               </p>
               <p className="mt-0.5 text-xs text-espresso/60">
@@ -326,22 +527,7 @@ export default function DirectionsPanel({ cafe }: DirectionsPanelProps) {
         </div>
       )}
 
-      {showMap && (
-        <>
-          <div className="mt-3 overflow-hidden rounded-xl border border-espresso/10 bg-[#e9e3d8]">
-            <RouteMap
-              cafe={cafe}
-              origin={origin}
-              geometry={status === "ready" ? (route?.geometry ?? null) : null}
-              mode={mode}
-            />
-          </div>
-          <p className="mt-1 text-[10px] text-espresso/45">
-            {route ? `Routing by ${route.provider} · ` : ""}
-            Map data © OpenStreetMap contributors
-          </p>
-        </>
-      )}
+      {mapSection}
 
       {status === "ready" && route && route.steps.length > 0 && (
         <div className="mt-3 rounded-xl border border-espresso/10 bg-white p-4">
@@ -351,28 +537,11 @@ export default function DirectionsPanel({ cafe }: DirectionsPanelProps) {
               {mode === "walking" ? "Walk" : "Drive"}
             </span>
           </div>
-          <ol className="mt-3 space-y-2">
-            {route.steps.map((step, index) => (
-              <li
-                key={`${index}-${step.instruction}`}
-                className="flex gap-3 rounded-lg bg-stone-50 px-3 py-2"
-              >
-                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-espresso text-[11px] font-bold text-cream">
-                  {index + 1}
-                </span>
-                <div className="min-w-0">
-                  <p className="text-sm leading-5 text-espresso/80">
-                    {step.instruction}
-                  </p>
-                  {step.distanceMeters > 0 && (
-                    <p className="mt-0.5 text-[11px] text-espresso/50">
-                      {formatDistance(step.distanceMeters / 1000)}
-                    </p>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ol>
+          <StepList
+            steps={route.steps}
+            activeStepIndex={activeStepIndex}
+            onSelectStep={setActiveStepIndex}
+          />
         </div>
       )}
 
@@ -410,6 +579,52 @@ export default function DirectionsPanel({ cafe }: DirectionsPanelProps) {
   );
 }
 
+function StepList({
+  steps,
+  activeStepIndex,
+  onSelectStep,
+}: {
+  steps: RouteResult["steps"];
+  activeStepIndex: number | null;
+  onSelectStep: (index: number | null) => void;
+}) {
+  return (
+    <ol className="mt-3 divide-y divide-espresso/8 rounded-xl border border-espresso/10 bg-stone-50/50">
+      {steps.map((step, index) => {
+        const selected = activeStepIndex === index;
+        return (
+          <li key={`${index}-${step.instruction}`}>
+            <button
+              type="button"
+              aria-pressed={selected}
+              onClick={() => onSelectStep(selected ? null : index)}
+              className={`flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition ${
+                selected ? "bg-amber-50/90" : "hover:bg-white/80"
+              }`}
+            >
+              <span
+                className={`grid size-6 shrink-0 place-items-center rounded-full font-mono text-[11px] font-semibold transition ${
+                  selected ? "bg-caramel text-cream" : "bg-espresso text-cream"
+                }`}
+              >
+                {index + 1}
+              </span>
+              <p className="min-w-0 flex-1 text-sm leading-5 text-espresso/85">
+                {step.instruction}
+              </p>
+              {step.distanceMeters > 0 && (
+                <span className="shrink-0 font-mono text-[11px] font-medium tabular-nums text-espresso/55">
+                  {formatDistance(step.distanceMeters / 1000)}
+                </span>
+              )}
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 function ModeButton({
   active,
   onClick,
@@ -424,7 +639,7 @@ function ModeButton({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition ${
+      className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition ${
         active
           ? "bg-espresso text-cream shadow-sm"
           : "text-espresso/60 hover:text-espresso"

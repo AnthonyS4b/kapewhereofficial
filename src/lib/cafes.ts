@@ -100,7 +100,11 @@ export function formatTime(time: string): string {
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
-function manilaParts(date: Date): { day: string; minutes: number } {
+export function getManilaClock(date = new Date()): {
+  day: string;
+  dayIndex: number;
+  minutes: number;
+} {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Manila",
     weekday: "short",
@@ -112,8 +116,12 @@ function manilaParts(date: Date): { day: string; minutes: number } {
   const get = (type: string) =>
     parts.find((part) => part.type === type)?.value ?? "0";
 
+  const day = get("weekday");
+  const dayIndex = WEEKDAYS.indexOf(day as (typeof WEEKDAYS)[number]);
+
   return {
-    day: get("weekday"),
+    day,
+    dayIndex: dayIndex === -1 ? 0 : dayIndex,
     minutes: Number(get("hour")) * 60 + Number(get("minute")),
   };
 }
@@ -121,7 +129,7 @@ function manilaParts(date: Date): { day: string; minutes: number } {
 export function isOpenNow(cafe: Cafe, now = new Date()): boolean {
   if (cafe.is24h) return true;
 
-  const { day, minutes } = manilaParts(now);
+  const { day, minutes } = getManilaClock(now);
   if (cafe.closedDays.includes(day)) return false;
 
   const opens = toMinutes(cafe.opensAt);

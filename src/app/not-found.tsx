@@ -1,12 +1,11 @@
 import Link from "next/link";
-import { Coffee, Search } from "lucide-react";
+import { Search } from "lucide-react";
+import BrandLogo from "@/components/brand-logo";
 
 export default function NotFound() {
   return (
     <div className="mx-auto flex max-w-xl flex-col items-center px-4 py-24 text-center">
-      <span className="grid size-14 place-items-center rounded-2xl bg-espresso text-cream">
-        <Coffee className="size-7" />
-      </span>
+      <BrandLogo variant="mark" preload className="h-14 w-auto" />
       <h1 className="mt-5 font-display text-4xl font-semibold">
         Wala na yata ito.
       </h1>

@@ -1,21 +1,29 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
-import type { Map as MapLibreMap, Marker } from "maplibre-gl";
+import type { Map as MapLibreMap, Marker, Popup } from "maplibre-gl";
+import { LocateFixed, Scan, Search } from "lucide-react";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { getWorkScore } from "@/lib/cafes";
+import { distanceKm, formatDistance, getWorkScore } from "@/lib/cafes";
+import { buildSuggestUrlFromNearby, type NearbyCafe } from "@/lib/nearby";
 import type { Cafe } from "@/lib/types";
 
 const STYLE_URL =
   process.env.NEXT_PUBLIC_MAP_STYLE_URL ??
   "https://tiles.openfreemap.org/styles/liberty";
 
+// Metro Manila / Cavite default center when no cafes or user coords exist yet.
+const DEFAULT_CENTER: [number, number] = [121.024, 14.554];
+
 interface CafeMapProps {
   cafes: Cafe[];
+  nearbyCafes?: NearbyCafe[];
   selectedId: string | null;
   onSelect: (id: string) => void;
   userLocation?: { lat: number; lng: number } | null;
+  searchCenter?: { lat: number; lng: number } | null;
+  onSearchArea?: (center: { lat: number; lng: number }) => void;
 }
 
 interface Pin {
@@ -26,23 +34,106 @@ interface Pin {
 
 export default function CafeMap({
   cafes,
+  nearbyCafes = [],
   selectedId,
   onSelect,
   userLocation = null,
+  searchCenter = null,
+  onSearchArea,
 }: CafeMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markersRef = useRef<Pin[]>([]);
+  const nearbyMarkersRef = useRef<Pin[]>([]);
   const userMarkerRef = useRef<Marker | null>(null);
+  const popupRef = useRef<Popup | null>(null);
   const lastFitKeyRef = useRef("");
   const selectedRef = useRef(selectedId);
+  const onSelectRef = useRef(onSelect);
+
+  const searchKey = searchCenter
+    ? `${searchCenter.lat.toFixed(4)},${searchCenter.lng.toFixed(4)}`
+    : "none";
+  const searchCenterRef = useRef(searchCenter);
+  const searchKeyRef = useRef(searchKey);
+
+  const [movedTarget, setMovedTarget] = useState<{
+    key: string;
+    lat: number;
+    lng: number;
+  } | null>(null);
+
+  useEffect(() => {
+    onSelectRef.current = onSelect;
+  }, [onSelect]);
+
+  useEffect(() => {
+    searchCenterRef.current = searchCenter;
+    searchKeyRef.current = searchKey;
+  }, [searchCenter, searchKey]);
 
   useEffect(() => {
     selectedRef.current = selectedId;
     markersRef.current.forEach(({ id, el }) => {
-      el.dataset.selected = String(id === selectedId);
+      const active = id === selectedId;
+      el.dataset.selected = String(active);
+      el.style.zIndex = active ? "10" : "";
+    });
+    nearbyMarkersRef.current.forEach(({ id, el }) => {
+      const active = id === selectedId;
+      el.dataset.selected = String(active);
+      el.style.zIndex = active ? "10" : "";
     });
   }, [selectedId]);
+
+  const fitAllPins = useCallback(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const points: [number, number][] = [
+      ...cafes.map((cafe) => [cafe.lng, cafe.lat] as [number, number]),
+      ...nearbyCafes.map(
+        (cafe) => [cafe.lng, cafe.lat] as [number, number],
+      ),
+    ];
+
+    const includeUser =
+      userLocation &&
+      (!searchCenter ||
+        points.length === 0 ||
+        distanceKm(userLocation, searchCenter) <= 1.2);
+
+    if (includeUser && userLocation) {
+      points.push([userLocation.lng, userLocation.lat]);
+    }
+
+    if (points.length === 0) {
+      if (searchCenter) {
+        map.easeTo({
+          center: [searchCenter.lng, searchCenter.lat],
+          zoom: 13.5,
+          duration: 450,
+        });
+      }
+      return;
+    }
+
+    if (points.length === 1) {
+      map.easeTo({ center: points[0], zoom: 14.5, duration: 450 });
+      return;
+    }
+
+    const bounds = points.reduce(
+      (acc, point) => acc.extend(point),
+      new maplibregl.LngLatBounds(points[0], points[0]),
+    );
+
+    map.fitBounds(bounds, {
+      padding: 44,
+      maxZoom: 15,
+      duration: 450,
+    });
+  }, [cafes, nearbyCafes, searchCenter, userLocation]);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -52,11 +143,23 @@ export default function CafeMap({
     // maplibre-gl version (see README).
     maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
+    const focusOrigin = searchCenter ?? userLocation;
+    const initialCenter: [number, number] = focusOrigin
+      ? [focusOrigin.lng, focusOrigin.lat]
+      : cafes[0]
+        ? [cafes[0].lng, cafes[0].lat]
+        : nearbyCafes[0]
+          ? [nearbyCafes[0].lng, nearbyCafes[0].lat]
+          : DEFAULT_CENTER;
+
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: STYLE_URL,
-      center: [121.068, 14.637],
-      zoom: 13.2,
+      center: initialCenter,
+      zoom: focusOrigin ? 13 : 11.5,
+      dragRotate: false,
+      touchPitch: false,
+      pitchWithRotate: false,
       attributionControl: false,
     });
 
@@ -64,78 +167,135 @@ export default function CafeMap({
       new maplibregl.NavigationControl({ showCompass: false }),
       "top-right",
     );
-    map.addControl(
-      new maplibregl.AttributionControl({ compact: true }),
-      "bottom-right",
-    );
+
+    const onMoveEnd = (event: { originalEvent?: unknown }) => {
+      if (!event.originalEvent) return;
+      const center = map.getCenter();
+      const currentSearch = searchCenterRef.current;
+      const movedFarEnough =
+        !currentSearch ||
+        distanceKm(currentSearch, { lat: center.lat, lng: center.lng }) >= 0.45;
+
+      if (movedFarEnough) {
+        setMovedTarget({
+          key: searchKeyRef.current,
+          lat: center.lat,
+          lng: center.lng,
+        });
+      } else {
+        setMovedTarget(null);
+      }
+    };
+
+    map.on("moveend", onMoveEnd);
 
     mapRef.current = map;
 
     return () => {
+      map.off("moveend", onMoveEnd);
+      popupRef.current?.remove();
+      popupRef.current = null;
       markersRef.current.forEach(({ marker }) => marker.remove());
       markersRef.current = [];
+      nearbyMarkersRef.current.forEach(({ marker }) => marker.remove());
+      nearbyMarkersRef.current = [];
       userMarkerRef.current?.remove();
       userMarkerRef.current = null;
       map.remove();
       mapRef.current = null;
       lastFitKeyRef.current = "";
     };
+    // Initial map center is derived on mount; subsequent changes fit bounds.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
-    const addMarkers = () => {
-      markersRef.current.forEach(({ marker }) => marker.remove());
-      markersRef.current = [];
+    markersRef.current.forEach(({ marker }) => marker.remove());
+    markersRef.current = [];
+    nearbyMarkersRef.current.forEach(({ marker }) => marker.remove());
+    nearbyMarkersRef.current = [];
 
-      cafes.forEach((cafe) => {
-        const { score } = getWorkScore(cafe);
-        const el = document.createElement("button");
-        el.type = "button";
-        el.className = "cafe-pin";
-        el.dataset.selected = String(cafe.id === selectedRef.current);
-        el.setAttribute(
-          "aria-label",
-          `${cafe.name}, work score ${score.toFixed(1)} out of 5`,
-        );
-        el.textContent = score.toFixed(1);
+    nearbyCafes.forEach((cafe) => {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "nearby-cafe-pin";
+      el.dataset.name = cafe.name;
+      el.dataset.selected = String(cafe.id === selectedRef.current);
+      if (cafe.id === selectedRef.current) el.style.zIndex = "10";
+      el.setAttribute("aria-label", `${cafe.name}, cafe on OpenStreetMap`);
+      el.appendChild(createCoffeePinSvg());
 
-        el.addEventListener("click", (event) => {
-          event.stopPropagation();
-          onSelect(cafe.id);
+      el.addEventListener("click", (event) => {
+        event.stopPropagation();
+        onSelectRef.current(cafe.id);
 
-          new maplibregl.Popup({ offset: 20, closeButton: false })
-            .setLngLat([cafe.lng, cafe.lat])
-            .setDOMContent(popupContent(cafe))
-            .addTo(map);
-
-          map.easeTo({
-            center: [cafe.lng, cafe.lat],
-            zoom: Math.max(map.getZoom(), 14.2),
-            duration: 450,
-          });
-        });
-
-        const marker = new maplibregl.Marker({ element: el, anchor: "center" })
+        popupRef.current?.remove();
+        popupRef.current = new maplibregl.Popup({
+          offset: 18,
+          closeButton: false,
+        })
           .setLngLat([cafe.lng, cafe.lat])
+          .setDOMContent(nearbyPopupContent(cafe, userLocation))
           .addTo(map);
 
-        markersRef.current.push({ id: cafe.id, marker, el });
+        map.easeTo({
+          center: [cafe.lng, cafe.lat],
+          zoom: Math.max(map.getZoom(), 14.5),
+          duration: 450,
+        });
       });
-    };
 
-    if (map.loaded()) {
-      addMarkers();
-      return;
-    }
+      const marker = new maplibregl.Marker({ element: el, anchor: "center" })
+        .setLngLat([cafe.lng, cafe.lat])
+        .addTo(map);
 
-    map.once("load", addMarkers);
-    return () => {
-      map.off("load", addMarkers);
-    };
-  }, [cafes, onSelect]);
+      nearbyMarkersRef.current.push({ id: cafe.id, marker, el });
+    });
+
+    cafes.forEach((cafe) => {
+      const { score } = getWorkScore(cafe);
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "cafe-pin";
+      el.dataset.name = cafe.name;
+      el.dataset.selected = String(cafe.id === selectedRef.current);
+      if (cafe.id === selectedRef.current) el.style.zIndex = "10";
+      el.setAttribute(
+        "aria-label",
+        `${cafe.name}, work score ${score.toFixed(1)} out of 5`,
+      );
+      el.textContent = score.toFixed(1);
+
+      el.addEventListener("click", (event) => {
+        event.stopPropagation();
+        onSelectRef.current(cafe.id);
+
+        popupRef.current?.remove();
+        popupRef.current = new maplibregl.Popup({
+          offset: 20,
+          closeButton: false,
+        })
+          .setLngLat([cafe.lng, cafe.lat])
+          .setDOMContent(popupContent(cafe))
+          .addTo(map);
+
+        map.easeTo({
+          center: [cafe.lng, cafe.lat],
+          zoom: Math.max(map.getZoom(), 14.2),
+          duration: 450,
+        });
+      });
+
+      const marker = new maplibregl.Marker({ element: el, anchor: "center" })
+        .setLngLat([cafe.lng, cafe.lat])
+        .addTo(map);
+
+      markersRef.current.push({ id: cafe.id, marker, el });
+    });
+  }, [cafes, nearbyCafes, userLocation]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -171,59 +331,89 @@ export default function CafeMap({
     const cafeKey = cafes
       .map((cafe) => `${cafe.id}:${cafe.lat}:${cafe.lng}`)
       .join("|");
+    const nearbyKey = nearbyCafes
+      .map((cafe) => `${cafe.id}:${cafe.lat}:${cafe.lng}`)
+      .join("|");
     const locationKey = userLocation
       ? `${userLocation.lat.toFixed(5)},${userLocation.lng.toFixed(5)}`
       : "none";
-    const fitKey = `${locationKey}|${cafeKey}`;
+    const fitKey = `${locationKey}|${searchKey}|${cafeKey}|${nearbyKey}`;
 
     if (lastFitKeyRef.current === fitKey) return;
     lastFitKeyRef.current = fitKey;
 
-    const run = () => {
-      const points: [number, number][] = cafes.map((cafe) => [
-        cafe.lng,
-        cafe.lat,
-      ]);
+    fitAllPins();
+  }, [cafes, nearbyCafes, userLocation, searchKey, fitAllPins]);
 
-      if (userLocation) points.push([userLocation.lng, userLocation.lat]);
-
-      if (points.length === 0) return;
-
-      if (points.length === 1) {
-        map.easeTo({ center: points[0], zoom: 14.5, duration: 600 });
-        return;
-      }
-
-      const bounds = points.reduce(
-        (acc, point) => acc.extend(point),
-        new maplibregl.LngLatBounds(points[0], points[0]),
-      );
-
-      map.fitBounds(bounds, {
-        padding: 44,
-        maxZoom: 14.5,
-        duration: 600,
-      });
-    };
-
-    if (map.isStyleLoaded()) {
-      run();
-      return;
-    }
-
-    map.once("load", run);
-    return () => {
-      map.off("load", run);
-    };
-  }, [cafes, userLocation]);
+  const showSearchArea = Boolean(
+    onSearchArea && movedTarget && movedTarget.key === searchKey,
+  );
+  const hasPins = cafes.length + nearbyCafes.length > 0 || Boolean(userLocation);
 
   return (
-    <div
-      ref={containerRef}
-      className="h-full w-full bg-[#e9e3d8]"
-      role="region"
-      aria-label="Map of cafes"
-    />
+    <div className="relative h-full w-full bg-[#e9e3d8]">
+      <div
+        ref={containerRef}
+        className="h-full w-full"
+        role="region"
+        aria-label="Map of cafes"
+      />
+
+      {showSearchArea && movedTarget && onSearchArea ? (
+        <button
+          type="button"
+          onClick={() => {
+            const next = { lat: movedTarget.lat, lng: movedTarget.lng };
+            setMovedTarget(null);
+            onSearchArea(next);
+          }}
+          className="absolute left-1/2 top-3 z-10 inline-flex h-9 -translate-x-1/2 items-center gap-1.5 rounded-full border border-espresso/15 bg-white/95 px-3.5 text-xs font-semibold text-espresso shadow-md backdrop-blur-sm transition hover:bg-white"
+        >
+          <Search className="size-3.5 text-caramel" />
+          Search this area
+        </button>
+      ) : (
+        !hasPins &&
+        !searchCenter && (
+          <div className="pointer-events-none absolute left-1/2 top-3 z-10 inline-flex h-8 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-espresso/10 bg-white/90 px-3 text-[11px] font-medium text-espresso/75 shadow-sm backdrop-blur-sm">
+            Drag map to explore any area
+          </div>
+        )
+      )}
+
+      {(hasPins || userLocation) && (
+        <div className="absolute right-[10px] top-[76px] z-10 flex flex-col gap-1.5">
+          {hasPins && (
+            <button
+              type="button"
+              onClick={fitAllPins}
+              aria-label="Fit all pins on map"
+              title="Fit all pins"
+              className="grid size-[29px] place-items-center rounded-[10px] border border-espresso/10 bg-white text-espresso shadow-[0_4px_12px_rgba(35,26,18,0.12)] transition hover:bg-stone-50"
+            >
+              <Scan className="size-3.5" />
+            </button>
+          )}
+          {userLocation && (
+            <button
+              type="button"
+              onClick={() =>
+                mapRef.current?.easeTo({
+                  center: [userLocation.lng, userLocation.lat],
+                  zoom: 15.5,
+                  duration: 450,
+                })
+              }
+              aria-label="Center map on my location"
+              title="Center on me"
+              className="grid size-[29px] place-items-center rounded-[10px] border border-espresso/10 bg-white text-blue-600 shadow-[0_4px_12px_rgba(35,26,18,0.12)] transition hover:bg-stone-50"
+            >
+              <LocateFixed className="size-3.5" />
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -256,4 +446,113 @@ function popupContent(cafe: Cafe): HTMLElement {
 
   wrapper.append(name, meta, link);
   return wrapper;
+}
+
+function nearbyPopupContent(
+  cafe: NearbyCafe,
+  userLocation: { lat: number; lng: number } | null,
+): HTMLElement {
+  const wrapper = document.createElement("div");
+  wrapper.style.minWidth = "190px";
+  wrapper.style.maxWidth = "240px";
+
+  const badge = document.createElement("p");
+  badge.style.margin = "0 0 4px";
+  badge.style.fontSize = "10px";
+  badge.style.fontWeight = "700";
+  badge.style.textTransform = "uppercase";
+  badge.style.letterSpacing = "0.06em";
+  badge.style.color = "#786a5c";
+  const distText = userLocation
+    ? ` · ${formatDistance(distanceKm(userLocation, cafe))}`
+    : "";
+  badge.textContent = `OpenStreetMap${distText}`;
+
+  const name = document.createElement("p");
+  name.style.margin = "0";
+  name.style.fontSize = "14px";
+  name.style.fontWeight = "700";
+  name.style.color = "#231a12";
+  name.textContent = cafe.name;
+
+  const address = document.createElement("p");
+  address.style.margin = "3px 0 0";
+  address.style.fontSize = "11px";
+  address.style.color = "#786a5c";
+  address.textContent = cafe.address;
+
+  wrapper.append(badge, name, address);
+
+  if (cafe.openingHours) {
+    const hours = document.createElement("p");
+    hours.style.margin = "3px 0 0";
+    hours.style.fontSize = "11px";
+    hours.style.color = "#786a5c";
+    hours.textContent = `Hours: ${cafe.openingHours}`;
+    wrapper.append(hours);
+  }
+
+  const actions = document.createElement("div");
+  actions.style.display = "flex";
+  actions.style.flexWrap = "wrap";
+  actions.style.alignItems = "center";
+  actions.style.gap = "10px";
+  actions.style.marginTop = "8px";
+
+  const directionsBtn = document.createElement("button");
+  directionsBtn.type = "button";
+  directionsBtn.style.padding = "4px 9px";
+  directionsBtn.style.borderRadius = "6px";
+  directionsBtn.style.border = "none";
+  directionsBtn.style.background = "#231a12";
+  directionsBtn.style.color = "#faf7f2";
+  directionsBtn.style.fontSize = "11px";
+  directionsBtn.style.fontWeight = "700";
+  directionsBtn.style.cursor = "pointer";
+  directionsBtn.textContent = "Directions & info";
+  directionsBtn.addEventListener("click", () => {
+    window.requestAnimationFrame(() => {
+      document
+        .getElementById("nearby-cafe-detail")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+
+  const link = document.createElement("a");
+  link.href = buildSuggestUrlFromNearby(cafe);
+  link.style.fontSize = "11px";
+  link.style.fontWeight = "700";
+  link.style.color = "#b45309";
+  link.textContent = "Add cafe details →";
+
+  actions.append(directionsBtn, link);
+  wrapper.append(actions);
+  return wrapper;
+}
+
+function createCoffeePinSvg(): SVGSVGElement {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "13");
+  svg.setAttribute("height", "13");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2.3");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+
+  const paths = [
+    "M17 8h1a4 4 0 1 1 0 8h-1",
+    "M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z",
+    "M6 2v2",
+    "M10 2v2",
+  ];
+  for (const d of paths) {
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", d);
+    svg.appendChild(path);
+  }
+  return svg;
 }

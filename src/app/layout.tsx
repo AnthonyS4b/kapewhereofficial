@@ -1,17 +1,29 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import {
+  Bricolage_Grotesque,
+  IBM_Plex_Mono,
+  Plus_Jakarta_Sans,
+} from "next/font/google";
 import "./globals.css";
 import SiteFooter from "@/components/site-footer";
 import SiteHeader from "@/components/site-header";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
   subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
+const plexMono = IBM_Plex_Mono({
+  variable: "--font-plex-mono",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
 });
 
 const siteUrl =
@@ -20,25 +32,31 @@ const siteUrl =
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "KapeWhere — Find a cafe you can actually work from",
+    default: "KapeWhere — Find a cafe worth the trip",
     template: "%s · KapeWhere",
   },
   description:
-    "Verified wifi, outlets, noise, and real 3-hour costs for study and work cafes in the Philippines.",
+    "Live cafe hours, walking routes, photos, and local cafe details across the Philippines.",
   keywords: [
+    "coffee shops Philippines",
+    "cafes near me Philippines",
+    "open cafes Philippines",
     "study cafe Philippines",
-    "work cafe Quezon City",
-    "cafe with wifi",
-    "cafe with outlets",
     "KapeWhere",
   ],
   openGraph: {
-    title: "KapeWhere — Find a cafe you can actually work from",
+    title: "KapeWhere — Find a cafe worth the trip",
     description:
-      "Verified wifi, outlets, noise, and real 3-hour costs for study and work cafes in the Philippines.",
+      "Live cafe hours, walking routes, photos, and local cafe details across the Philippines.",
     type: "website",
     locale: "en_PH",
     siteName: "KapeWhere",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "KapeWhere — Find a cafe worth the trip",
+    description:
+      "Live cafe hours, walking routes, photos, and local cafe details across the Philippines.",
   },
 };
 
@@ -48,7 +66,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${bricolage.variable} ${jakarta.variable} ${plexMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-cream text-espresso">
         <SiteHeader />

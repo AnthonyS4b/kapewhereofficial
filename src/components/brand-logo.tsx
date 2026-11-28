@@ -1,0 +1,62 @@
+import Image from "next/image";
+
+const ASSETS = {
+  default: {
+    src: "/brand/kapewhere-logo.png",
+    width: 1200,
+    height: 366,
+    sizes: "(max-width: 640px) 100px, 140px",
+  },
+  beta: {
+    src: "/brand/kapewhere-logo-beta.png",
+    width: 1200,
+    height: 313,
+    sizes: "(max-width: 640px) 120px, 180px",
+  },
+  mark: {
+    src: "/brand/kapewhere-mark.png",
+    width: 446,
+    height: 452,
+    sizes: "64px",
+  },
+  glyph: {
+    src: "/brand/kapewhere-glyph.png",
+    width: 256,
+    height: 259,
+    sizes: "48px",
+  },
+  glyphDark: {
+    src: "/brand/kapewhere-glyph-dark.png",
+    width: 256,
+    height: 259,
+    sizes: "48px",
+  },
+} as const;
+
+type BrandLogoProps = {
+  variant?: keyof typeof ASSETS;
+  className?: string;
+  alt?: string;
+  preload?: boolean;
+};
+
+export default function BrandLogo({
+  variant = "default",
+  className,
+  alt = "KapeWhere",
+  preload = false,
+}: BrandLogoProps) {
+  const asset = ASSETS[variant];
+
+  return (
+    <Image
+      src={asset.src}
+      alt={alt}
+      width={asset.width}
+      height={asset.height}
+      sizes={asset.sizes}
+      preload={preload}
+      className={className}
+    />
+  );
+}
