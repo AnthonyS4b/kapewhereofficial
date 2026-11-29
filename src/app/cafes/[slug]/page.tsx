@@ -170,7 +170,7 @@ export default async function CafePage({
       <div className="mx-auto max-w-5xl px-4">
         <div className="relative -mt-20">
           <Link
-            href="/"
+            href="/cafes"
             className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-espresso/70 shadow-sm ring-1 ring-espresso/10 backdrop-blur transition hover:text-espresso"
           >
             <ArrowLeft className="size-3.5" />

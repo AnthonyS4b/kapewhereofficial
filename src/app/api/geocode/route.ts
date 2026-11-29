@@ -1,12 +1,17 @@
 import { NextResponse } from "next/server";
 
-const NOMINATIM_URL = (
+const NOMINATIM_SEARCH_URL = (
   process.env.NOMINATIM_BASE_URL ?? "https://nominatim.openstreetmap.org/search"
 ).replace(/\/+$/, "");
 
+const NOMINATIM_REVERSE_URL = NOMINATIM_SEARCH_URL.replace(
+  /\/search$/,
+  "/reverse",
+);
+
 const USER_AGENT = "KapeWhere/0.1 (area geocode; contact@kapewhere.ph)";
 const CACHE_TTL_MS = 10 * 60 * 1000;
-const MAX_CACHE_ENTRIES = 100;
+const MAX_CACHE_ENTRIES = 150;
 
 interface GeocodeHit {
   label: string;
@@ -21,6 +26,23 @@ interface NominatimItem {
   display_name?: string;
 }
 
+interface NominatimReverseResponse {
+  name?: string;
+  display_name?: string;
+  address?: {
+    neighbourhood?: string;
+    suburb?: string;
+    quarter?: string;
+    village?: string;
+    town?: string;
+    city?: string;
+    municipality?: string;
+    county?: string;
+    state?: string;
+    region?: string;
+  };
+}
+
 const cache = new Map<string, { expiresAt: number; value: GeocodeHit | null }>();
 
 function remember(key: string, value: GeocodeHit | null) {
@@ -31,15 +53,38 @@ function remember(key: string, value: GeocodeHit | null) {
   cache.set(key, { expiresAt: Date.now() + CACHE_TTL_MS, value });
 }
 
+function cleanPlaceName(raw: string | undefined): string {
+  if (!raw) return "";
+  return raw
+    .trim()
+    .replace(/^City of\s+/i, "")
+    .replace(/\s+City$/i, (match, offset, full) =>
+      // Keep "Quezon City" / "Cebu City" / "Taguig City" readable, or trim redundant suffixes only when needed
+      /^(Quezon|Cebu|Davao|Iloilo|Baguio|Zamboanga|Pasay|Makati|Taguig|Mandaluyong|Pasig|Parañaque|Muntinlupa|Las Piñas|Valenzuela|Caloocan|Malabon|Navotas|Marikina|San Juan)\s+City$/i.test(
+        full,
+      )
+        ? match
+        : "",
+    )
+    .trim();
+}
+
 function shortLabel(item: NominatimItem, fallback: string): string {
-  if (item.name?.trim()) return item.name.trim();
+  if (item.name?.trim()) return cleanPlaceName(item.name);
   const firstPart = item.display_name?.split(",")[0]?.trim();
-  return firstPart || fallback;
+  return cleanPlaceName(firstPart) || fallback;
 }
 
 interface PhotonFeature {
   geometry?: { coordinates?: [number, number] };
-  properties?: { name?: string; city?: string; countrycode?: string };
+  properties?: {
+    name?: string;
+    city?: string;
+    district?: string;
+    county?: string;
+    state?: string;
+    countrycode?: string;
+  };
 }
 
 interface PhotonResponse {
@@ -47,6 +92,7 @@ interface PhotonResponse {
 }
 
 const PHOTON_URL = "https://photon.komoot.io/api";
+const PHOTON_REVERSE_URL = "https://photon.komoot.io/reverse";
 
 function isWithinPhilippines(lat: number, lng: number): boolean {
   return lat >= 4.4 && lat <= 21.6 && lng >= 116.0 && lng <= 127.0;
@@ -54,7 +100,7 @@ function isWithinPhilippines(lat: number, lng: number): boolean {
 
 async function queryNominatim(rawQuery: string): Promise<GeocodeHit | null> {
   const url =
-    `${NOMINATIM_URL}?format=jsonv2&countrycodes=ph&limit=1` +
+    `${NOMINATIM_SEARCH_URL}?format=jsonv2&countrycodes=ph&limit=1` +
     `&q=${encodeURIComponent(rawQuery)}`;
 
   const response = await fetch(url, {
@@ -117,19 +163,136 @@ async function queryPhoton(rawQuery: string): Promise<GeocodeHit | null> {
       continue;
     }
     const label =
-      feature.properties?.name?.trim() ||
-      feature.properties?.city?.trim() ||
+      cleanPlaceName(feature.properties?.name) ||
+      cleanPlaceName(feature.properties?.city) ||
       rawQuery;
     return { label, lat, lng };
   }
   return null;
 }
 
+async function reverseNominatim(
+  lat: number,
+  lng: number,
+): Promise<GeocodeHit | null> {
+  const url = `${NOMINATIM_REVERSE_URL}?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=14&addressdetails=1`;
+
+  const response = await fetch(url, {
+    headers: {
+      "User-Agent": USER_AGENT,
+      Accept: "application/json",
+    },
+    cache: "no-store",
+    signal: AbortSignal.timeout(6500),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Nominatim reverse HTTP ${response.status}`);
+  }
+
+  const data = (await response.json()) as NominatimReverseResponse;
+  const addr = data.address;
+  const cityOrTown = cleanPlaceName(
+    addr?.city || addr?.municipality || addr?.town || addr?.suburb || addr?.village,
+  );
+  const provinceOrArea = cleanPlaceName(
+    addr?.state || addr?.county || addr?.neighbourhood,
+  );
+
+  const label =
+    cityOrTown && provinceOrArea && cityOrTown.toLowerCase() !== provinceOrArea.toLowerCase()
+      ? `${cityOrTown} · ${provinceOrArea}`
+      : cityOrTown || provinceOrArea || cleanPlaceName(data.name) || "Near your location";
+
+  return { label, lat, lng };
+}
+
+async function reversePhoton(
+  lat: number,
+  lng: number,
+): Promise<GeocodeHit | null> {
+  const url = `${PHOTON_REVERSE_URL}?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`;
+
+  const response = await fetch(url, {
+    headers: {
+      "User-Agent": USER_AGENT,
+      Accept: "application/json",
+    },
+    cache: "no-store",
+    signal: AbortSignal.timeout(5000),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Photon reverse HTTP ${response.status}`);
+  }
+
+  const json = (await response.json()) as PhotonResponse;
+  const props = json.features?.[0]?.properties;
+  if (!props) return null;
+
+  const city = cleanPlaceName(props.city || props.district || props.name);
+  const state = cleanPlaceName(props.state || props.county);
+  const label =
+    city && state && city.toLowerCase() !== state.toLowerCase()
+      ? `${city} · ${state}`
+      : city || state;
+
+  if (!label) return null;
+  return { label, lat, lng };
+}
+
 /**
- * Resolves a Philippine city, neighborhood, or landmark text query to coordinates.
+ * Resolves a Philippine city/landmark text query (`?q=...`) or reverse-geocodes
+ * GPS coordinates (`?lat=...&lng=...`) into a readable local label.
  */
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
+  const rawLat = searchParams.get("lat");
+  const rawLng = searchParams.get("lng");
+
+  if (rawLat !== null && rawLng !== null) {
+    const lat = Number(rawLat);
+    const lng = Number(rawLng);
+    if (
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng) ||
+      lat < -90 ||
+      lat > 90 ||
+      lng < -180 ||
+      lng > 180
+    ) {
+      return NextResponse.json(
+        { error: "Invalid coordinates." },
+        { status: 400 },
+      );
+    }
+
+    const revKey = `rev:${lat.toFixed(3)}:${lng.toFixed(3)}`;
+    const cachedRev = cache.get(revKey);
+    if (cachedRev && cachedRev.expiresAt > Date.now() && cachedRev.value) {
+      return NextResponse.json(cachedRev.value);
+    }
+
+    let revHit: GeocodeHit | null = null;
+    try {
+      revHit = await reverseNominatim(lat, lng);
+    } catch {
+      // Fall back to Photon reverse below.
+    }
+
+    if (!revHit) {
+      try {
+        revHit = await reversePhoton(lat, lng);
+      } catch {
+        // Ignore and return fallback label.
+      }
+    }
+
+    const resolvedRev = revHit ?? { label: "Near your location", lat, lng };
+    remember(revKey, resolvedRev);
+    return NextResponse.json(resolvedRev);
+  }
+
   const rawQuery = searchParams.get("q")?.trim() ?? "";
 
   if (rawQuery.length < 2 || rawQuery.length > 80) {

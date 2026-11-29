@@ -13,13 +13,21 @@ export default function NotFound() {
         The page you&apos;re looking for doesn&apos;t exist. Maybe the cafe
         closed, or the link has a typo.
       </p>
-      <Link
-        href="/"
-        className="mt-6 inline-flex h-11 items-center gap-2 rounded-lg bg-espresso px-5 text-sm font-semibold text-cream transition hover:bg-espresso/90"
-      >
-        <Search className="size-4" />
-        Find a cafe
-      </Link>
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <Link
+          href="/explore"
+          className="inline-flex h-11 items-center gap-2 rounded-lg bg-espresso px-5 text-sm font-semibold text-cream transition hover:bg-espresso/90"
+        >
+          <Search className="size-4 text-amber-300" />
+          Explore cafes
+        </Link>
+        <Link
+          href="/"
+          className="inline-flex h-11 items-center rounded-lg border border-espresso/15 bg-white px-5 text-sm font-semibold text-espresso transition hover:border-espresso/30"
+        >
+          Back home
+        </Link>
+      </div>
     </div>
   );
 }

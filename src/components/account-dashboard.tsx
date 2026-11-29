@@ -92,7 +92,7 @@ function buildSavedHref(item: SavedCafe): string {
     lng: String(item.lng),
     label: item.city || item.name,
   });
-  return `/?${params.toString()}`;
+  return `/explore?${params.toString()}`;
 }
 
 export default function AccountDashboard({
@@ -261,7 +261,7 @@ export default function AccountDashboard({
               You haven&apos;t bookmarked any cafes yet.
             </p>
             <Link
-              href="/"
+              href="/explore"
               className="mt-3 inline-flex h-9 items-center rounded-lg bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90"
             >
               Explore cafes nearby

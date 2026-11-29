@@ -32,7 +32,7 @@ export default async function AllCafesPage() {
             </p>
           </div>
           <Link
-            href="/?locate=1"
+            href="/explore?locate=1"
             className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-espresso px-4 text-sm font-semibold text-cream shadow-sm transition hover:bg-espresso/90"
           >
             <Coffee className="size-4 text-amber-300" aria-hidden="true" />

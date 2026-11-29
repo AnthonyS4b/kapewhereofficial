@@ -117,12 +117,19 @@ export default function SiteHeader() {
     };
   }, [openMenu]);
 
+  function handleBrandClick(event: MouseEvent<HTMLAnchorElement>) {
+    setOpenMenu(null);
+    if (pathname !== "/") return;
+    event.preventDefault();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   function handleExploreClick(
     event: MouseEvent<HTMLAnchorElement>,
     clearOpenNow = false,
   ) {
     setOpenMenu(null);
-    if (pathname !== "/") return;
+    if (pathname !== "/explore") return;
 
     event.preventDefault();
     if (clearOpenNow && openNowActive) {
@@ -136,8 +143,8 @@ export default function SiteHeader() {
 
   function handleOpenNowToggle() {
     setOpenMenu(null);
-    if (pathname !== "/") {
-      router.push(openNowActive ? "/" : "/?openNow=1");
+    if (pathname !== "/explore") {
+      router.push(openNowActive ? "/explore" : "/explore?openNow=1");
       return;
     }
 
@@ -160,7 +167,7 @@ export default function SiteHeader() {
       return;
     }
 
-    if (pathname === "/") {
+    if (pathname === "/explore") {
       window.dispatchEvent(
         new CustomEvent<SavedCafe>(FOCUS_SAVED_CAFE_EVENT, { detail: item }),
       );
@@ -173,10 +180,11 @@ export default function SiteHeader() {
       lng: String(item.lng),
       label: item.city || item.name,
     });
-    router.push(`/?${params.toString()}`);
+    router.push(`/explore?${params.toString()}`);
   }
 
-  const isExploreRoute = pathname === "/";
+  const isHomeRoute = pathname === "/";
+  const isExploreRoute = pathname === "/explore";
   const isCafesRoute =
     pathname === "/cafes" || pathname.startsWith("/cafes/");
   const isSuggestRoute = pathname === "/suggest";
@@ -200,7 +208,7 @@ export default function SiteHeader() {
           <div className="flex shrink-0 items-center gap-2">
             <Link
               href="/"
-              onClick={(event) => handleExploreClick(event, false)}
+              onClick={handleBrandClick}
               aria-label="KapeWhere home"
               className="flex shrink-0 items-center"
             >
@@ -218,6 +226,15 @@ export default function SiteHeader() {
           >
             <Link
               href="/"
+              onClick={handleBrandClick}
+              aria-current={isHomeRoute ? "page" : undefined}
+              className={navLinkClass(isHomeRoute)}
+            >
+              Home
+            </Link>
+
+            <Link
+              href="/explore"
               onClick={(event) => handleExploreClick(event, true)}
               aria-current={
                 isExploreRoute && !openNowActive ? "page" : undefined
@@ -589,6 +606,24 @@ export default function SiteHeader() {
               <nav aria-label="Mobile navigation" className="space-y-1">
                 <Link
                   href="/"
+                  onClick={handleBrandClick}
+                  aria-current={isHomeRoute ? "page" : undefined}
+                  className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-sm transition ${isHomeRoute
+                    ? "bg-espresso/[0.06] font-semibold text-espresso"
+                    : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
+                    }`}
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <BrandLogo variant="mark" alt="" className="h-4 w-auto" />
+                    <span>Home</span>
+                  </span>
+                  <span className="text-[11px] font-normal text-espresso/45">
+                    Overview
+                  </span>
+                </Link>
+
+                <Link
+                  href="/explore"
                   onClick={(event) => handleExploreClick(event, true)}
                   aria-current={
                     isExploreRoute && !openNowActive ? "page" : undefined

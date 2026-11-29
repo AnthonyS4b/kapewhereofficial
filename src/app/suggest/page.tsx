@@ -113,7 +113,7 @@ async function SuggestionFormWithParams({
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <GoogleSignInButton nextPath={nextPath} />
           <Link
-            href="/"
+            href="/explore"
             className="inline-flex h-12 items-center gap-1.5 px-3 text-xs font-semibold text-espresso/65 transition hover:text-espresso"
           >
             <ArrowLeft className="size-3.5" />

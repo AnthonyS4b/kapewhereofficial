@@ -18,6 +18,9 @@ export default function SiteFooter() {
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-espresso/65">
           <Link href="/" className="transition hover:text-espresso">
+            Home
+          </Link>
+          <Link href="/explore" className="transition hover:text-espresso">
             Explore
           </Link>
           <Link href="/cafes" className="transition hover:text-espresso">

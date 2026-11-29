@@ -103,7 +103,7 @@ export default function AboutPage() {
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <Link
-            href="/"
+            href="/explore"
             className="inline-flex h-11 items-center gap-2 rounded-xl bg-espresso px-5 text-sm font-semibold text-cream shadow-sm transition hover:bg-espresso/90"
           >
             <Compass className="size-4 text-amber-300" />

@@ -190,7 +190,7 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
               Open now
             </button>
             <Link
-              href={`/?preset=${encodeURIComponent(selectedHub.name)}`}
+              href={`/explore?preset=${encodeURIComponent(selectedHub.name)}`}
               className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90"
             >
               <Navigation className="size-3.5 text-amber-300" />
@@ -314,7 +314,7 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
 
                 <div className="mt-4 flex items-center gap-2">
                   <Link
-                    href={`/?${detailParams.toString()}`}
+                    href={`/explore?${detailParams.toString()}`}
                     className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-espresso/10 bg-espresso/[0.06] px-3 text-xs font-semibold text-espresso transition hover:bg-espresso hover:text-cream"
                   >
                     <Navigation className="size-3.5 text-caramel" />

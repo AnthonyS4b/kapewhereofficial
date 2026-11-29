@@ -24,6 +24,7 @@ interface CafeMapProps {
   userLocation?: { lat: number; lng: number } | null;
   searchCenter?: { lat: number; lng: number } | null;
   onSearchArea?: (center: { lat: number; lng: number }) => void;
+  onRequestDirections?: (id: string) => void;
 }
 
 interface Pin {
@@ -40,6 +41,7 @@ export default function CafeMap({
   userLocation = null,
   searchCenter = null,
   onSearchArea,
+  onRequestDirections,
 }: CafeMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -50,6 +52,7 @@ export default function CafeMap({
   const lastFitKeyRef = useRef("");
   const selectedRef = useRef(selectedId);
   const onSelectRef = useRef(onSelect);
+  const onRequestDirectionsRef = useRef(onRequestDirections);
 
   const searchKey = searchCenter
     ? `${searchCenter.lat.toFixed(4)},${searchCenter.lng.toFixed(4)}`
@@ -65,7 +68,8 @@ export default function CafeMap({
 
   useEffect(() => {
     onSelectRef.current = onSelect;
-  }, [onSelect]);
+    onRequestDirectionsRef.current = onRequestDirections;
+  }, [onSelect, onRequestDirections]);
 
   useEffect(() => {
     searchCenterRef.current = searchCenter;
@@ -238,7 +242,11 @@ export default function CafeMap({
           closeButton: false,
         })
           .setLngLat([cafe.lng, cafe.lat])
-          .setDOMContent(nearbyPopupContent(cafe, userLocation))
+          .setDOMContent(
+            nearbyPopupContent(cafe, userLocation, () =>
+              onRequestDirectionsRef.current?.(cafe.id),
+            ),
+          )
           .addTo(map);
 
         map.easeTo({
@@ -451,6 +459,7 @@ function popupContent(cafe: Cafe): HTMLElement {
 function nearbyPopupContent(
   cafe: NearbyCafe,
   userLocation: { lat: number; lng: number } | null,
+  onDirections?: () => void,
 ): HTMLElement {
   const wrapper = document.createElement("div");
   wrapper.style.minWidth = "190px";
@@ -511,6 +520,9 @@ function nearbyPopupContent(
   directionsBtn.style.cursor = "pointer";
   directionsBtn.textContent = "Directions & info";
   directionsBtn.addEventListener("click", () => {
+    if (onDirections) {
+      onDirections();
+    }
     window.requestAnimationFrame(() => {
       document
         .getElementById("nearby-cafe-detail")
