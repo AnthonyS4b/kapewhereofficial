@@ -1,13 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowUpRight,
-  Banknote,
-  Plug,
-  Volume2,
-  Wifi,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import {
   estimateStay,
   formatDistance,
@@ -99,25 +92,22 @@ export function CafeCard({ cafe, openNow, distance }: CafeCardProps) {
 
         <div className="mt-3 grid grid-cols-3 gap-2">
           <Stat
-            icon={Wifi}
             label="Wifi"
             value={cafe.wifiMbps ? `${cafe.wifiMbps} Mbps` : "No wifi"}
           />
           <Stat
-            icon={Plug}
             label="Outlets"
             value={outletLabel(cafe.outletCoverage)}
           />
           <Stat
-            icon={Volume2}
             label="Noise"
             value={noiseLabel(cafe.noiseLevel)}
           />
         </div>
 
         <div className="mt-auto flex items-center justify-between gap-2 border-t border-espresso/10 py-3 pl-0 pr-11">
-          <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-espresso/70">
-            <Banknote className="size-3.5 text-caramel" />~₱{budget} for 3 hrs
+          <span className="whitespace-nowrap text-xs font-semibold text-espresso/70">
+            ~₱{budget} for 3 hrs
           </span>
           <span className="truncate text-[11px] text-espresso/65">
             {cafe.tags.slice(0, 2).join(" · ")}
@@ -130,21 +120,18 @@ export function CafeCard({ cafe, openNow, distance }: CafeCardProps) {
 }
 
 function Stat({
-  icon: Icon,
   label,
   value,
 }: {
-  icon: LucideIcon;
   label: string;
   value: string;
 }) {
   return (
     <div className="rounded-lg bg-stone-50 px-2 py-1.5">
-      <Icon className="size-3.5 text-espresso/65" />
-      <p className="mt-1 text-[9px] font-medium uppercase tracking-wider text-espresso/65">
+      <p className="text-[9px] font-medium uppercase tracking-wider text-espresso/65">
         {label}
       </p>
-      <p className="truncate text-[11px] font-semibold text-espresso/80">
+      <p className="mt-0.5 truncate text-[11px] font-semibold text-espresso/80">
         {value}
       </p>
     </div>

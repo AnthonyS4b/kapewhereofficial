@@ -3,24 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import {
-  ArrowRight,
-  Banknote,
-  Clock,
-  Coffee,
-  MapPin,
-  Plug,
-  Search,
-  Wifi,
-  X,
-} from "lucide-react";
+import { ArrowRight, Search, X } from "lucide-react";
 import { findPresetArea, STARTER_AREAS } from "@/lib/areas";
 
 const QUICK_FILTERS = [
-  { label: "Open now", href: "/explore?openNow=1", icon: Clock },
-  { label: "Fast Wi-Fi", href: "/explore?fastWifi=1", icon: Wifi },
-  { label: "Power outlets", href: "/explore?outlets=1", icon: Plug },
-  { label: "Under ₱250 / 3 hrs", href: "/explore?budget=1", icon: Banknote },
+  { label: "Open now", href: "/explore?openNow=1" },
+  { label: "Fast Wi-Fi", href: "/explore?fastWifi=1" },
+  { label: "Power outlets", href: "/explore?outlets=1" },
+  { label: "Under ₱250 / 3 hrs", href: "/explore?budget=1" },
 ] as const;
 
 const LEGACY_EXPLORER_PARAMS = [
@@ -102,9 +92,8 @@ export default function LandingHeroSearch() {
 
         <Link
           href="/explore?locate=1"
-          className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-espresso px-5 text-sm font-semibold text-cream shadow-md shadow-espresso/15 transition hover:bg-espresso/90 sm:h-13"
+          className="inline-flex h-12 shrink-0 items-center justify-center rounded-xl bg-espresso px-5 text-sm font-semibold text-cream shadow-md shadow-espresso/15 transition hover:bg-espresso/90 sm:h-13"
         >
-          <Coffee className="size-4 text-amber-300" aria-hidden="true" />
           Find cafes near me
         </Link>
       </form>
@@ -117,28 +106,23 @@ export default function LandingHeroSearch() {
           <Link
             key={area.name}
             href={`/explore?preset=${encodeURIComponent(area.name)}`}
-            className="inline-flex items-center gap-1 rounded-full border border-espresso/12 bg-white/85 px-2.5 py-1 text-[11px] font-medium text-espresso/75 transition hover:border-caramel/40 hover:bg-white hover:text-espresso"
+            className="inline-flex items-center rounded-full border border-espresso/12 bg-white/85 px-2.5 py-1 text-[11px] font-medium text-espresso/75 transition hover:border-caramel/40 hover:bg-white hover:text-espresso"
           >
-            <MapPin className="size-2.5 text-caramel" />
             {area.name}
           </Link>
         ))}
       </div>
 
       <div className="no-scrollbar mt-3 flex gap-1.5 overflow-x-auto pb-1">
-        {QUICK_FILTERS.map((item) => {
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.label}
-              href={item.href}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-espresso/12 bg-cream/90 px-3 py-1.5 text-xs font-semibold text-espresso/70 transition hover:border-espresso/30 hover:bg-white hover:text-espresso"
-            >
-              <Icon className="size-3.5 text-caramel" />
-              {item.label}
-            </Link>
-          );
-        })}
+        {QUICK_FILTERS.map((item) => (
+          <Link
+            key={item.label}
+            href={item.href}
+            className="inline-flex shrink-0 items-center rounded-full border border-espresso/12 bg-cream/90 px-3 py-1.5 text-xs font-semibold text-espresso/70 transition hover:border-espresso/30 hover:bg-white hover:text-espresso"
+          >
+            {item.label}
+          </Link>
+        ))}
       </div>
     </div>
   );

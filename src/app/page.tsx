@@ -1,21 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Banknote,
-  Bookmark,
-  Clock,
-  Compass,
-  Info,
-  MapPin,
-  Navigation,
-  Plug,
-  Plus,
-  ShieldCheck,
-  Volume2,
-  Wifi,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import BrandLogo from "@/components/brand-logo";
 import { CafeCard } from "@/components/cafe-card";
 import DitherBackground from "@/components/dither-background";
@@ -166,14 +151,14 @@ export default async function LandingPage() {
           <article className="flex flex-col justify-between rounded-2xl border border-espresso/10 bg-white p-6 shadow-xs md:col-span-7">
             <div>
               <div className="flex items-center justify-between gap-3">
-                <span className="grid size-10 place-items-center rounded-xl bg-amber-100/80 text-caramel">
-                  <Clock className="size-5" />
+                <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-caramel">
+                  01 · Live hours
                 </span>
                 <span className="font-mono text-[11px] font-medium text-espresso/50">
                   UTC+08:00 · PHT
                 </span>
               </div>
-              <h3 className="mt-4 font-display text-xl font-bold text-espresso sm:text-2xl">
+              <h3 className="mt-3 font-display text-xl font-bold text-espresso sm:text-2xl">
                 Real-time Philippine opening hours
               </h3>
               <p className="mt-2 max-w-xl text-sm leading-6 text-espresso/70">
@@ -203,10 +188,10 @@ export default async function LandingPage() {
           {/* Pillar 2: In-App Directions */}
           <article className="flex flex-col justify-between rounded-2xl border border-espresso/10 bg-white p-6 shadow-xs md:col-span-5">
             <div>
-              <span className="grid size-10 place-items-center rounded-xl bg-amber-100/80 text-caramel">
-                <Navigation className="size-5" />
+              <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-caramel">
+                02 · Directions
               </span>
-              <h3 className="mt-4 font-display text-xl font-bold text-espresso">
+              <h3 className="mt-3 font-display text-xl font-bold text-espresso">
                 Walking &amp; driving routes in one tap
               </h3>
               <p className="mt-2 text-sm leading-6 text-espresso/70">
@@ -234,10 +219,10 @@ export default async function LandingPage() {
           {/* Pillar 3: Honest Work & Study Specs */}
           <article className="flex flex-col justify-between rounded-2xl border border-espresso/10 bg-white p-6 shadow-xs md:col-span-5">
             <div>
-              <span className="grid size-10 place-items-center rounded-xl bg-amber-100/80 text-caramel">
-                <Plug className="size-5" />
+              <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-caramel">
+                03 · Work specs
               </span>
-              <h3 className="mt-4 font-display text-xl font-bold text-espresso">
+              <h3 className="mt-3 font-display text-xl font-bold text-espresso">
                 Honest study &amp; remote-work specs
               </h3>
               <p className="mt-2 text-sm leading-6 text-espresso/70">
@@ -249,20 +234,26 @@ export default async function LandingPage() {
 
             <div className="mt-5 grid grid-cols-3 gap-2">
               <div className="rounded-xl border border-espresso/8 bg-stone-50/80 px-2.5 py-2">
-                <Wifi className="size-3.5 text-caramel" />
-                <p className="mt-1 font-mono text-[11px] font-bold text-espresso">
+                <p className="text-[9px] font-semibold uppercase tracking-wider text-espresso/55">
+                  Wi-Fi
+                </p>
+                <p className="mt-0.5 font-mono text-xs font-bold text-espresso">
                   85 Mbps
                 </p>
               </div>
               <div className="rounded-xl border border-espresso/8 bg-stone-50/80 px-2.5 py-2">
-                <Volume2 className="size-3.5 text-caramel" />
-                <p className="mt-1 text-[11px] font-bold text-espresso">
+                <p className="text-[9px] font-semibold uppercase tracking-wider text-espresso/55">
+                  Noise
+                </p>
+                <p className="mt-0.5 text-xs font-bold text-espresso">
                   Quiet
                 </p>
               </div>
               <div className="rounded-xl border border-espresso/8 bg-stone-50/80 px-2.5 py-2">
-                <Banknote className="size-3.5 text-caramel" />
-                <p className="mt-1 font-mono text-[11px] font-bold text-espresso">
+                <p className="text-[9px] font-semibold uppercase tracking-wider text-espresso/55">
+                  3-hr stay
+                </p>
+                <p className="mt-0.5 font-mono text-xs font-bold text-espresso">
                   ~₱210
                 </p>
               </div>
@@ -272,15 +263,10 @@ export default async function LandingPage() {
           {/* Pillar 4: Cloud Shortlist + Moderated Community */}
           <article className="flex flex-col justify-between rounded-2xl border border-espresso/10 bg-white p-6 shadow-xs md:col-span-7">
             <div>
-              <div className="flex items-center gap-2">
-                <span className="grid size-10 place-items-center rounded-xl bg-amber-100/80 text-caramel">
-                  <Bookmark className="size-5" />
-                </span>
-                <span className="grid size-10 place-items-center rounded-xl bg-stone-100 text-espresso/75">
-                  <ShieldCheck className="size-5" />
-                </span>
-              </div>
-              <h3 className="mt-4 font-display text-xl font-bold text-espresso sm:text-2xl">
+              <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-caramel">
+                04 · Open coverage
+              </span>
+              <h3 className="mt-3 font-display text-xl font-bold text-espresso sm:text-2xl">
                 Curated depth meets live OpenStreetMap coverage
               </h3>
               <p className="mt-2 max-w-xl text-sm leading-6 text-espresso/70">
@@ -334,9 +320,8 @@ export default async function LandingPage() {
 
             <Link
               href="/cafes"
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 self-start rounded-xl border border-espresso/15 bg-white px-4 text-xs font-semibold text-espresso shadow-2xs transition hover:border-espresso/30 sm:self-auto"
+              className="inline-flex h-10 shrink-0 items-center self-start rounded-xl border border-espresso/15 bg-white px-4 text-xs font-semibold text-espresso shadow-2xs transition hover:border-espresso/30 sm:self-auto"
             >
-              <MapPin className="size-3.5 text-caramel" />
               View All Cafés directory
             </Link>
           </div>
@@ -350,8 +335,7 @@ export default async function LandingPage() {
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100/75 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-caramel-ink">
-                      <MapPin className="size-3 text-caramel" />
+                    <span className="inline-flex items-center rounded-full bg-amber-100/75 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-caramel-ink">
                       5 km radius
                     </span>
                     <span className="font-mono text-[11px] text-espresso/45">
@@ -397,16 +381,14 @@ export default async function LandingPage() {
             <div className="flex flex-wrap items-center gap-2">
               <Link
                 href="/explore?openNow=1"
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-espresso/15 bg-white px-3.5 text-xs font-semibold text-espresso transition hover:border-espresso/30"
+                className="inline-flex h-10 items-center rounded-xl border border-espresso/15 bg-white px-3.5 text-xs font-semibold text-espresso transition hover:border-espresso/30"
               >
-                <Clock className="size-3.5 text-caramel" />
                 See open now
               </Link>
               <Link
                 href="/explore"
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90"
+                className="inline-flex h-10 items-center rounded-xl bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90"
               >
-                <Compass className="size-3.5 text-amber-300" />
                 View all on map
               </Link>
             </div>
@@ -424,8 +406,7 @@ export default async function LandingPage() {
           </div>
 
           {hasSampleData && (
-            <p className="mt-4 flex items-center gap-1.5 text-xs text-espresso/55">
-              <Info className="size-3.5 shrink-0 text-caramel" />
+            <p className="mt-4 text-xs text-espresso/55">
               Sample curated listings shown during beta — verify live hours and
               prices before visiting.
             </p>
@@ -507,16 +488,14 @@ export default async function LandingPage() {
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 href="/explore"
-                className="inline-flex h-12 items-center gap-2 rounded-xl bg-cream px-5 text-sm font-semibold text-espresso shadow-sm transition hover:bg-white"
+                className="inline-flex h-12 items-center rounded-xl bg-cream px-5 text-sm font-semibold text-espresso shadow-sm transition hover:bg-white"
               >
-                <Compass className="size-4 text-caramel" />
                 Launch live map
               </Link>
               <Link
                 href="/suggest"
-                className="inline-flex h-12 items-center gap-2 rounded-xl border border-cream/20 bg-white/10 px-5 text-sm font-semibold text-cream transition hover:border-cream/35 hover:bg-white/15"
+                className="inline-flex h-12 items-center rounded-xl border border-cream/20 bg-white/10 px-5 text-sm font-semibold text-cream transition hover:border-cream/35 hover:bg-white/15"
               >
-                <Plus className="size-4 text-amber-300" />
                 Suggest a cafe
               </Link>
             </div>

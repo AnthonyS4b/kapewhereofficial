@@ -4,11 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  Camera,
   ChevronLeft,
   ChevronRight,
   Maximize2,
-  Plus,
   X,
 } from "lucide-react";
 import { getSamplePhotosFor } from "@/lib/sample-photos";
@@ -92,9 +90,8 @@ export function SamplePhotoGallery({
           <div className="flex items-center gap-2">
             <Link
               href={suggestHref}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-semibold text-espresso transition hover:bg-cream"
+              className="inline-flex h-9 items-center rounded-full bg-white px-3.5 text-xs font-semibold text-espresso transition hover:bg-cream"
             >
-              <Plus className="size-3.5 text-caramel" />
               Add real photo
             </Link>
             <button
@@ -200,7 +197,6 @@ export function SamplePhotoGallery({
               onClick={() => setLightboxOpen(true)}
               className="relative inline-flex items-center gap-1.5 rounded-full bg-espresso/80 px-3 py-1.5 text-[11px] font-semibold text-cream shadow-sm backdrop-blur-sm transition hover:bg-espresso"
             >
-              <Camera className="size-3.5" />
               <span>Sample photos ({photos.length})</span>
               <Maximize2 className="size-3 opacity-80" />
             </button>
@@ -240,8 +236,7 @@ export function SamplePhotoGallery({
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-espresso/55 to-transparent" />
           </button>
 
-          <span className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-espresso/80 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-cream backdrop-blur-sm">
-            <Camera className="size-3" />
+          <span className="pointer-events-none absolute left-3 top-3 inline-flex items-center rounded-full bg-espresso/80 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-cream backdrop-blur-sm">
             Sample photo
           </span>
 
@@ -307,9 +302,8 @@ export function SamplePhotoGallery({
           </p>
           <Link
             href={suggestHref}
-            className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-caramel-ink transition hover:text-espresso"
+            className="inline-flex shrink-0 items-center text-[11px] font-semibold text-caramel-ink transition hover:text-espresso"
           >
-            <Plus className="size-3" />
             Add real photo
           </Link>
         </div>

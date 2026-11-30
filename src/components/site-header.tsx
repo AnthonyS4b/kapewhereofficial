@@ -14,14 +14,8 @@ import {
 import {
   Bookmark,
   ChevronDown,
-  Clock,
-  Compass,
-  Info,
   LogOut,
-  MapPin,
   Menu,
-  Plus,
-  User,
   X,
 } from "lucide-react";
 import BrandLogo from "@/components/brand-logo";
@@ -262,10 +256,8 @@ export default function SiteHeader() {
                 : "font-medium text-espresso/65 hover:bg-espresso/[0.045] hover:text-espresso"
                 }`}
             >
-              {isExploreRoute && openNowActive ? (
+              {isExploreRoute && openNowActive && (
                 <span className="size-2 rounded-full bg-emerald-600" />
-              ) : (
-                <Clock className="size-3.5 text-caramel" />
               )}
               <span>Open now</span>
             </button>
@@ -344,8 +336,7 @@ export default function SiteHeader() {
 
                   {!auth.user ? (
                     <div className="px-2 py-5 text-center">
-                      <Bookmark className="mx-auto size-6 text-caramel" />
-                      <p className="mt-2 text-xs font-semibold text-espresso">
+                      <p className="text-xs font-semibold text-espresso">
                         Sign in to save cafes
                       </p>
                       <p className="mt-1 text-[11px] leading-4 text-espresso/60">
@@ -360,8 +351,7 @@ export default function SiteHeader() {
                     </div>
                   ) : visibleSaved.length === 0 ? (
                     <div className="px-2 py-6 text-center">
-                      <Bookmark className="mx-auto size-6 text-espresso/25" />
-                      <p className="mt-2 text-xs font-medium text-espresso/75">
+                      <p className="text-xs font-medium text-espresso/75">
                         No saved cafes yet
                       </p>
                       <p className="mt-1 text-[11px] text-espresso/55">
@@ -422,15 +412,11 @@ export default function SiteHeader() {
               onClick={() => setOpenMenu(null)}
               aria-label="Suggest a cafe"
               aria-current={isSuggestRoute ? "page" : undefined}
-              className={`hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold shadow-2xs transition lg:inline-flex ${isSuggestRoute
+              className={`hidden h-9 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold shadow-2xs transition lg:inline-flex ${isSuggestRoute
                 ? "border-espresso bg-espresso text-cream"
                 : "border-espresso/15 bg-white/90 text-espresso hover:border-espresso/30 hover:bg-white"
                 }`}
             >
-              <Plus
-                className={`size-3.5 ${isSuggestRoute ? "text-amber-300" : "text-caramel"
-                  }`}
-              />
               <span>Suggest a cafe</span>
             </Link>
 
@@ -467,9 +453,7 @@ export default function SiteHeader() {
                   <span className="grid size-6 place-items-center rounded-full bg-espresso text-[11px] font-bold text-cream">
                     {auth.user.name.charAt(0).toUpperCase()}
                   </span>
-                ) : (
-                  <User className="size-3.5 text-caramel" />
-                )}
+                ) : null}
                 {auth.user ? (
                   <span className="max-w-[90px] truncate">
                     {auth.user.name.split(" ")[0]}
@@ -613,10 +597,7 @@ export default function SiteHeader() {
                     : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
                     }`}
                 >
-                  <span className="inline-flex items-center gap-2.5">
-                    <BrandLogo variant="mark" alt="" className="h-4 w-auto" />
-                    <span>Home</span>
-                  </span>
+                  <span>Home</span>
                   <span className="text-[11px] font-normal text-espresso/45">
                     Overview
                   </span>
@@ -633,10 +614,7 @@ export default function SiteHeader() {
                     : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
                     }`}
                 >
-                  <span className="inline-flex items-center gap-2.5">
-                    <Compass className="size-4 text-caramel" />
-                    <span>Explore</span>
-                  </span>
+                  <span>Explore</span>
                   <span className="text-[11px] font-normal text-espresso/45">
                     Map &amp; routes
                   </span>
@@ -651,10 +629,7 @@ export default function SiteHeader() {
                     : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
                     }`}
                 >
-                  <span className="inline-flex items-center gap-2.5">
-                    <MapPin className="size-4 text-caramel" />
-                    <span>All Cafés</span>
-                  </span>
+                  <span>All Cafés</span>
                   <span className="text-[11px] font-normal text-espresso/45">
                     By district
                   </span>
@@ -669,15 +644,7 @@ export default function SiteHeader() {
                     : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
                     }`}
                 >
-                  <span className="inline-flex items-center gap-2.5">
-                    <Clock
-                      className={`size-4 ${isExploreRoute && openNowActive
-                        ? "text-emerald-700"
-                        : "text-caramel"
-                        }`}
-                    />
-                    <span>Open now</span>
-                  </span>
+                  <span>Open now</span>
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${isExploreRoute && openNowActive
                       ? "bg-emerald-700 text-white"
@@ -697,10 +664,7 @@ export default function SiteHeader() {
                     : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
                     }`}
                 >
-                  <span className="inline-flex items-center gap-2.5">
-                    <Plus className="size-4 text-caramel" />
-                    <span>Suggest a cafe</span>
-                  </span>
+                  <span>Suggest a cafe</span>
                   <span className="text-[11px] font-normal text-espresso/45">
                     Add a spot
                   </span>
@@ -715,10 +679,7 @@ export default function SiteHeader() {
                     : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
                     }`}
                 >
-                  <span className="inline-flex items-center gap-2.5">
-                    <Info className="size-4 text-caramel" />
-                    <span>About</span>
-                  </span>
+                  <span>About</span>
                   <span className="text-[11px] font-normal text-espresso/45">
                     How it works
                   </span>

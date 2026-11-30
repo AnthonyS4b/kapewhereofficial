@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Coffee, Compass, Info, Loader2, MapPin, X } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import { STARTER_AREAS, type AreaPreset } from "@/lib/areas";
 
 interface LocationPromptModalProps {
@@ -155,10 +155,9 @@ export default function LocationPromptModal({
           {statusText && (
             <div
               role="alert"
-              className="mb-4 flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-950"
+              className="mb-4 rounded-lg bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-950"
             >
-              <Info className="mt-0.5 size-3.5 shrink-0" />
-              <span>{statusText}</span>
+              {statusText}
             </div>
           )}
 
@@ -169,10 +168,8 @@ export default function LocationPromptModal({
             aria-busy={locating}
             className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-espresso px-4 text-sm font-semibold text-cream shadow-sm transition hover:bg-espresso/90 disabled:cursor-wait disabled:opacity-75"
           >
-            {locating ? (
+            {locating && (
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Coffee className="size-4 text-amber-300" aria-hidden="true" />
             )}
             {locating
               ? "Getting your location…"
@@ -184,9 +181,8 @@ export default function LocationPromptModal({
           <button
             type="button"
             onClick={onBrowseMap ?? onDismiss}
-            className="mt-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-espresso/15 bg-white px-4 text-sm font-semibold text-espresso transition hover:border-espresso/30 hover:bg-stone-50"
+            className="mt-2 inline-flex h-11 w-full items-center justify-center rounded-xl border border-espresso/15 bg-white px-4 text-sm font-semibold text-espresso transition hover:border-espresso/30 hover:bg-stone-50"
           >
-            <Compass className="size-4 text-caramel" aria-hidden="true" />
             Browse the map instead
           </button>
 
@@ -200,9 +196,8 @@ export default function LocationPromptModal({
                   key={area.name}
                   type="button"
                   onClick={() => onSelectArea(area)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-espresso/12 bg-white px-3 py-1.5 text-xs font-medium text-espresso/80 transition hover:border-caramel/40 hover:bg-amber-50/70 hover:text-espresso"
+                  className="inline-flex items-center rounded-full border border-espresso/12 bg-white px-3 py-1.5 text-xs font-medium text-espresso/80 transition hover:border-caramel/40 hover:bg-amber-50/70 hover:text-espresso"
                 >
-                  <MapPin className="size-3 text-caramel" />
                   {area.name}
                 </button>
               ))}

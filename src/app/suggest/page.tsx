@@ -7,7 +7,7 @@ import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import SuggestionForm from "@/components/suggestion-form";
 import { getCafeBySlug } from "@/lib/queries";
 import { getServerClient } from "@/lib/supabase/server";
-import { ArrowLeft, Coffee, MapPin, ShieldCheck } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Suggest a cafe",
@@ -35,8 +35,7 @@ export default function SuggestPage({
       <section className="relative overflow-hidden border-b border-espresso/10">
         <DitherBackground variant="subtle" />
         <div className="relative mx-auto max-w-3xl px-4 pb-10 pt-12 sm:pb-12 sm:pt-16">
-          <div className="inline-flex items-center gap-2 rounded-full border border-espresso/15 bg-white/70 px-3 py-1 text-[11px] font-semibold text-espresso/65 backdrop-blur">
-            <Coffee className="size-3.5 text-caramel" />
+          <div className="inline-flex items-center rounded-full border border-espresso/15 bg-white/70 px-3 py-1 text-[11px] font-semibold text-espresso/65 backdrop-blur">
             Community suggestions
           </div>
           <h1 className="mt-5 font-display text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
@@ -47,15 +46,10 @@ export default function SuggestPage({
             photo, or a quick note is enough — we review every suggestion before
             publishing.
           </p>
-          <div className="mt-5 flex flex-wrap gap-4 text-[11px] font-medium text-espresso/65">
-            <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="size-3.5 text-emerald-700" />
-              Reviewed before publishing
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <MapPin className="size-3.5 text-caramel" />
-              Philippines · Open cafe directory
-            </span>
+          <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] font-medium text-espresso/65">
+            <span>Reviewed before publishing</span>
+            <span className="text-espresso/25">·</span>
+            <span>Philippines · Open cafe directory</span>
           </div>
         </div>
       </section>

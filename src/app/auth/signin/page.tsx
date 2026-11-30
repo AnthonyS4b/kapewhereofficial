@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowLeft, BookmarkCheck, Camera, History } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import DitherBackground from "@/components/dither-background";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { safeNextPath } from "@/lib/auth";
@@ -19,17 +19,17 @@ interface SignInSearchParams {
 
 const BENEFITS = [
   {
-    icon: BookmarkCheck,
+    step: "01",
     title: "Sync saved cafes everywhere",
     body: "Keep your bookmarked coffee spots across desktop and mobile automatically.",
   },
   {
-    icon: History,
+    step: "02",
     title: "Track your suggestions",
     body: "Follow review progress whenever you add a cafe or report updated hours.",
   },
   {
-    icon: Camera,
+    step: "03",
     title: "Ready for reviews & photos",
     body: "Unlock cafe photo uploads and reviews without creating passwords.",
   },
@@ -113,24 +113,21 @@ function SignInShell({
           </div>
 
           <ul className="mt-6 space-y-3 border-t border-espresso/10 pt-5">
-            {BENEFITS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <li key={item.title} className="flex items-start gap-3">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-stone-100 text-caramel">
-                    <Icon className="size-4" />
-                  </span>
-                  <div>
-                    <p className="text-xs font-semibold text-espresso">
-                      {item.title}
-                    </p>
-                    <p className="mt-0.5 text-[11px] leading-4 text-espresso/60">
-                      {item.body}
-                    </p>
-                  </div>
-                </li>
-              );
-            })}
+            {BENEFITS.map((item) => (
+              <li key={item.title} className="flex items-start gap-3">
+                <span className="mt-0.5 font-mono text-[11px] font-bold text-caramel">
+                  {item.step}
+                </span>
+                <div>
+                  <p className="text-xs font-semibold text-espresso">
+                    {item.title}
+                  </p>
+                  <p className="mt-0.5 text-[11px] leading-4 text-espresso/60">
+                    {item.body}
+                  </p>
+                </div>
+              </li>
+            ))}
           </ul>
         </div>
       </div>

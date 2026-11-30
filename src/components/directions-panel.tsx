@@ -11,6 +11,7 @@ import {
 import {
   AlertCircle,
   Car,
+  ExternalLink,
   Footprints,
   Loader2,
   LocateFixed,
@@ -70,6 +71,22 @@ function formatDuration(seconds: number): string {
 function estimateMinutes(km: number, mode: TravelMode): number {
   const speed = mode === "walking" ? 4.5 : 22;
   return Math.max(1, Math.round((km / speed) * 60));
+}
+
+function buildGoogleMapsDirectionsUrl(
+  cafe: { lat: number; lng: number },
+  origin: Origin | null,
+  mode: TravelMode,
+): string {
+  const params = new URLSearchParams({
+    api: "1",
+    destination: `${cafe.lat},${cafe.lng}`,
+    travelmode: mode === "walking" ? "walking" : "driving",
+  });
+  if (origin) {
+    params.set("origin", `${origin.lat},${origin.lng}`);
+  }
+  return `https://www.google.com/maps/dir/?${params.toString()}`;
 }
 
 export default function DirectionsPanel({
@@ -253,6 +270,20 @@ export default function DirectionsPanel({
     </>
   ) : null;
 
+  const googleMapsUrl = buildGoogleMapsDirectionsUrl(cafe, origin, mode);
+
+  const googleMapsLink = (
+    <a
+      href={googleMapsUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-espresso/15 bg-white px-3 text-xs font-semibold text-espresso/80 transition hover:border-espresso/30 hover:bg-stone-50 hover:text-espresso"
+    >
+      <span>Open in Google Maps instead</span>
+      <ExternalLink className="size-3.5 text-espresso/55" aria-hidden="true" />
+    </a>
+  );
+
   const modeToggle = (
     <div
       className="inline-flex rounded-lg border border-espresso/15 bg-stone-50 p-0.5"
@@ -273,6 +304,13 @@ export default function DirectionsPanel({
         <Car className="size-3.5" />
         Drive
       </ModeButton>
+    </div>
+  );
+
+  const headerControls = (
+    <div className="flex flex-wrap items-center gap-2">
+      {googleMapsLink}
+      {modeToggle}
     </div>
   );
 
@@ -351,7 +389,7 @@ export default function DirectionsPanel({
             )}
           </div>
 
-          {modeToggle}
+          {headerControls}
         </div>
 
         {status === "idle" && (
@@ -407,11 +445,11 @@ export default function DirectionsPanel({
         <div>
           <p className="text-sm font-semibold">In-app route</p>
           <p className="mt-0.5 text-[11px] text-espresso/60">
-            Walking and driving directions from OpenStreetMap. No Google Maps
-            redirect.
+            Walking and driving directions from OpenStreetMap, or open in Google
+            Maps.
           </p>
         </div>
-        {modeToggle}
+        {headerControls}
       </div>
 
       {status === "idle" && (
@@ -423,8 +461,8 @@ export default function DirectionsPanel({
                 See the route inside KapeWhere
               </p>
               <p className="mt-1 text-xs leading-5 text-espresso/65">
-                Use your location for walking or driving directions. We
-                won&apos;t open Google Maps.
+                Use your location for walking or driving directions right here,
+                or open Google Maps instead.
               </p>
               <button
                 type="button"

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Coffee } from "lucide-react";
 import AllCafesDirectory from "@/components/all-cafes-directory";
 import DitherBackground from "@/components/dither-background";
 import { getPublishedCafes } from "@/lib/queries";
@@ -33,9 +32,8 @@ export default async function AllCafesPage() {
           </div>
           <Link
             href="/explore?locate=1"
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-espresso px-4 text-sm font-semibold text-cream shadow-sm transition hover:bg-espresso/90"
+            className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-espresso px-4 text-sm font-semibold text-cream shadow-sm transition hover:bg-espresso/90"
           >
-            <Coffee className="size-4 text-amber-300" aria-hidden="true" />
             Find cafes near me
           </Link>
         </div>

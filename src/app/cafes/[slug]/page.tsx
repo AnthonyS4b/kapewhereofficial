@@ -1,23 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  ArrowLeft,
-  Banknote,
-  Clock,
-  GraduationCap,
-  Info,
-  Laptop,
-  MapPin,
-  PencilLine,
-  Plug,
-  ShieldCheck,
-  Smartphone,
-  Snowflake,
-  Users,
-  Volume2,
-  Wifi,
-} from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { CafeHoursCard } from "@/components/cafe-hours-card";
 import { DirectionsButton } from "@/components/directions-button";
 import DirectionsPanel from "@/components/directions-panel";
@@ -77,42 +61,34 @@ export default async function CafePage({
 
   const essentials = [
     {
-      icon: Wifi,
       label: "Wifi",
       value: cafe.wifiMbps ? `${cafe.wifiMbps} Mbps` : "No wifi",
     },
     {
-      icon: Plug,
       label: "Outlets",
       value: outletLabel(cafe.outletCoverage),
     },
     {
-      icon: Volume2,
       label: "Noise",
       value: noiseLabel(cafe.noiseLevel),
     },
     {
-      icon: Snowflake,
       label: "Aircon",
       value: cafe.aircon ? "Yes" : "No / al fresco",
     },
     {
-      icon: Laptop,
       label: "Laptop policy",
       value: laptopLabel(cafe.laptopPolicy),
     },
     {
-      icon: Clock,
       label: "Time limit",
       value: cafe.timeLimitMins ? `${cafe.timeLimitMins} min` : "No limit",
     },
     {
-      icon: Banknote,
       label: "Min spend",
       value: cafe.minSpend ? `₱${cafe.minSpend}` : "None",
     },
     {
-      icon: Users,
       label: "Seats",
       value: `${cafe.seats} seats`,
     },
@@ -188,8 +164,7 @@ export default async function CafePage({
                     {priceBandLabel(cafe.priceBand)}
                   </span>
                   {cafe.studentDiscount && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-800">
-                      <GraduationCap className="size-3" />
+                    <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-800">
                       Student discount
                     </span>
                   )}
@@ -199,8 +174,7 @@ export default async function CafePage({
                   {cafe.name}
                 </h1>
 
-                <p className="mt-2 flex items-start gap-1.5 text-sm text-espresso/65">
-                  <MapPin className="mt-0.5 size-4 shrink-0 text-caramel" />
+                <p className="mt-2 text-sm text-espresso/65">
                   {cafe.address}, {cafe.city}
                 </p>
 
@@ -209,8 +183,7 @@ export default async function CafePage({
                     verifiedAt={cafe.verifiedAt}
                     confirmations={cafe.confirmations}
                   />
-                  <span className="inline-flex items-center gap-1 rounded-full bg-stone-100 px-2 py-1 text-[11px] font-medium text-espresso/70">
-                    <Clock className="size-3" />
+                  <span className="inline-flex items-center rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-medium text-espresso/70">
                     {hoursLabel(cafe)}
                   </span>
                 </div>
@@ -230,9 +203,8 @@ export default async function CafePage({
               <SaveCafeButton cafe={toSavedFromCurated(cafe)} variant="button" />
               <Link
                 href={suggestUrl}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-espresso/15 bg-white px-5 text-sm font-semibold text-espresso/75 transition hover:border-espresso/30 hover:text-espresso"
+                className="inline-flex h-11 items-center justify-center rounded-lg border border-espresso/15 bg-white px-5 text-sm font-semibold text-espresso/75 transition hover:border-espresso/30 hover:text-espresso"
               >
-                <PencilLine className="size-4" />
                 Suggest an edit
               </Link>
             </div>
@@ -249,23 +221,19 @@ export default async function CafePage({
                 What actually matters when you plan to stay a while.
               </p>
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {essentials.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <div
-                      key={item.label}
-                      className="rounded-xl bg-stone-50 p-3"
-                    >
-                      <Icon className="size-4 text-caramel" />
-                      <p className="mt-2 text-[9px] font-semibold uppercase tracking-wider text-espresso/65">
-                        {item.label}
-                      </p>
-                      <p className="mt-0.5 text-sm font-semibold text-espresso/80">
-                        {item.value}
-                      </p>
-                    </div>
-                  );
-                })}
+                {essentials.map((item) => (
+                  <div
+                    key={item.label}
+                    className="rounded-xl bg-stone-50 p-3"
+                  >
+                    <p className="text-[9px] font-semibold uppercase tracking-wider text-espresso/65">
+                      {item.label}
+                    </p>
+                    <p className="mt-1 text-sm font-semibold text-espresso/80">
+                      {item.value}
+                    </p>
+                  </div>
+                ))}
               </div>
             </section>
 
@@ -360,24 +328,15 @@ export default async function CafePage({
                   <dd className="font-semibold">₱{cafe.cheapestDrink}</dd>
                 </div>
                 <div className="flex items-center justify-between gap-3 py-2.5">
-                  <dt className="flex items-center gap-2 text-espresso/65">
-                    <Banknote className="size-4 text-caramel" />
-                    3-hour estimate
-                  </dt>
+                  <dt className="text-espresso/65">3-hour estimate</dt>
                   <dd className="font-semibold">~₱{budget}</dd>
                 </div>
                 <div className="flex items-center justify-between gap-3 py-2.5">
-                  <dt className="flex items-center gap-2 text-espresso/65">
-                    <Users className="size-4 text-caramel" />
-                    Seats
-                  </dt>
+                  <dt className="text-espresso/65">Seats</dt>
                   <dd className="font-semibold">{cafe.seats}</dd>
                 </div>
                 <div className="flex items-center justify-between gap-3 py-2.5">
-                  <dt className="flex items-center gap-2 text-espresso/65">
-                    <Smartphone className="size-4 text-caramel" />
-                    GCash
-                  </dt>
+                  <dt className="text-espresso/65">GCash</dt>
                   <dd className="font-semibold">
                     {cafe.gcash ? "Accepted" : "Cash only"}
                   </dd>
@@ -386,10 +345,7 @@ export default async function CafePage({
             </div>
 
             <div className="rounded-2xl border border-espresso/10 bg-[#f4efe6] p-5">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="size-4 text-emerald-700" />
-                <h2 className="text-sm font-semibold">How we verify</h2>
-              </div>
+              <h2 className="text-sm font-semibold">How we verify</h2>
               <p className="mt-2 text-xs leading-5 text-espresso/65">
                 Every cafe is checked in person or confirmed by at least three
                 visitors. The date on each listing is the last confirmed check,
@@ -409,8 +365,7 @@ export default async function CafePage({
 
             {cafe.isSample && (
               <div className="rounded-2xl border border-espresso/10 bg-white p-4">
-                <p className="flex items-start gap-2 text-[11px] leading-5 text-espresso/65">
-                  <Info className="mt-0.5 size-3.5 shrink-0" />
+                <p className="text-[11px] leading-5 text-espresso/65">
                   This is sample data for the walking skeleton. Hours, prices,
                   and amenities are placeholders until field verification.
                 </p>

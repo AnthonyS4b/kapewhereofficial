@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Search } from "lucide-react";
 import BrandLogo from "@/components/brand-logo";
 
 export default function NotFound() {
@@ -16,9 +15,8 @@ export default function NotFound() {
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
         <Link
           href="/explore"
-          className="inline-flex h-11 items-center gap-2 rounded-lg bg-espresso px-5 text-sm font-semibold text-cream transition hover:bg-espresso/90"
+          className="inline-flex h-11 items-center rounded-lg bg-espresso px-5 text-sm font-semibold text-cream transition hover:bg-espresso/90"
         >
-          <Search className="size-4 text-amber-300" />
           Explore cafes
         </Link>
         <Link

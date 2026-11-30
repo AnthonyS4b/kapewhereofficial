@@ -2,16 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  Coffee,
-  Info,
-  Loader2,
-  PencilLine,
-  Send,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { useAuthSession } from "@/lib/auth-client";
 import type { Cafe } from "@/lib/types";
 
@@ -147,8 +138,10 @@ export default function SuggestionForm({
   if (status === "success") {
     return (
       <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-8 text-center sm:p-10">
-        <CheckCircle2 className="mx-auto size-11 text-emerald-600" />
-        <h2 className="mt-3 font-display text-3xl font-semibold">
+        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-700">
+          Submitted
+        </p>
+        <h2 className="mt-2 font-display text-3xl font-semibold">
           Salamat!
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-emerald-950">
@@ -187,9 +180,8 @@ export default function SuggestionForm({
               setStatus("idle");
               setMode(null);
             }}
-            className="mt-6 inline-flex h-10 items-center gap-2 rounded-lg border border-emerald-300 bg-white px-4 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100"
+            className="mt-6 inline-flex h-10 items-center rounded-lg border border-emerald-300 bg-white px-4 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100"
           >
-            <Coffee className="size-4" />
             Suggest another cafe
           </button>
         )}
@@ -203,36 +195,30 @@ export default function SuggestionForm({
       className="rounded-2xl border border-espresso/10 bg-white p-5 shadow-sm sm:p-7"
     >
       {isEdit && editCafe && (
-        <div className="mb-4 flex items-start gap-3 rounded-xl border border-caramel/25 bg-[#fdf6ec] p-4">
-          <PencilLine className="mt-0.5 size-5 shrink-0 text-caramel" />
-          <div>
-            <p className="text-sm font-semibold">
-              Suggesting an edit for {editCafe.name}
-            </p>
-            <p className="mt-1 text-xs leading-5 text-espresso/65">
-              Current details are prefilled. Change what&apos;s wrong and add a
-              note about what changed.
-            </p>
-            <Link
-              href={`/cafes/${editCafe.slug}`}
-              className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-caramel-ink underline decoration-caramel/30 underline-offset-2"
-            >
-              <ArrowLeft className="size-3" />
-              Back to the cafe
-            </Link>
-          </div>
+        <div className="mb-4 rounded-xl border border-caramel/25 bg-[#fdf6ec] p-4">
+          <p className="text-sm font-semibold">
+            Suggesting an edit for {editCafe.name}
+          </p>
+          <p className="mt-1 text-xs leading-5 text-espresso/65">
+            Current details are prefilled. Change what&apos;s wrong and add a
+            note about what changed.
+          </p>
+          <Link
+            href={`/cafes/${editCafe.slug}`}
+            className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-caramel-ink underline decoration-caramel/30 underline-offset-2"
+          >
+            <ArrowLeft className="size-3" />
+            Back to the cafe
+          </Link>
         </div>
       )}
 
-      <div className="flex items-start gap-3 rounded-xl bg-[#f4efe6] p-4">
-        <ShieldCheck className="mt-0.5 size-5 shrink-0 text-emerald-700" />
-        <div>
-          <p className="text-sm font-semibold">Helpful details, not perfect data</p>
-          <p className="mt-1 text-xs leading-5 text-espresso/65">
-            A Facebook link, a photo of the menu, or a quick note about outlets
-            is enough. We verify before publishing.
-          </p>
-        </div>
+      <div className="rounded-xl bg-[#f4efe6] p-4">
+        <p className="text-sm font-semibold">Helpful details, not perfect data</p>
+        <p className="mt-1 text-xs leading-5 text-espresso/65">
+          A Facebook link, a photo of the menu, or a quick note about outlets
+          is enough. We verify before publishing.
+        </p>
       </div>
 
       <fieldset className="mt-6">
@@ -418,15 +404,13 @@ export default function SuggestionForm({
       </fieldset>
 
       {error && (
-        <p className="mt-5 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
-          <Info className="mt-0.5 size-4 shrink-0" />
+        <p className="mt-5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
           {error}
         </p>
       )}
 
       <div className="mt-6 flex flex-col gap-3 border-t border-espresso/10 pt-5 sm:flex-row sm:items-center sm:justify-between">
-        <p className="flex items-center gap-1.5 text-[11px] text-espresso/65">
-          <Info className="size-3.5 shrink-0" />
+        <p className="text-[11px] text-espresso/65">
           {auth.user ? (
             <span>
               Submitting as <strong>{auth.user.name}</strong> · track status on{" "}
@@ -453,10 +437,8 @@ export default function SuggestionForm({
           disabled={status === "submitting"}
           className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-espresso px-5 text-sm font-semibold text-cream transition hover:bg-espresso/90 disabled:cursor-wait disabled:opacity-70"
         >
-          {status === "submitting" ? (
+          {status === "submitting" && (
             <Loader2 className="size-4 animate-spin" />
-          ) : (
-            <Send className="size-4" />
           )}
           {status === "submitting"
             ? "Sending…"

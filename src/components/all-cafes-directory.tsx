@@ -2,15 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import {
-  Clock,
-  Coffee,
-  Loader2,
-  MapPin,
-  Navigation,
-  Search,
-  X,
-} from "lucide-react";
+import { Loader2, Search, X } from "lucide-react";
 import { CafeCard } from "@/components/cafe-card";
 import { OsmStatusBadge } from "@/components/osm-status-badge";
 import { SaveCafeButton } from "@/components/save-cafe-button";
@@ -180,20 +172,18 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
               type="button"
               onClick={() => setOpenOnly((prev) => !prev)}
               aria-pressed={openOnly}
-              className={`inline-flex h-11 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition ${
+              className={`inline-flex h-11 items-center rounded-xl border px-3.5 text-xs font-semibold transition ${
                 openOnly
                   ? "border-emerald-200 bg-emerald-50 text-emerald-900"
                   : "border-espresso/15 bg-white text-espresso/75 hover:border-espresso/30"
               }`}
             >
-              <Clock className="size-3.5 text-caramel" />
               Open now
             </button>
             <Link
               href={`/explore?preset=${encodeURIComponent(selectedHub.name)}`}
-              className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90"
+              className="inline-flex h-11 items-center rounded-xl bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90"
             >
-              <Navigation className="size-3.5 text-amber-300" />
               View {selectedHub.name} on map
             </Link>
           </div>
@@ -208,15 +198,12 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setSelectedHub(hub)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition ${
+                className={`inline-flex shrink-0 items-center rounded-full border px-3.5 py-2 text-xs font-semibold transition ${
                   active
                     ? "border-espresso bg-espresso text-cream"
                     : "border-espresso/15 bg-stone-50 text-espresso/75 hover:border-espresso/30 hover:bg-white hover:text-espresso"
                 }`}
               >
-                <MapPin
-                  className={`size-3.5 ${active ? "text-amber-300" : "text-caramel"}`}
-                />
                 {hub.name}
               </button>
             );
@@ -294,12 +281,9 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
                   <h3 className="mt-2 font-display text-base font-bold leading-snug text-espresso">
                     {cafe.name}
                   </h3>
-                  <p className="mt-1 flex items-start gap-1.5 text-xs text-espresso/65">
-                    <MapPin className="mt-0.5 size-3.5 shrink-0 text-caramel" />
-                    <span>
-                      {cafe.address}
-                      {cafe.city ? `, ${cafe.city}` : ""}
-                    </span>
+                  <p className="mt-1 text-xs text-espresso/65">
+                    {cafe.address}
+                    {cafe.city ? `, ${cafe.city}` : ""}
                   </p>
 
                   <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
@@ -315,9 +299,8 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
                 <div className="mt-4 flex items-center gap-2">
                   <Link
                     href={`/explore?${detailParams.toString()}`}
-                    className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-espresso/10 bg-espresso/[0.06] px-3 text-xs font-semibold text-espresso transition hover:bg-espresso hover:text-cream"
+                    className="inline-flex h-9 flex-1 items-center justify-center rounded-xl border border-espresso/10 bg-espresso/[0.06] px-3 text-xs font-semibold text-espresso transition hover:bg-espresso hover:text-cream"
                   >
-                    <Navigation className="size-3.5 text-caramel" />
                     Route &amp; info
                   </Link>
                   <SaveCafeButton

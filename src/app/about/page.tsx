@@ -1,14 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  Bookmark,
-  Clock,
-  Compass,
-  MapPin,
-  Navigation,
-  Plus,
-  ShieldCheck,
-} from "lucide-react";
 import BrandLogo from "@/components/brand-logo";
 import DitherBackground from "@/components/dither-background";
 
@@ -20,22 +11,22 @@ export const metadata: Metadata = {
 
 const HIGHLIGHTS = [
   {
-    icon: Clock,
+    step: "01",
     title: "Live open-now status",
     body: "OpenStreetMap opening hours are parsed against local Philippine time (Asia/Manila) so you know if a spot is actually open before leaving.",
   },
   {
-    icon: Navigation,
+    step: "02",
     title: "Turn-by-turn routes",
     body: "Interactive walking and driving directions powered by Valhalla routing (with OSRM fallback) and step-by-step map sync.",
   },
   {
-    icon: Bookmark,
+    step: "03",
     title: "Cloud shortlist with Google",
     body: "Browse everything freely as a guest, or sign in with Google to bookmark spots across devices and track suggested cafe edits.",
   },
   {
-    icon: ShieldCheck,
+    step: "04",
     title: "Spam-free community updates",
     body: "New cafe submissions and schedule fixes require a Google account and moderator review before updating the public directory.",
   },
@@ -64,25 +55,22 @@ export default function AboutPage() {
 
       <section className="mx-auto max-w-4xl px-4 py-8 sm:py-10">
         <div className="grid gap-4 sm:grid-cols-2">
-          {HIGHLIGHTS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.title}
-                className="rounded-2xl border border-espresso/10 bg-white p-5 shadow-xs"
-              >
-                <span className="grid size-10 place-items-center rounded-xl bg-amber-100/80 text-caramel">
-                  <Icon className="size-5" />
-                </span>
-                <h2 className="mt-3.5 font-display text-lg font-bold text-espresso">
-                  {item.title}
-                </h2>
-                <p className="mt-1.5 text-sm leading-6 text-espresso/70">
-                  {item.body}
-                </p>
-              </div>
-            );
-          })}
+          {HIGHLIGHTS.map((item) => (
+            <div
+              key={item.title}
+              className="rounded-2xl border border-espresso/10 bg-white p-5 shadow-xs"
+            >
+              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-caramel">
+                {item.step}
+              </span>
+              <h2 className="mt-2 font-display text-lg font-bold text-espresso">
+                {item.title}
+              </h2>
+              <p className="mt-1.5 text-sm leading-6 text-espresso/70">
+                {item.body}
+              </p>
+            </div>
+          ))}
         </div>
 
         <div className="mt-6 rounded-2xl border border-espresso/10 bg-white p-6 shadow-xs">
@@ -104,23 +92,20 @@ export default function AboutPage() {
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <Link
             href="/explore"
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-espresso px-5 text-sm font-semibold text-cream shadow-sm transition hover:bg-espresso/90"
+            className="inline-flex h-11 items-center rounded-xl bg-espresso px-5 text-sm font-semibold text-cream shadow-sm transition hover:bg-espresso/90"
           >
-            <Compass className="size-4 text-amber-300" />
             Explore map
           </Link>
           <Link
             href="/cafes"
-            className="inline-flex h-11 items-center gap-2 rounded-xl border border-espresso/15 bg-white px-5 text-sm font-semibold text-espresso transition hover:border-espresso/30"
+            className="inline-flex h-11 items-center rounded-xl border border-espresso/15 bg-white px-5 text-sm font-semibold text-espresso transition hover:border-espresso/30"
           >
-            <MapPin className="size-4 text-caramel" />
             Browse All Cafés
           </Link>
           <Link
             href="/suggest"
-            className="inline-flex h-11 items-center gap-2 rounded-xl border border-espresso/15 bg-white px-5 text-sm font-semibold text-espresso transition hover:border-espresso/30"
+            className="inline-flex h-11 items-center rounded-xl border border-espresso/15 bg-white px-5 text-sm font-semibold text-espresso transition hover:border-espresso/30"
           >
-            <Plus className="size-4 text-caramel" />
             Suggest a cafe
           </Link>
         </div>

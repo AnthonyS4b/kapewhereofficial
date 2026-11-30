@@ -4,17 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import {
-  Bookmark,
-  CheckCircle2,
-  Clock,
-  ExternalLink,
-  LogOut,
-  MapPin,
-  Plus,
-  Shield,
-  Trash2,
-} from "lucide-react";
+import { ExternalLink, LogOut, Trash2 } from "lucide-react";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { OsmStatusBadge } from "@/components/osm-status-badge";
 import type { AuthUserSummary } from "@/lib/auth";
@@ -147,8 +137,7 @@ export default function AccountDashboard({
                       {user.name}
                     </h1>
                     {profile?.role === "admin" && (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-caramel/30 bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-caramel-ink">
-                        <Shield className="size-3" />
+                      <span className="inline-flex shrink-0 items-center rounded-full border border-caramel/30 bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-caramel-ink">
                         Admin
                       </span>
                     )}
@@ -225,9 +214,8 @@ export default function AccountDashboard({
       <section className="mt-5 rounded-2xl border border-espresso/10 bg-white p-4 shadow-sm sm:mt-6 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-espresso sm:text-xl">
-              <Bookmark className="size-4 shrink-0 text-caramel" />
-              <span>Saved cafes ({user ? savedCafes.length : 0})</span>
+            <h2 className="font-display text-lg font-semibold text-espresso sm:text-xl">
+              Saved cafes ({user ? savedCafes.length : 0})
             </h2>
             <p className="mt-0.5 text-xs leading-relaxed text-espresso/60">
               {user
@@ -286,12 +274,9 @@ export default function AccountDashboard({
                     <p className="truncate font-display text-base font-bold text-espresso">
                       {item.name}
                     </p>
-                    <p className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-espresso/60">
-                      <MapPin className="size-3 shrink-0 text-caramel" />
-                      <span className="min-w-0 flex-1 truncate">
-                        {item.address}
-                        {item.city ? `, ${item.city}` : ""}
-                      </span>
+                    <p className="mt-0.5 truncate text-xs text-espresso/60">
+                      {item.address}
+                      {item.city ? `, ${item.city}` : ""}
                     </p>
                     <div className="mt-2.5 flex flex-wrap items-center gap-2">
                       {osmStatus && <OsmStatusBadge status={osmStatus} />}
@@ -320,9 +305,8 @@ export default function AccountDashboard({
       <section className="mt-5 rounded-2xl border border-espresso/10 bg-white p-4 shadow-sm sm:mt-6 sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-espresso sm:text-xl">
-              <CheckCircle2 className="size-4 shrink-0 text-caramel" />
-              <span>My suggestions</span>
+            <h2 className="font-display text-lg font-semibold text-espresso sm:text-xl">
+              My suggestions
             </h2>
             <p className="mt-0.5 text-xs leading-relaxed text-espresso/60">
               Cafe additions and schedule/detail corrections submitted while
@@ -331,9 +315,8 @@ export default function AccountDashboard({
           </div>
           <Link
             href="/suggest"
-            className="inline-flex h-9 w-full shrink-0 items-center justify-center gap-1.5 rounded-lg border border-espresso/15 bg-white px-3 text-xs font-semibold text-espresso transition hover:border-espresso/30 sm:w-auto"
+            className="inline-flex h-9 w-full shrink-0 items-center justify-center rounded-lg border border-espresso/15 bg-white px-3 text-xs font-semibold text-espresso transition hover:border-espresso/30 sm:w-auto"
           >
-            <Plus className="size-3.5 text-caramel" />
             Suggest a cafe
           </Link>
         </div>
@@ -345,8 +328,7 @@ export default function AccountDashboard({
           </p>
         ) : submissions.length === 0 ? (
           <div className="mt-4 rounded-xl border border-dashed border-espresso/15 bg-stone-50/70 p-5 text-center sm:p-6">
-            <Clock className="mx-auto size-6 text-espresso/30" />
-            <p className="mt-2 text-sm font-medium text-espresso/75">
+            <p className="text-sm font-medium text-espresso/75">
               No suggestions submitted while signed in yet.
             </p>
             <p className="mt-1 text-xs text-espresso/55">

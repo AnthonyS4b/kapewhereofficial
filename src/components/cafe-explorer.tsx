@@ -13,21 +13,8 @@ import {
 import {
   ArrowDownWideNarrow,
   ArrowRight,
-  Banknote,
-  Clock,
-  Coffee,
-  GraduationCap,
-  Info,
   Loader2,
-  LocateFixed,
-  MapPin,
-  Navigation,
-  Plug,
-  Plus,
   Search,
-  Snowflake,
-  Volume2,
-  Wifi,
   X,
 } from "lucide-react";
 import { CafeCard } from "@/components/cafe-card";
@@ -80,13 +67,13 @@ const CafeMap = dynamic(() => import("@/components/cafe-map"), {
 });
 
 const FILTERS = [
-  { key: "openNow", label: "Open now", icon: Clock },
-  { key: "outlets", label: "Outlets", icon: Plug },
-  { key: "quiet", label: "Quiet", icon: Volume2 },
-  { key: "fastWifi", label: "Fast wifi", icon: Wifi },
-  { key: "aircon", label: "Aircon", icon: Snowflake },
-  { key: "budget", label: "Under ₱250 / 3 hrs", icon: Banknote },
-  { key: "student", label: "Student discount", icon: GraduationCap },
+  { key: "openNow", label: "Open now" },
+  { key: "outlets", label: "Outlets" },
+  { key: "quiet", label: "Quiet" },
+  { key: "fastWifi", label: "Fast wifi" },
+  { key: "aircon", label: "Aircon" },
+  { key: "budget", label: "Under ₱250 / 3 hrs" },
+  { key: "student", label: "Student discount" },
 ] as const;
 
 type FilterKey = (typeof FILTERS)[number]["key"];
@@ -984,10 +971,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                   : "bg-espresso text-cream shadow-md shadow-espresso/15 hover:bg-espresso/90"
                 }`}
             >
-              <Coffee
-                aria-hidden="true"
-                className={`size-4 ${coords ? "text-caramel" : "text-amber-300"} ${locating ? "animate-pulse" : ""}`}
-              />
+              {locating && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
               {locating ? (
                 "Locating…"
               ) : coords ? (
@@ -1009,9 +993,8 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                     key={area.name}
                     type="button"
                     onClick={() => selectAreaPreset(area)}
-                    className="inline-flex items-center gap-1 rounded-full border border-espresso/12 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-espresso/75 transition hover:border-caramel/40 hover:bg-white hover:text-espresso"
+                    className="inline-flex items-center rounded-full border border-espresso/12 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-espresso/75 transition hover:border-caramel/40 hover:bg-white hover:text-espresso"
                   >
-                    <MapPin className="size-2.5 text-caramel" />
                     {area.name}
                   </button>
                 ))}
@@ -1040,20 +1023,18 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
 
           {(geoError || areaSearchError) && (
             <p
-              className="mt-2.5 flex items-start gap-1.5 text-xs text-amber-800"
+              className="mt-2.5 text-xs text-amber-800"
               role="alert"
             >
-              <LocateFixed className="mt-0.5 size-3.5 shrink-0 text-amber-600" />
               {areaSearchError ?? geoError}
             </p>
           )}
 
           {!geoError && permissionState === "denied" && !hasArea && (
             <div
-              className="mt-3 flex items-start gap-3 rounded-xl border border-amber-200/80 bg-amber-50/80 px-3.5 py-3"
+              className="mt-3 rounded-xl border border-amber-200/80 bg-amber-50/80 px-3.5 py-3"
               role="status"
             >
-              <Info className="mt-0.5 size-3.5 shrink-0 text-amber-700" />
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-espresso">
                   Location is off in your browser
@@ -1152,9 +1133,8 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
               <button
                 type="button"
                 onClick={() => setLocationPromptOpen(true)}
-                className="inline-flex items-center gap-1 rounded-full border border-espresso/12 bg-white px-2.5 py-1 text-[11px] font-semibold text-espresso/70 transition hover:border-espresso/25 hover:text-espresso"
+                className="inline-flex items-center rounded-full border border-espresso/12 bg-white px-2.5 py-1 text-[11px] font-semibold text-espresso/70 transition hover:border-espresso/25 hover:text-espresso"
               >
-                <Navigation className="size-3 text-caramel" />
                 Change location
               </button>
               <button
@@ -1171,7 +1151,6 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
           {(cafes.length > 0 || hasArea) && (
             <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto pb-1">
               {visibleFilters.map((filter) => {
-                const Icon = filter.icon;
                 const active = filters[filter.key];
                 return (
                   <button
@@ -1179,12 +1158,11 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                     type="button"
                     onClick={() => toggleFilter(filter.key)}
                     aria-pressed={active}
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold transition ${active
+                    className={`inline-flex shrink-0 items-center rounded-full border px-3 py-2 text-xs font-semibold transition ${active
                       ? "border-espresso bg-espresso text-cream"
                       : "border-espresso/15 bg-white/75 text-espresso/70 hover:border-espresso/30 hover:text-espresso"
                       }`}
                   >
-                    <Icon className="size-3.5" />
                     {filter.label}
                   </button>
                 );
@@ -1264,10 +1242,9 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
 
         {nearbyError && hasArea && showNearby && (
           <p
-            className="mt-4 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900"
+            className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900"
             role="status"
           >
-            <Info className="size-4 shrink-0 text-amber-700" />
             {nearbyError}
           </p>
         )}
@@ -1287,10 +1264,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
               </div>
             ) : !hasArea || (!nearbyLoading && visibleNearby.length === 0) ? (
               <div className="rounded-2xl border border-espresso/12 bg-white/80 p-6 text-center shadow-sm sm:p-8">
-                <div className="mx-auto grid size-11 place-items-center rounded-2xl bg-amber-100/80 text-caramel">
-                  <Coffee className="size-5" aria-hidden="true" />
-                </div>
-                <h3 className="mt-3 font-display text-xl font-semibold">
+                <h3 className="font-display text-xl font-semibold">
                   {cafes.length === 0 && !hasArea
                     ? "Start with your location or an area"
                     : "No cafes match yet"}
@@ -1308,24 +1282,21 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                       <button
                         type="button"
                         onClick={() => requestGeolocation(true)}
-                        className="inline-flex h-10 items-center gap-2 rounded-lg bg-espresso px-4 text-sm font-semibold text-cream transition hover:bg-espresso/90"
+                        className="inline-flex h-10 items-center rounded-lg bg-espresso px-4 text-sm font-semibold text-cream transition hover:bg-espresso/90"
                       >
-                        <Coffee className="size-4 text-amber-300" aria-hidden="true" />
                         Find cafes near me
                       </button>
                       <button
                         type="button"
                         onClick={() => selectAreaPreset(STARTER_AREAS[0])}
-                        className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-espresso/15 bg-white px-4 text-sm font-semibold text-espresso transition hover:border-espresso/30"
+                        className="inline-flex h-10 items-center rounded-lg border border-espresso/15 bg-white px-4 text-sm font-semibold text-espresso transition hover:border-espresso/30"
                       >
-                        <MapPin className="size-4 text-caramel" />
                         Try {STARTER_AREAS[0].name}
                       </button>
                       <Link
                         href="/suggest"
-                        className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-espresso/15 bg-white px-4 text-sm font-semibold text-espresso/80 transition hover:border-espresso/30 hover:text-espresso"
+                        className="inline-flex h-10 items-center rounded-lg border border-espresso/15 bg-white px-4 text-sm font-semibold text-espresso/80 transition hover:border-espresso/30 hover:text-espresso"
                       >
-                        <Plus className="size-4" />
                         Suggest a cafe
                       </Link>
                     </>
@@ -1411,12 +1382,9 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                           <h4 className="mt-2 font-display text-base font-bold leading-snug text-espresso">
                             {cafe.name}
                           </h4>
-                          <p className="mt-1 flex items-start gap-1.5 text-xs text-espresso/65">
-                            <MapPin className="mt-0.5 size-3.5 shrink-0 text-caramel" />
-                            <span>
-                              {cafe.address}
-                              {cafe.city ? `, ${cafe.city}` : ""}
-                            </span>
+                          <p className="mt-1 text-xs text-espresso/65">
+                            {cafe.address}
+                            {cafe.city ? `, ${cafe.city}` : ""}
                           </p>
                           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                             <OsmStatusBadge status={openStatus} />
@@ -1445,26 +1413,19 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                               event.stopPropagation();
                               selectNearbyCafe(cafe.id);
                             }}
-                            className={`inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition ${isSelected
+                            className={`inline-flex h-9 flex-1 items-center justify-center rounded-xl border px-3 text-xs font-semibold transition ${isSelected
                               ? "border-espresso bg-espresso text-cream"
                               : "border-espresso/10 bg-espresso/[0.06] text-espresso group-hover:border-espresso group-hover:bg-espresso group-hover:text-cream"
                               }`}
                           >
-                            <Navigation
-                              className={`size-3.5 transition ${isSelected
-                                ? "text-cream"
-                                : "text-caramel group-hover:text-cream"
-                                }`}
-                            />
                             Route &amp; info
                           </button>
                           <Link
                             href={buildSuggestUrlFromNearby(cafe)}
                             onClick={(event) => event.stopPropagation()}
                             aria-label={`Add cafe details for ${cafe.name}`}
-                            className="inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-xl border border-espresso/15 bg-white px-3 text-xs font-semibold text-espresso/80 transition hover:border-caramel/40 hover:bg-amber-50/60 hover:text-caramel-ink"
+                            className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-espresso/15 bg-white px-3 text-xs font-semibold text-espresso/80 transition hover:border-caramel/40 hover:bg-amber-50/60 hover:text-caramel-ink"
                           >
-                            <Plus className="size-3.5 text-caramel" />
                             Add details
                           </Link>
                           <SaveCafeButton
@@ -1555,8 +1516,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                 </a>
               </p>
               {hasSampleData && (
-                <p className="mt-3 flex items-start gap-1.5 text-[11px] leading-4 text-espresso/65">
-                  <Info className="mt-0.5 size-3 shrink-0" />
+                <p className="mt-3 text-[11px] leading-4 text-espresso/65">
                   Sample data for the walking skeleton. Verify hours and prices
                   before visiting.
                 </p>

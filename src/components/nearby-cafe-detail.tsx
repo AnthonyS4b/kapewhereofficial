@@ -1,17 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  ArrowLeft,
-  Coffee,
-  ExternalLink,
-  MapPin,
-  Phone,
-  Plus,
-  Snowflake,
-  Trees,
-  Wifi,
-} from "lucide-react";
+import { ArrowLeft, ExternalLink } from "lucide-react";
 import { BusinessHoursCard } from "@/components/business-hours-card";
 import DirectionsPanel from "@/components/directions-panel";
 import { OsmStatusBadge } from "@/components/osm-status-badge";
@@ -72,26 +62,21 @@ export default function NearbyCafeDetail({
     : null;
 
   const knownFacts = [
-    wifiSummary
-      ? { icon: Wifi, label: "Wi-Fi", value: wifiSummary }
-      : null,
+    wifiSummary ? { label: "Wi-Fi", value: wifiSummary } : null,
     cafe.aircon !== null
       ? {
-          icon: Snowflake,
           label: "Aircon",
           value: cafe.aircon ? "Air-conditioned" : "No aircon / open-air",
         }
       : null,
     cafe.outdoorSeating !== null
       ? {
-          icon: Trees,
           label: "Seating",
           value: cafe.outdoorSeating ? "Outdoor seating available" : "Indoor only",
         }
       : null,
   ].filter(
-    (item): item is { icon: typeof Wifi; label: string; value: string } =>
-      item !== null,
+    (item): item is { label: string; value: string } => item !== null,
   );
 
   return (
@@ -154,34 +139,27 @@ export default function NearbyCafeDetail({
               {cafe.name}
             </h1>
 
-            <p className="mt-2 flex items-start gap-1.5 text-sm leading-snug text-espresso/70">
-              <MapPin className="mt-0.5 size-4 shrink-0 text-caramel" />
-              <span>
-                {cafe.address}
-                {cafe.city ? `, ${cafe.city}` : ""}
-              </span>
+            <p className="mt-2 text-sm leading-snug text-espresso/70">
+              {cafe.address}
+              {cafe.city ? `, ${cafe.city}` : ""}
             </p>
 
             {knownFacts.length > 0 && (
               <div className="mt-4 border-t border-espresso/10 pt-4">
                 <dl className="divide-y divide-espresso/8 text-sm">
-                  {knownFacts.map((fact) => {
-                    const Icon = fact.icon;
-                    return (
-                      <div
-                        key={fact.label}
-                        className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0"
-                      >
-                        <dt className="flex items-center gap-2 text-xs font-medium text-espresso/60">
-                          <Icon className="size-3.5 text-caramel" />
-                          {fact.label}
-                        </dt>
-                        <dd className="text-right text-xs font-semibold text-espresso">
-                          {fact.value}
-                        </dd>
-                      </div>
-                    );
-                  })}
+                  {knownFacts.map((fact) => (
+                    <div
+                      key={fact.label}
+                      className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0"
+                    >
+                      <dt className="text-xs font-medium text-espresso/60">
+                        {fact.label}
+                      </dt>
+                      <dd className="text-right text-xs font-semibold text-espresso">
+                        {fact.value}
+                      </dd>
+                    </div>
+                  ))}
                 </dl>
               </div>
             )}
@@ -199,9 +177,8 @@ export default function NearbyCafeDetail({
                 {cafe.phone && (
                   <a
                     href={`tel:${cafe.phone}`}
-                    className="inline-flex items-center gap-1 rounded-full border border-espresso/15 px-2.5 py-1 font-mono text-[11px] font-medium text-espresso/80 transition hover:border-espresso/30 hover:text-espresso"
+                    className="inline-flex items-center rounded-full border border-espresso/15 px-2.5 py-1 font-mono text-[11px] font-medium text-espresso/80 transition hover:border-espresso/30 hover:text-espresso"
                   >
-                    <Phone className="size-3 text-caramel" />
                     {cafe.phone}
                   </a>
                 )}
@@ -247,9 +224,8 @@ export default function NearbyCafeDetail({
             </div>
             <Link
               href={suggestHref}
-              className="mt-4 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90"
+              className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-xl bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90"
             >
-              <Plus className="size-3.5" />
               Add cafe details
             </Link>
           </div>
