@@ -1,5 +1,6 @@
 import Link from "next/link";
 import BrandLogo from "@/components/brand-logo";
+import { CookieSettingsTrigger } from "@/components/cookie-settings-trigger";
 import DitherBackground from "@/components/dither-background";
 
 export default function SiteFooter() {
@@ -32,6 +33,10 @@ export default function SiteFooter() {
           <Link href="/about" className="transition hover:text-espresso">
             About
           </Link>
+          <Link href="/cookies" className="transition hover:text-espresso">
+            Cookies
+          </Link>
+          <CookieSettingsTrigger />
         </div>
       </div>
     </footer>
