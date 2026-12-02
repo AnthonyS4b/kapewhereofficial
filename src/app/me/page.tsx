@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import AccountDashboard, {
   type ProfileSummary,
@@ -46,6 +47,7 @@ export default function MePage() {
 }
 
 async function MeContent() {
+  await connection();
   const supabase = await getServerClient();
   if (!supabase) {
     return (

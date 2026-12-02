@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import DitherBackground from "@/components/dither-background";
@@ -85,6 +86,7 @@ async function SuggestionFormWithParams({
 }: {
   searchParams: Promise<SuggestSearchParams>;
 }) {
+  await connection();
   const resolved = await searchParams;
   const {
     spot: spotKey,
