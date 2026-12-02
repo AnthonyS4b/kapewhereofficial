@@ -129,14 +129,25 @@ export function getManilaClock(date = new Date()): {
 export function isOpenNow(cafe: Cafe, now = new Date()): boolean {
   if (cafe.is24h) return true;
 
-  const { day, minutes } = getManilaClock(now);
-  if (cafe.closedDays.includes(day)) return false;
-
+  const { day, dayIndex, minutes } = getManilaClock(now);
   const opens = toMinutes(cafe.opensAt);
   const closes = toMinutes(cafe.closesAt);
 
+  if (!Number.isFinite(opens) || !Number.isFinite(closes) || opens === closes) {
+    return false;
+  }
+
+  const prevDay = WEEKDAYS[(dayIndex + 6) % 7];
+
+  // Yesterday's overnight shift carrying past midnight into today.
+  if (closes < opens && !cafe.closedDays.includes(prevDay) && minutes < closes) {
+    return true;
+  }
+
+  if (cafe.closedDays.includes(day)) return false;
+
   if (closes > opens) return minutes >= opens && minutes < closes;
-  return minutes >= opens || minutes < closes;
+  return minutes >= opens;
 }
 
 export function hoursLabel(cafe: Cafe): string {

@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { getAdminClient } from "@/lib/supabase/admin";
 import { getServerClient } from "@/lib/supabase/server";
 import { suggestionSchema } from "@/lib/validation";
 
@@ -44,19 +43,14 @@ export async function POST(request: Request) {
   }
 
   const data = parsed.data;
-  const supabase = getAdminClient();
-
-  if (!supabase) {
-    return NextResponse.json({ ok: true, mode: "demo" });
-  }
-
   let cafeId: string | null = null;
 
   if (data.type === "edit" && data.cafeSlug) {
-    const { data: cafe, error: cafeError } = await supabase
+    const { data: cafe, error: cafeError } = await authSupabase
       .from("cafes")
       .select("id")
       .eq("slug", data.cafeSlug)
+      .eq("status", "published")
       .maybeSingle();
 
     if (cafeError) {
@@ -77,7 +71,7 @@ export async function POST(request: Request) {
     cafeId = cafe.id;
   }
 
-  const { error } = await supabase.from("suggestions").insert({
+  const { error } = await authSupabase.from("suggestions").insert({
     type: data.type,
     cafe_id: cafeId,
     submitted_by: user.id,

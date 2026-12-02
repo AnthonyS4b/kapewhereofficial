@@ -6,6 +6,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type FormEvent,
@@ -47,6 +48,7 @@ import {
 import {
   buildSuggestUrlFromNearby,
   getOsmOpenStatus,
+  readFocusedNearbyCafe,
   type NearbyCafe,
 } from "@/lib/nearby";
 import {
@@ -108,6 +110,40 @@ function filtersFromParams(params: URLSearchParams): Filters {
   return next;
 }
 
+function clearFocusParams(params: URLSearchParams) {
+  params.delete("focus");
+  params.delete("name");
+  params.delete("address");
+  params.delete("city");
+  params.delete("hours");
+}
+
+function buildUrlFallbackNearby(
+  urlParams: URLSearchParams,
+  focusId: string,
+  lat: number,
+  lng: number,
+): NearbyCafe | null {
+  const name = urlParams.get("name")?.trim();
+  if (!name) return null;
+  return {
+    id: focusId,
+    name,
+    lat,
+    lng,
+    address: urlParams.get("address")?.trim() ?? "",
+    city: urlParams.get("city")?.trim() ?? urlParams.get("label")?.trim() ?? "",
+    openingHours: urlParams.get("hours")?.trim() || null,
+    wifiTag: null,
+    wifiFee: null,
+    aircon: null,
+    outdoorSeating: null,
+    phone: null,
+    cuisine: [],
+    website: null,
+  };
+}
+
 function isSameCafeSpot(verified: Cafe, nearby: NearbyCafe): boolean {
   const km = distanceKm(verified, nearby);
   if (km < 0.04) return true;
@@ -132,6 +168,10 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
     null,
   );
+  const coordsRef = useRef(coords);
+  useEffect(() => {
+    coordsRef.current = coords;
+  }, [coords]);
   const [searchCenter, setSearchCenter] = useState<{
     lat: number;
     lng: number;
@@ -387,7 +427,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
     next.delete("lat");
     next.delete("lng");
     next.delete("label");
-    next.delete("focus");
+    clearFocusParams(next);
     next.delete("locate");
     writeUrl(next);
 
@@ -404,6 +444,67 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
     setShowManualMap(false);
     if (sort === "distance") setSort("work");
   }, [sort]);
+
+  const geocodeAndFocusArea = useCallback(
+    async (needle: string, signal?: AbortSignal) => {
+      setAreaSearching(true);
+      setAreaSearchError(null);
+
+      try {
+        const response = await fetch(
+          `/api/geocode?q=${encodeURIComponent(needle)}`,
+          { signal },
+        );
+        const json = (await response.json()) as {
+          label?: string;
+          lat?: number;
+          lng?: number;
+          error?: string;
+        };
+
+        if (signal?.aborted) return;
+
+        if (
+          !response.ok ||
+          typeof json.lat !== "number" ||
+          typeof json.lng !== "number"
+        ) {
+          setAreaSearchError(
+            json.error ??
+              `No area matching "${needle}" was found. Try picking a neighborhood below.`,
+          );
+          return;
+        }
+
+        const label = json.label ?? needle;
+        const next = new URLSearchParams(window.location.search);
+        next.delete("q");
+        next.delete("preset");
+        clearFocusParams(next);
+        next.set("lat", json.lat.toFixed(5));
+        next.set("lng", json.lng.toFixed(5));
+        next.set("label", label);
+        writeUrl(next);
+        setHoveredId(null);
+        setSelectedId(null);
+        setFocusedFallback(null);
+        setSearchCenter({ lat: json.lat, lng: json.lng });
+        setAreaLabel(label);
+        setRadiusKm((prev) => prev ?? 5);
+        setShowNearby(true);
+        setLocationPromptOpen(false);
+        if (coordsRef.current) setSort("distance");
+      } catch (err) {
+        if ((err as Error).name === "AbortError" || signal?.aborted) return;
+        setAreaSearchError(
+          "Area lookup failed. Pick a neighborhood or drag the map instead.",
+        );
+      } finally {
+        if (!signal?.aborted) setAreaSearching(false);
+      }
+    },
+    [],
+  );
 
   const requestGeolocation = useCallback((overrideCenter = true) => {
     if (!("geolocation" in navigator)) {
@@ -430,7 +531,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
           next.delete("lat");
           next.delete("lng");
           next.delete("label");
-          next.delete("focus");
+          clearFocusParams(next);
           next.delete("locate");
           writeUrl(next);
           setSearchCenter(pos);
@@ -465,6 +566,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
 
   useEffect(() => {
     let cancelled = false;
+    const geocodeController = new AbortController();
     let permissionStatus: PermissionStatus | null = null;
 
     const onStatusChange = () => {
@@ -474,7 +576,8 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
         const urlParams = new URLSearchParams(window.location.search);
         const hasAreaParam = Boolean(
           urlParams.get("preset") ||
-          (urlParams.get("lat") && urlParams.get("lng")),
+          (urlParams.get("lat") && urlParams.get("lng")) ||
+          urlParams.get("q")?.trim(),
         );
         requestGeolocation(!hasAreaParam);
       }
@@ -489,15 +592,20 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
       const preset = rawPreset ? findPresetArea(rawPreset) : null;
       const rawLat = urlParams.get("lat");
       const rawLng = urlParams.get("lng");
-      const urlLat = rawLat !== null ? Number(rawLat) : Number.NaN;
-      const urlLng = rawLng !== null ? Number(rawLng) : Number.NaN;
+      const urlLat =
+        rawLat !== null && rawLat.trim() !== "" ? Number(rawLat) : Number.NaN;
+      const urlLng =
+        rawLng !== null && rawLng.trim() !== "" ? Number(rawLng) : Number.NaN;
       const hasUrlCoords =
-        rawLat !== null &&
-        rawLng !== null &&
         Number.isFinite(urlLat) &&
-        Number.isFinite(urlLng);
+        Number.isFinite(urlLng) &&
+        urlLat >= -90 &&
+        urlLat <= 90 &&
+        urlLng >= -180 &&
+        urlLng <= 180;
       const urlFocus = urlParams.get("focus");
       const urlLocate = urlParams.get("locate") === "1";
+      const urlQuery = urlParams.get("q")?.trim() ?? "";
 
       if (preset) {
         setSearchCenter({ lat: preset.lat, lng: preset.lng });
@@ -511,10 +619,38 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
         setShowNearby(true);
         if (urlFocus) {
           const savedMatch = findSavedCafeById(urlFocus);
-          if (savedMatch) {
-            setFocusedFallback(savedCafeToFallbackNearby(savedMatch));
+          const fallback = savedMatch
+            ? savedCafeToFallbackNearby(savedMatch)
+            : (readFocusedNearbyCafe(urlFocus) ??
+              buildUrlFallbackNearby(urlParams, urlFocus, urlLat, urlLng));
+          if (fallback) {
+            setFocusedFallback(fallback);
           }
           setSelectedId(urlFocus);
+        }
+      } else if (urlQuery && !urlLocate) {
+        const queryPreset = findPresetArea(urlQuery);
+        if (queryPreset) {
+          const next = new URLSearchParams(window.location.search);
+          next.delete("q");
+          clearFocusParams(next);
+          next.set("preset", queryPreset.name);
+          writeUrl(next);
+          setSearchCenter({ lat: queryPreset.lat, lng: queryPreset.lng });
+          setAreaLabel(queryPreset.name);
+          setRadiusKm(5);
+          setShowNearby(true);
+        } else {
+          const needle = urlQuery.toLowerCase();
+          const hasCuratedMatch = cafes.some((cafe) =>
+            [cafe.name, cafe.neighborhood, cafe.city, cafe.address, ...cafe.tags]
+              .join(" ")
+              .toLowerCase()
+              .includes(needle),
+          );
+          if (!hasCuratedMatch && urlQuery.length >= 2) {
+            void geocodeAndFocusArea(urlQuery, geocodeController.signal);
+          }
         }
       }
 
@@ -525,7 +661,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
         return;
       }
 
-      const hasExplicitArea = Boolean(preset || hasUrlCoords);
+      const hasExplicitArea = Boolean(preset || hasUrlCoords || urlQuery);
 
       if (!("geolocation" in navigator)) {
         setPermissionState("unavailable");
@@ -572,9 +708,10 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
 
     return () => {
       cancelled = true;
+      geocodeController.abort();
       permissionStatus?.removeEventListener("change", onStatusChange);
     };
-  }, [requestGeolocation]);
+  }, [cafes, geocodeAndFocusArea, requestGeolocation]);
 
   const dismissLocationPrompt = useCallback(() => {
     window.sessionStorage.setItem(LOCATION_DISMISS_KEY, "1");
@@ -594,7 +731,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
       next.delete("lat");
       next.delete("lng");
       next.delete("label");
-      next.delete("focus");
+      clearFocusParams(next);
       next.set("preset", preset.name);
       writeUrl(next);
       setHoveredId(null);
@@ -627,61 +764,11 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
         !hasArea || (filtered.length === 0 && visibleNearby.length === 0);
       if (!shouldGeocodeArea) return;
 
-      setAreaSearching(true);
-      setAreaSearchError(null);
-
-      try {
-        const response = await fetch(
-          `/api/geocode?q=${encodeURIComponent(needle)}`,
-        );
-        const json = (await response.json()) as {
-          label?: string;
-          lat?: number;
-          lng?: number;
-          error?: string;
-        };
-
-        if (
-          !response.ok ||
-          typeof json.lat !== "number" ||
-          typeof json.lng !== "number"
-        ) {
-          setAreaSearchError(
-            json.error ??
-            `No area matching "${needle}" was found. Try picking a neighborhood below.`,
-          );
-          return;
-        }
-
-        const label = json.label ?? needle;
-        const next = new URLSearchParams(window.location.search);
-        next.delete("q");
-        next.delete("preset");
-        next.delete("focus");
-        next.set("lat", json.lat.toFixed(5));
-        next.set("lng", json.lng.toFixed(5));
-        next.set("label", label);
-        writeUrl(next);
-        setHoveredId(null);
-        setSelectedId(null);
-        setFocusedFallback(null);
-        setSearchCenter({ lat: json.lat, lng: json.lng });
-        setAreaLabel(label);
-        setRadiusKm((prev) => prev ?? 5);
-        setShowNearby(true);
-        setLocationPromptOpen(false);
-        if (coords) setSort("distance");
-      } catch {
-        setAreaSearchError(
-          "Area lookup failed. Pick a neighborhood or drag the map instead.",
-        );
-      } finally {
-        setAreaSearching(false);
-      }
+      await geocodeAndFocusArea(needle);
     },
     [
-      coords,
       filtered.length,
+      geocodeAndFocusArea,
       hasArea,
       query,
       selectAreaPreset,
@@ -695,7 +782,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
     next.delete("lat");
     next.delete("lng");
     next.delete("label");
-    next.delete("focus");
+    clearFocusParams(next);
     writeUrl(next);
     setHoveredId(null);
     setSelectedId(null);
@@ -797,23 +884,38 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
   const totalMapPins = filtered.length + visibleNearby.length;
   const selectedNearby = useMemo(
     () =>
-      visibleNearby.find((cafe) => cafe.id === selectedId) ??
+      nearbyCafes.find((cafe) => cafe.id === selectedId) ??
       (focusedFallback?.id === selectedId ? focusedFallback : null),
-    [focusedFallback, selectedId, visibleNearby],
+    [focusedFallback, nearbyCafes, selectedId],
   );
   const isFocusedNearby = Boolean(areaCenter && selectedNearby);
+
+  const closeFocusedNearby = useCallback(() => {
+    setSelectedId(null);
+    setFocusedFallback(null);
+    const next = new URLSearchParams(window.location.search);
+    if (
+      next.has("focus") ||
+      next.has("name") ||
+      next.has("address") ||
+      next.has("city") ||
+      next.has("hours")
+    ) {
+      clearFocusParams(next);
+      writeUrl(next);
+    }
+  }, []);
 
   useEffect(() => {
     if (!isFocusedNearby) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setSelectedId(null);
-        setFocusedFallback(null);
+        closeFocusedNearby();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isFocusedNearby]);
+  }, [closeFocusedNearby, isFocusedNearby]);
 
   const selectNearbyCafe = useCallback((id: string) => {
     setHoveredId(null);
@@ -844,15 +946,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
         totalCount={filtered.length + visibleNearby.length}
         radiusKm={radiusKm}
         now={now}
-        onClose={() => {
-          setSelectedId(null);
-          setFocusedFallback(null);
-          const next = new URLSearchParams(window.location.search);
-          if (next.has("focus")) {
-            next.delete("focus");
-            writeUrl(next);
-          }
-        }}
+        onClose={closeFocusedNearby}
       />
     );
   }

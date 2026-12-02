@@ -35,14 +35,29 @@ interface SavedSpotRow {
 }
 
 const STORAGE_KEY = "kapewhere:saved-cafes:v1";
+const OWNER_KEY = "kapewhere:saved-cafes:owner";
 const PENDING_SAVE_KEY = "kapewhere:pending-save";
 const SAVED_EVENT = "kapewhere:saved-cafes";
 const EMPTY_LIST: readonly SavedCafe[] = [];
 
 let cachedRaw: string | null | undefined;
 let cachedList: readonly SavedCafe[] = EMPTY_LIST;
+let storageUnavailable = false;
 let activeCloudUserId: string | null = null;
 let lastSyncedUserId: string | null = null;
+let syncGeneration = 0;
+let inFlightSync: { userId: string; promise: Promise<void> } | null = null;
+let clearedDuringSync = false;
+const pendingLocalDeletes = new Set<string>();
+
+function readStoredOwner(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(OWNER_KEY);
+  } catch {
+    return null;
+  }
+}
 
 function parseSaved(raw: string | null): readonly SavedCafe[] {
   if (!raw) return EMPTY_LIST;
@@ -65,6 +80,7 @@ function parseSaved(raw: string | null): readonly SavedCafe[] {
 
 function readSnapshot(): readonly SavedCafe[] {
   if (typeof window === "undefined") return EMPTY_LIST;
+  if (storageUnavailable) return cachedList;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw === cachedRaw) return cachedList;
@@ -72,26 +88,45 @@ function readSnapshot(): readonly SavedCafe[] {
     cachedList = parseSaved(raw);
     return cachedList;
   } catch {
-    return EMPTY_LIST;
+    storageUnavailable = true;
+    return cachedList;
   }
 }
 
-function writeList(next: readonly SavedCafe[]) {
+function writeList(next: readonly SavedCafe[], ownerId: string | null = activeCloudUserId) {
   if (typeof window === "undefined") return;
   const serialized = JSON.stringify(next);
   try {
-    window.localStorage.setItem(STORAGE_KEY, serialized);
+    if (next.length === 0 && !ownerId) {
+      window.localStorage.removeItem(STORAGE_KEY);
+      window.localStorage.removeItem(OWNER_KEY);
+      cachedRaw = null;
+    } else {
+      window.localStorage.setItem(STORAGE_KEY, serialized);
+      if (ownerId) {
+        window.localStorage.setItem(OWNER_KEY, ownerId);
+      } else {
+        window.localStorage.removeItem(OWNER_KEY);
+      }
+      cachedRaw = serialized;
+    }
+    storageUnavailable = false;
   } catch {
-    // Ignore storage quota / private mode failures gracefully.
+    // Keep in-memory state consistent when browser storage is full or blocked.
+    storageUnavailable = true;
   }
-  cachedRaw = serialized;
   cachedList = next;
   window.dispatchEvent(new Event(SAVED_EVENT));
 }
 
 function subscribeSaved(callback: () => void) {
   const onStorage = (event: StorageEvent) => {
-    if (event.key === null || event.key === STORAGE_KEY) {
+    if (
+      event.key === null ||
+      event.key === STORAGE_KEY ||
+      event.key === OWNER_KEY
+    ) {
+      storageUnavailable = false;
       cachedRaw = undefined;
       callback();
     }
@@ -141,86 +176,157 @@ function toCloudRow(userId: string, item: SavedCafe) {
 }
 
 /**
- * Merges guest local bookmarks into Supabase `saved_spots` once per signed-in session.
+ * Synchronizes cloud `saved_spots` once per signed-in session, isolating local
+ * caches per user and deduplicating concurrent auth-init calls.
  */
 export async function syncSavedSpotsForUser(userId: string | null) {
-  activeCloudUserId = userId;
   if (!userId) {
+    syncGeneration += 1;
+    activeCloudUserId = null;
     lastSyncedUserId = null;
+    inFlightSync = null;
+    clearedDuringSync = false;
+    pendingLocalDeletes.clear();
+    clearLocalSavedCache();
     return;
   }
+
+  if (activeCloudUserId !== userId) {
+    syncGeneration += 1;
+    activeCloudUserId = userId;
+    lastSyncedUserId = null;
+    inFlightSync = null;
+    clearedDuringSync = false;
+    pendingLocalDeletes.clear();
+
+    // Discard any bookmarks left behind by a different (or unowned) account.
+    if (readStoredOwner() !== userId) {
+      writeList(EMPTY_LIST, userId);
+    }
+  }
+
   if (lastSyncedUserId === userId) return;
+  if (inFlightSync && inFlightSync.userId === userId) {
+    return inFlightSync.promise;
+  }
 
   const supabase = getBrowserClient();
   if (!supabase) return;
 
-  const { data, error } = await supabase
-    .from("saved_spots")
-    .select("*")
-    .eq("user_id", userId)
-    .order("saved_at", { ascending: false });
+  const generation = syncGeneration;
 
-  if (error) {
-    // Gracefully stay in localStorage mode if migration 0003 is not yet applied.
-    return;
-  }
+  const runSync = async () => {
+    const { data, error } = await supabase
+      .from("saved_spots")
+      .select("*")
+      .eq("user_id", userId)
+      .order("saved_at", { ascending: false });
 
-  lastSyncedUserId = userId;
+    if (activeCloudUserId !== userId || syncGeneration !== generation) {
+      return;
+    }
 
-  const cloudItems = ((data ?? []) as SavedSpotRow[]).map(rowToSavedCafe);
-  const cloudById = new Map(cloudItems.map((item) => [item.id, item]));
-  const localItems = readSnapshot();
+    if (error) {
+      // Gracefully stay in local cache mode if migration 0003 is not yet applied.
+      return;
+    }
 
-  let pendingCafe: SavedCafe | null = null;
-  try {
-    const rawPending = window.sessionStorage.getItem(PENDING_SAVE_KEY);
-    if (rawPending) {
-      window.sessionStorage.removeItem(PENDING_SAVE_KEY);
-      const parsed = JSON.parse(rawPending) as Partial<SaveableCafe>;
-      if (
-        typeof parsed.id === "string" &&
-        typeof parsed.name === "string" &&
-        typeof parsed.lat === "number" &&
-        typeof parsed.lng === "number"
-      ) {
-        pendingCafe = {
-          id: parsed.id,
-          kind: parsed.kind === "curated" ? "curated" : "osm",
-          ...(parsed.slug ? { slug: parsed.slug } : {}),
-          name: parsed.name,
-          address: parsed.address ?? "",
-          city: parsed.city ?? "",
-          lat: parsed.lat,
-          lng: parsed.lng,
-          openingHours: parsed.openingHours ?? null,
-          savedAt: Date.now(),
-        };
+    const cloudItems = clearedDuringSync
+      ? []
+      : ((data ?? []) as SavedSpotRow[])
+          .map(rowToSavedCafe)
+          .filter((item) => !pendingLocalDeletes.has(item.id));
+    const cloudById = new Map(cloudItems.map((item) => [item.id, item]));
+    const localItems =
+      readStoredOwner() === userId ? readSnapshot() : EMPTY_LIST;
+
+    let pendingCafe: SavedCafe | null = null;
+    try {
+      const rawPending = window.sessionStorage.getItem(PENDING_SAVE_KEY);
+      if (rawPending) {
+        window.sessionStorage.removeItem(PENDING_SAVE_KEY);
+        const parsed = JSON.parse(rawPending) as Partial<SaveableCafe>;
+        if (
+          typeof parsed.id === "string" &&
+          typeof parsed.name === "string" &&
+          typeof parsed.lat === "number" &&
+          typeof parsed.lng === "number" &&
+          !pendingLocalDeletes.has(parsed.id)
+        ) {
+          pendingCafe = {
+            id: parsed.id,
+            kind: parsed.kind === "curated" ? "curated" : "osm",
+            ...(parsed.slug ? { slug: parsed.slug } : {}),
+            name: parsed.name,
+            address: parsed.address ?? "",
+            city: parsed.city ?? "",
+            lat: parsed.lat,
+            lng: parsed.lng,
+            openingHours: parsed.openingHours ?? null,
+            savedAt: Date.now(),
+          };
+        }
+      }
+    } catch {
+      // Ignore storage parse issues
+    }
+
+    const toUpload = [
+      ...localItems.filter((item) => !cloudById.has(item.id)),
+      ...(pendingCafe && !cloudById.has(pendingCafe.id) ? [pendingCafe] : []),
+    ];
+
+    if (toUpload.length > 0) {
+      await supabase
+        .from("saved_spots")
+        .upsert(
+          toUpload.map((item) => toCloudRow(userId, item)),
+          { onConflict: "user_id,spot_key" },
+        );
+    }
+
+    if (activeCloudUserId !== userId || syncGeneration !== generation) {
+      return;
+    }
+
+    const mergedMap = new Map<string, SavedCafe>();
+    if (!clearedDuringSync) {
+      for (const item of cloudItems) {
+        if (!pendingLocalDeletes.has(item.id)) {
+          mergedMap.set(item.id, item);
+        }
       }
     }
-  } catch {
-    // Ignore storage parse issues
-  }
+    for (const item of toUpload) {
+      if (!pendingLocalDeletes.has(item.id)) {
+        mergedMap.set(item.id, item);
+      }
+    }
+    if (readStoredOwner() === userId) {
+      for (const item of readSnapshot()) {
+        if (!pendingLocalDeletes.has(item.id)) {
+          mergedMap.set(item.id, item);
+        }
+      }
+    }
 
-  const toUpload = [
-    ...localItems.filter((item) => !cloudById.has(item.id)),
-    ...(pendingCafe && !cloudById.has(pendingCafe.id) ? [pendingCafe] : []),
-  ];
+    const merged = [...mergedMap.values()].sort(
+      (a, b) => b.savedAt - a.savedAt,
+    );
+    lastSyncedUserId = userId;
+    clearedDuringSync = false;
+    pendingLocalDeletes.clear();
+    writeList(merged, userId);
+  };
 
-  if (toUpload.length > 0) {
-    await supabase
-      .from("saved_spots")
-      .upsert(
-        toUpload.map((item) => toCloudRow(userId, item)),
-        { onConflict: "user_id,spot_key" },
-      );
-  }
+  const promise = runSync().finally(() => {
+    if (inFlightSync?.promise === promise) {
+      inFlightSync = null;
+    }
+  });
 
-  const mergedMap = new Map<string, SavedCafe>();
-  for (const item of cloudItems) mergedMap.set(item.id, item);
-  for (const item of toUpload) mergedMap.set(item.id, item);
-
-  const merged = [...mergedMap.values()].sort((a, b) => b.savedAt - a.savedAt);
-  writeList(merged);
+  inFlightSync = { userId, promise };
+  return promise;
 }
 
 export function setPendingSaveCafe(cafe: SaveableCafe | null) {
@@ -237,7 +343,7 @@ export function setPendingSaveCafe(cafe: SaveableCafe | null) {
 }
 
 export function clearLocalSavedCache() {
-  writeList(EMPTY_LIST);
+  writeList(EMPTY_LIST, null);
 }
 
 /**
@@ -258,7 +364,11 @@ export function toggleSavedCafe(cafe: SaveableCafe): boolean {
   const supabase = userId ? getBrowserClient() : null;
 
   if (exists) {
-    writeList(current.filter((item) => item.id !== cafe.id));
+    if (inFlightSync) pendingLocalDeletes.add(cafe.id);
+    writeList(
+      current.filter((item) => item.id !== cafe.id),
+      userId,
+    );
     if (supabase && userId) {
       void supabase
         .from("saved_spots")
@@ -269,8 +379,9 @@ export function toggleSavedCafe(cafe: SaveableCafe): boolean {
     return false;
   }
 
+  pendingLocalDeletes.delete(cafe.id);
   const entry: SavedCafe = { ...cafe, savedAt: Date.now() };
-  writeList([entry, ...current]);
+  writeList([entry, ...current], userId);
   if (supabase && userId) {
     void supabase
       .from("saved_spots")
@@ -281,9 +392,13 @@ export function toggleSavedCafe(cafe: SaveableCafe): boolean {
 
 export function removeSavedCafe(id: string) {
   const current = readSnapshot();
-  writeList(current.filter((item) => item.id !== id));
-
   const userId = activeCloudUserId;
+  if (inFlightSync) pendingLocalDeletes.add(id);
+  writeList(
+    current.filter((item) => item.id !== id),
+    userId,
+  );
+
   const supabase = userId ? getBrowserClient() : null;
   if (supabase && userId) {
     void supabase
@@ -295,9 +410,10 @@ export function removeSavedCafe(id: string) {
 }
 
 export function clearSavedCafes() {
-  writeList(EMPTY_LIST);
-
   const userId = activeCloudUserId;
+  if (inFlightSync) clearedDuringSync = true;
+  writeList(EMPTY_LIST, userId);
+
   const supabase = userId ? getBrowserClient() : null;
   if (supabase && userId) {
     void supabase.from("saved_spots").delete().eq("user_id", userId);

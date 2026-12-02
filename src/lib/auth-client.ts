@@ -3,7 +3,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { extractAuthUser, safeNextPath, type AuthUserSummary } from "@/lib/auth";
 import {
-  clearLocalSavedCache,
   setPendingSaveCafe,
   syncSavedSpotsForUser,
   type SaveableCafe,
@@ -40,6 +39,7 @@ let currentState: AuthClientState = {
 };
 
 let initialized = false;
+let authVersion = 0;
 
 function publishAuthState(next: AuthClientState) {
   currentState = next;
@@ -73,17 +73,27 @@ function initAuthSync() {
     return;
   }
 
-  void supabase.auth.getUser().then(({ data }) => {
-    const summary = extractAuthUser(data.user);
-    publishAuthState({ user: summary, loading: false, configured: true });
-    void syncSavedSpotsForUser(summary?.id ?? null);
-  });
-
   supabase.auth.onAuthStateChange((_event, session) => {
+    authVersion += 1;
     const summary = extractAuthUser(session?.user);
     publishAuthState({ user: summary, loading: false, configured: true });
     void syncSavedSpotsForUser(summary?.id ?? null);
   });
+
+  const initialVersion = authVersion;
+  void supabase.auth
+    .getUser()
+    .then(({ data, error }) => {
+      if (authVersion !== initialVersion) return;
+      const summary = error ? null : extractAuthUser(data.user);
+      publishAuthState({ user: summary, loading: false, configured: true });
+      void syncSavedSpotsForUser(summary?.id ?? null);
+    })
+    .catch(() => {
+      if (authVersion !== initialVersion) return;
+      publishAuthState({ user: null, loading: false, configured: true });
+      void syncSavedSpotsForUser(null);
+    });
 }
 
 /**
@@ -137,10 +147,11 @@ export async function signInWithGoogle(nextPath?: string): Promise<string | null
 }
 
 export async function signOutUser(): Promise<void> {
+  authVersion += 1;
+  publishAuthState({ user: null, loading: false, configured: isSupabaseAuthConfigured() });
+  void syncSavedSpotsForUser(null);
+
   const supabase = getBrowserClient();
   if (!supabase) return;
   await supabase.auth.signOut();
-  publishAuthState({ user: null, loading: false, configured: true });
-  void syncSavedSpotsForUser(null);
-  clearLocalSavedCache();
 }

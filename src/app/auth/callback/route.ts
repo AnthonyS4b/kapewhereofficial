@@ -33,5 +33,10 @@ export async function GET(request: Request) {
     return NextResponse.redirect(errorUrl);
   }
 
-  return NextResponse.redirect(new URL(nextPath, requestUrl.origin));
+  const redirectTarget = new URL(nextPath, requestUrl.origin);
+  if (redirectTarget.origin !== requestUrl.origin) {
+    return NextResponse.redirect(new URL("/", requestUrl.origin));
+  }
+
+  return NextResponse.redirect(redirectTarget);
 }

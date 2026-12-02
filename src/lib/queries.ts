@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 
 import { cafes as sampleCafes } from "@/data/cafes";
 import { getPublicClient } from "@/lib/supabase/public";
@@ -172,10 +173,11 @@ function mapCafe(
 }
 
 /**
- * Loads published cafes from Supabase. Returns null when Supabase is not
- * configured or the query fails, so callers can fall back to sample data.
+ * Loads published cafes from Supabase. Returns null only when Supabase is not
+ * configured; throws on transient database/network errors so `"use cache"`
+ * callers never cache empty or attribute-stripped fallbacks.
  */
-async function fetchCafesFromDb(slug?: string): Promise<Cafe[] | null> {
+async function fetchCafesFromDbOrThrow(slug?: string): Promise<Cafe[] | null> {
   const supabase = getPublicClient();
   if (!supabase) return null;
 
@@ -185,8 +187,7 @@ async function fetchCafesFromDb(slug?: string): Promise<Cafe[] | null> {
   const { data: rows, error } = await query;
 
   if (error) {
-    console.error("Could not load cafes from Supabase", error.message);
-    return null;
+    throw new Error(`Could not load cafes from Supabase: ${error.message}`);
   }
 
   if (!rows || rows.length === 0) return [];
@@ -201,9 +202,8 @@ async function fetchCafesFromDb(slug?: string): Promise<Cafe[] | null> {
     );
 
   if (attributeError) {
-    console.error(
-      "Could not load cafe attributes from Supabase",
-      attributeError.message,
+    throw new Error(
+      `Could not load cafe attributes from Supabase: ${attributeError.message}`,
     );
   }
 
@@ -212,30 +212,60 @@ async function fetchCafesFromDb(slug?: string): Promise<Cafe[] | null> {
   return cafeRows.map((row) => mapCafe(row, grouped.get(row.id)));
 }
 
-export async function getPublishedCafes(): Promise<Cafe[]> {
+async function loadPublishedCafesCached(): Promise<Cafe[]> {
   "use cache";
   cacheLife("hours");
   cacheTag("cafes");
 
-  const fromDb = await fetchCafesFromDb();
+  const fromDb = await fetchCafesFromDbOrThrow();
   return fromDb ?? sampleCafes;
 }
 
-export async function getCafeBySlug(slug: string): Promise<Cafe | null> {
-  "use cache";
-  cacheLife("hours");
-  cacheTag("cafes");
-
-  const fromDb = await fetchCafesFromDb(slug);
-
-  if (fromDb !== null) {
-    return fromDb[0] ?? null;
+export async function getPublishedCafes(): Promise<Cafe[]> {
+  try {
+    return await loadPublishedCafesCached();
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error(
+      error instanceof Error ? error.message : "Could not load cafes from Supabase",
+    );
+    return sampleCafes;
   }
-
-  return sampleCafes.find((cafe) => cafe.slug === slug) ?? null;
 }
 
-export async function getCafeSlugs(): Promise<string[]> {
+async function loadCafeBySlugCached(slug: string): Promise<Cafe | null> {
+  "use cache";
+  cacheTag("cafes");
+
+  const fromDb = await fetchCafesFromDbOrThrow(slug);
+
+  if (fromDb === null) {
+    cacheLife("hours");
+    return sampleCafes.find((cafe) => cafe.slug === slug) ?? null;
+  }
+
+  if (fromDb.length === 0) {
+    cacheLife("minutes");
+    return null;
+  }
+
+  cacheLife("hours");
+  return fromDb[0];
+}
+
+export async function getCafeBySlug(slug: string): Promise<Cafe | null> {
+  try {
+    return await loadCafeBySlugCached(slug);
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error(
+      error instanceof Error ? error.message : "Could not load cafe from Supabase",
+    );
+    return sampleCafes.find((cafe) => cafe.slug === slug) ?? null;
+  }
+}
+
+async function loadCafeSlugsCached(): Promise<string[]> {
   "use cache";
   cacheLife("hours");
   cacheTag("cafes");
@@ -249,9 +279,20 @@ export async function getCafeSlugs(): Promise<string[]> {
     .order("slug");
 
   if (error) {
-    console.error("Could not load cafe slugs from Supabase", error.message);
-    return sampleCafes.map((cafe) => cafe.slug);
+    throw new Error(`Could not load cafe slugs from Supabase: ${error.message}`);
   }
 
   return (data ?? []).map((row: { slug: string }) => row.slug);
+}
+
+export async function getCafeSlugs(): Promise<string[]> {
+  try {
+    return await loadCafeSlugsCached();
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error(
+      error instanceof Error ? error.message : "Could not load cafe slugs from Supabase",
+    );
+    return sampleCafes.map((cafe) => cafe.slug);
+  }
 }

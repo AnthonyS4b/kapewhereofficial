@@ -27,6 +27,7 @@ interface NominatimItem {
 }
 
 interface NominatimReverseResponse {
+  error?: string;
   name?: string;
   display_name?: string;
   address?: {
@@ -191,6 +192,8 @@ async function reverseNominatim(
   }
 
   const data = (await response.json()) as NominatimReverseResponse;
+  if (data.error) return null;
+
   const addr = data.address;
   const cityOrTown = cleanPlaceName(
     addr?.city || addr?.municipality || addr?.town || addr?.suburb || addr?.village,
@@ -202,8 +205,9 @@ async function reverseNominatim(
   const label =
     cityOrTown && provinceOrArea && cityOrTown.toLowerCase() !== provinceOrArea.toLowerCase()
       ? `${cityOrTown} · ${provinceOrArea}`
-      : cityOrTown || provinceOrArea || cleanPlaceName(data.name) || "Near your location";
+      : cityOrTown || provinceOrArea || cleanPlaceName(data.name);
 
+  if (!label) return null;
   return { label, lat, lng };
 }
 
@@ -251,8 +255,10 @@ export async function GET(request: Request) {
   const rawLng = searchParams.get("lng");
 
   if (rawLat !== null && rawLng !== null) {
-    const lat = Number(rawLat);
-    const lng = Number(rawLng);
+    const trimmedLat = rawLat.trim();
+    const trimmedLng = rawLng.trim();
+    const lat = trimmedLat ? Number(trimmedLat) : Number.NaN;
+    const lng = trimmedLng ? Number(trimmedLng) : Number.NaN;
     if (
       !Number.isFinite(lat) ||
       !Number.isFinite(lng) ||
@@ -284,13 +290,19 @@ export async function GET(request: Request) {
       try {
         revHit = await reversePhoton(lat, lng);
       } catch {
-        // Ignore and return fallback label.
+        // Return uncached fallback label below.
       }
     }
 
-    const resolvedRev = revHit ?? { label: "Near your location", lat, lng };
-    remember(revKey, resolvedRev);
-    return NextResponse.json(resolvedRev);
+    if (revHit) {
+      remember(revKey, revHit);
+      return NextResponse.json(revHit);
+    }
+
+    return NextResponse.json(
+      { label: "Near your location", lat, lng },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   }
 
   const rawQuery = searchParams.get("q")?.trim() ?? "";
@@ -315,25 +327,25 @@ export async function GET(request: Request) {
   }
 
   let resolved: GeocodeHit | null = null;
-  let hadProviderError = false;
+  let nominatimErrored = false;
+  let photonErrored = false;
 
   try {
     resolved = await queryNominatim(rawQuery);
   } catch {
-    hadProviderError = true;
+    nominatimErrored = true;
   }
 
   if (!resolved) {
     try {
       resolved = await queryPhoton(rawQuery);
-      hadProviderError = false;
     } catch {
-      hadProviderError = hadProviderError && true;
+      photonErrored = true;
     }
   }
 
   if (!resolved) {
-    if (hadProviderError) {
+    if (nominatimErrored || photonErrored) {
       return NextResponse.json(
         {
           error:

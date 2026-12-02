@@ -19,6 +19,7 @@ type ConsentSnapshot = CookieConsent | null | "pending";
 
 let cachedRaw: string | null | undefined;
 let cachedParsed: CookieConsent | null = null;
+let cookiesUnavailable = false;
 
 function readRawConsentCookie(): string | null {
   if (typeof document === "undefined") return null;
@@ -64,6 +65,7 @@ function parseConsent(raw: string | null): CookieConsent | null {
 
 export function readCookieConsent(): CookieConsent | null {
   if (typeof document === "undefined") return null;
+  if (cookiesUnavailable) return cachedParsed;
   const raw = readRawConsentCookie();
   if (raw === cachedRaw) return cachedParsed;
   cachedRaw = raw;
@@ -78,8 +80,21 @@ function writeConsentCookie(value: CookieConsent) {
     typeof window !== "undefined" && window.location.protocol === "https:"
       ? "; Secure"
       : "";
-  document.cookie = `${CONSENT_COOKIE_NAME}=${encoded}; Path=/; Max-Age=${CONSENT_MAX_AGE_SECONDS}; SameSite=Lax${secureFlag}`;
-  cachedRaw = encoded;
+  try {
+    document.cookie = `${CONSENT_COOKIE_NAME}=${encoded}; Path=/; Max-Age=${CONSENT_MAX_AGE_SECONDS}; SameSite=Lax${secureFlag}`;
+    const persisted = readRawConsentCookie();
+    if (persisted === null) {
+      // Browser blocked setting cookies; retain choice in memory for this session.
+      cookiesUnavailable = true;
+      cachedRaw = null;
+    } else {
+      cookiesUnavailable = false;
+      cachedRaw = persisted;
+    }
+  } catch {
+    cookiesUnavailable = true;
+    cachedRaw = null;
+  }
   cachedParsed = value;
   window.dispatchEvent(new Event(CONSENT_CHANGED_EVENT));
 }
@@ -113,7 +128,12 @@ export function clearCookieConsent() {
     typeof window !== "undefined" && window.location.protocol === "https:"
       ? "; Secure"
       : "";
-  document.cookie = `${CONSENT_COOKIE_NAME}=; Path=/; Max-Age=0; SameSite=Lax${secureFlag}`;
+  try {
+    document.cookie = `${CONSENT_COOKIE_NAME}=; Path=/; Max-Age=0; SameSite=Lax${secureFlag}`;
+  } catch {
+    // Ignore when cookies are blocked.
+  }
+  cookiesUnavailable = false;
   cachedRaw = null;
   cachedParsed = null;
   window.dispatchEvent(new Event(CONSENT_CHANGED_EVENT));

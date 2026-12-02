@@ -25,8 +25,10 @@ import {
   priceBandLabel,
 } from "@/lib/cafes";
 import {
+  buildExploreFocusUrl,
   buildSuggestUrlFromNearby,
   getOsmOpenStatus,
+  rememberFocusedNearbyCafe,
   type NearbyCafe,
 } from "@/lib/nearby";
 import type { RouteResult, TravelMode } from "@/lib/routing";
@@ -354,8 +356,8 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
 
   const isUsingGps = Boolean(
     userCoords &&
-      activeCenter &&
-      distanceKm(userCoords, activeCenter) < 0.35,
+    activeCenter &&
+    distanceKm(userCoords, activeCenter) < 0.35,
   );
 
   const fullExplorerHref = useMemo(() => {
@@ -363,14 +365,10 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
       return `/cafes/${selectedSpot.cafe.slug}`;
     }
     if (selectedSpot?.kind === "osm") {
-      const params = new URLSearchParams({
-        focus: selectedSpot.cafe.id,
-        lat: String(selectedSpot.cafe.lat),
-        lng: String(selectedSpot.cafe.lng),
-        label:
-          areaLabel || selectedSpot.cafe.city || selectedSpot.cafe.name,
-      });
-      return `/explore?${params.toString()}`;
+      return buildExploreFocusUrl(
+        selectedSpot.cafe,
+        areaLabel || selectedSpot.cafe.city || selectedSpot.cafe.name,
+      );
     }
     if (isUsingGps) return "/explore?locate=1";
     if (activeCenter) {
@@ -408,9 +406,8 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
               <Loader2 className="size-3 animate-spin text-emerald-700" />
             ) : (
               <span
-                className={`size-1.5 rounded-full ${
-                  isUsingGps ? "bg-emerald-600" : "bg-caramel"
-                }`}
+                className={`size-1.5 rounded-full ${isUsingGps ? "bg-emerald-600" : "bg-caramel"
+                  }`}
               />
             )}
             <span>{isUsingGps ? "Live GPS" : "Live map"}</span>
@@ -456,11 +453,10 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setTab(item.id)}
-                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
-                  active
-                    ? "bg-white text-espresso shadow-2xs"
-                    : "text-espresso/60 hover:text-espresso"
-                }`}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${active
+                  ? "bg-white text-espresso shadow-2xs"
+                  : "text-espresso/60 hover:text-espresso"
+                  }`}
               >
                 {item.label}
               </button>
@@ -571,11 +567,10 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span
-                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
-                              open === false
-                                ? "border-rose-200 bg-rose-50 text-rose-800"
-                                : "border-emerald-200 bg-emerald-50 text-emerald-800"
-                            }`}
+                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${open === false
+                              ? "border-rose-200 bg-rose-50 text-rose-800"
+                              : "border-emerald-200 bg-emerald-50 text-emerald-800"
+                              }`}
                           >
                             {open === null
                               ? hoursLabel(cafe)
@@ -719,6 +714,7 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                       </button>
                       <Link
                         href={fullExplorerHref}
+                        onClick={() => rememberFocusedNearbyCafe(spot)}
                         className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-caramel-ink transition hover:text-espresso"
                       >
                         Open live map
@@ -790,11 +786,10 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                   <button
                     type="button"
                     onClick={() => setTravelMode("walking")}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
-                      travelMode === "walking"
-                        ? "bg-espresso text-cream"
-                        : "text-espresso/65 hover:text-espresso"
-                    }`}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${travelMode === "walking"
+                      ? "bg-espresso text-cream"
+                      : "text-espresso/65 hover:text-espresso"
+                      }`}
                   >
                     <Footprints className="size-3.5" />
                     Walk
@@ -802,11 +797,10 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                   <button
                     type="button"
                     onClick={() => setTravelMode("driving")}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
-                      travelMode === "driving"
-                        ? "bg-espresso text-cream"
-                        : "text-espresso/65 hover:text-espresso"
-                    }`}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${travelMode === "driving"
+                      ? "bg-espresso text-cream"
+                      : "text-espresso/65 hover:text-espresso"
+                      }`}
                   >
                     <Car className="size-3.5" />
                     Drive
@@ -860,6 +854,11 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                 </span>
                 <Link
                   href={fullExplorerHref}
+                  onClick={() => {
+                    if (selectedSpot?.kind === "osm") {
+                      rememberFocusedNearbyCafe(selectedSpot.cafe);
+                    }
+                  }}
                   className="inline-flex items-center gap-1 font-semibold text-caramel-ink hover:text-espresso"
                 >
                   Full route &amp; steps

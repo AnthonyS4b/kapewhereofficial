@@ -10,60 +10,120 @@ export const STARTER_AREAS: readonly AreaPreset[] = [
   {
     name: "Makati CBD",
     tagline: "Salcedo, Legaspi, Ayala & Poblacion",
-    aliases: ["makati", "ayala", "poblacion", "salcedo", "legaspi"],
+    aliases: [
+      "makati",
+      "makati city",
+      "ayala",
+      "ayala makati",
+      "poblacion",
+      "salcedo",
+      "salcedo village",
+      "legaspi",
+      "legaspi village",
+    ],
     lat: 14.5547,
     lng: 121.0244,
   },
   {
     name: "BGC, Taguig",
     tagline: "High Street, Burgos Circle & Uptown",
-    aliases: ["bgc", "bonifacio", "taguig", "high street"],
+    aliases: [
+      "bgc",
+      "bonifacio",
+      "bonifacio global city",
+      "taguig",
+      "taguig city",
+      "high street",
+      "bgc high street",
+      "burgos circle",
+    ],
     lat: 14.5515,
     lng: 121.0498,
   },
   {
     name: "Katipunan / QC",
     tagline: "Katipunan, UP Diliman, Maginhawa & Morato",
-    aliases: ["qc", "quezon city", "katipunan", "maginhawa", "tomas morato", "diliman"],
+    aliases: [
+      "qc",
+      "quezon city",
+      "katipunan",
+      "katipunan ave",
+      "maginhawa",
+      "tomas morato",
+      "diliman",
+      "up diliman",
+    ],
     lat: 14.6396,
     lng: 121.0746,
   },
   {
     name: "Taft / Manila",
     tagline: "Taft Ave, Malate, Ermita & España",
-    aliases: ["manila", "taft", "malate", "ermita", "españa", "espana", "ust"],
+    aliases: [
+      "manila",
+      "manila city",
+      "taft",
+      "taft ave",
+      "taft avenue",
+      "malate",
+      "ermita",
+      "espana",
+      "ust",
+    ],
     lat: 14.5648,
     lng: 120.9932,
   },
   {
     name: "Dasmariñas",
     tagline: "Dasmariñas, Aguinaldo Hwy & Cavite",
-    aliases: ["dasmarinas", "dasmariñas", "dasma", "cavite"],
+    aliases: [
+      "dasmarinas",
+      "dasmarinas city",
+      "dasma",
+      "cavite",
+    ],
     lat: 14.326,
     lng: 120.941,
   },
   {
     name: "Cebu IT Park",
     tagline: "Lahug, IT Park & Cebu City",
-    aliases: ["cebu", "it park", "lahug"],
+    aliases: [
+      "cebu",
+      "cebu city",
+      "it park",
+      "it park cebu",
+      "lahug",
+    ],
     lat: 10.3304,
     lng: 123.9056,
   },
 ];
 
+function normalizeAreaText(raw: string): string {
+  return raw
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[,/]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /**
- * Matches common Philippine hub names/aliases locally for instant area switching.
+ * Matches exact Philippine hub names or aliases locally for instant area switching,
+ * without hijacking cafe names or unrelated cities via loose substring matching.
  */
 export function findPresetArea(rawQuery: string): AreaPreset | null {
-  const normalized = rawQuery.trim().toLowerCase();
+  const normalized = normalizeAreaText(rawQuery);
   if (normalized.length < 2) return null;
 
-  return (
-    STARTER_AREAS.find((area) => {
-      if (area.name.toLowerCase().includes(normalized)) return true;
-      return area.aliases?.some(
-        (alias) => normalized.includes(alias) || alias.includes(normalized),
-      );
-    }) ?? null
-  );
+  for (const area of STARTER_AREAS) {
+    if (normalizeAreaText(area.name) === normalized) return area;
+    if (area.aliases?.some((alias) => normalizeAreaText(alias) === normalized)) {
+      return area;
+    }
+  }
+
+  return null;
 }

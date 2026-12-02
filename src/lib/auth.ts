@@ -7,14 +7,30 @@ export interface AuthUserSummary {
   avatarUrl: string | null;
 }
 
+const DUMMY_ORIGIN = "https://kapewhere.invalid";
+
 /**
- * Restricts post-login redirects to safe relative paths inside the app.
+ * Restricts post-login redirects to safe same-origin relative paths inside the app.
  */
 export function safeNextPath(raw: string | null | undefined): string {
   if (!raw) return "/";
   const trimmed = raw.trim();
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) return "/";
-  return trimmed;
+  if (
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    trimmed.includes("\\") ||
+    /[\u0000-\u001F\u007F]/.test(trimmed)
+  ) {
+    return "/";
+  }
+
+  try {
+    const parsed = new URL(trimmed, DUMMY_ORIGIN);
+    if (parsed.origin !== DUMMY_ORIGIN) return "/";
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return "/";
+  }
 }
 
 /**

@@ -58,6 +58,7 @@ export default function SuggestionForm({
   defaultLat = null,
   defaultLng = null,
   editCafe = null,
+  signInNextPath = "/suggest",
 }: {
   defaultCafeName?: string;
   defaultAddress?: string;
@@ -66,6 +67,7 @@ export default function SuggestionForm({
   defaultLat?: number | null;
   defaultLng?: number | null;
   editCafe?: Cafe | null;
+  signInNextPath?: string;
 }) {
   const auth = useAuthSession();
   const isEdit = editCafe !== null;
@@ -80,6 +82,10 @@ export default function SuggestionForm({
       editCafe,
     ),
   );
+  const [coords, setCoords] = useState<{ lat: number | null; lng: number | null }>(() => ({
+    lat: isEdit ? (editCafe?.lat ?? null) : defaultLat,
+    lng: isEdit ? (editCafe?.lng ?? null) : defaultLng,
+  }));
   const [status, setStatus] = useState<Status>("idle");
   const [mode, setMode] = useState<"demo" | "stored" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -93,13 +99,15 @@ export default function SuggestionForm({
     setStatus("submitting");
     setError(null);
 
+    const parsedWifi = form.wifiMbps.trim() ? Number(form.wifiMbps) : null;
     const payload = {
       ...form,
       type: isEdit ? "edit" : "new_cafe",
       cafeSlug: editCafe?.slug ?? "",
-      lat: isEdit ? (editCafe?.lat ?? null) : defaultLat,
-      lng: isEdit ? (editCafe?.lng ?? null) : defaultLng,
-      wifiMbps: form.wifiMbps.trim() ? Number(form.wifiMbps) : null,
+      lat: coords.lat,
+      lng: coords.lng,
+      wifiMbps:
+        parsedWifi !== null && Number.isFinite(parsedWifi) ? parsedWifi : null,
     };
 
     try {
@@ -177,8 +185,13 @@ export default function SuggestionForm({
                   facebookUrl: "",
                 }),
               );
+              setCoords({ lat: null, lng: null });
               setStatus("idle");
               setMode(null);
+              setError(null);
+              if (typeof window !== "undefined" && window.location.search) {
+                window.history.replaceState(null, "", "/suggest");
+              }
             }}
             className="mt-6 inline-flex h-10 items-center rounded-lg border border-emerald-300 bg-white px-4 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100"
           >
@@ -423,7 +436,7 @@ export default function SuggestionForm({
             <span>
               Google sign-in required.{" "}
               <Link
-                href="/auth/signin?next=/suggest"
+                href={`/auth/signin?next=${encodeURIComponent(signInNextPath)}`}
                 className="font-semibold text-caramel-ink underline underline-offset-2"
               >
                 Sign in with Google

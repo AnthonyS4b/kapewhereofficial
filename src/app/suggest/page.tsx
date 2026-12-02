@@ -6,6 +6,7 @@ import DitherBackground from "@/components/dither-background";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import SuggestionForm from "@/components/suggestion-form";
 import { getCafeBySlug } from "@/lib/queries";
+import { safeNextPath } from "@/lib/auth";
 import { getServerClient } from "@/lib/supabase/server";
 import { ArrowLeft } from "lucide-react";
 
@@ -55,11 +56,26 @@ export default function SuggestPage({
       </section>
 
       <section className="mx-auto max-w-3xl px-4 py-8 sm:py-10">
-        <Suspense fallback={<SuggestionForm />}>
+        <Suspense fallback={<SuggestLoadingCard />}>
           <SuggestionFormWithParams searchParams={searchParams} />
         </Suspense>
       </section>
     </>
+  );
+}
+
+function SuggestLoadingCard() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading suggestion form"
+      className="space-y-4 rounded-2xl border border-espresso/10 bg-white p-6 shadow-sm sm:p-8"
+    >
+      <div className="h-4 w-36 animate-pulse rounded bg-stone-200" />
+      <div className="h-8 w-64 animate-pulse rounded bg-stone-200" />
+      <div className="h-4 w-full max-w-md animate-pulse rounded bg-stone-100" />
+      <div className="h-11 w-44 animate-pulse rounded-xl bg-stone-200" />
+    </div>
   );
 }
 
@@ -79,19 +95,19 @@ async function SuggestionFormWithParams({
     lng: rawLng,
   } = resolved;
 
+  const query = new URLSearchParams();
+  for (const [k, v] of Object.entries(resolved)) {
+    if (typeof v === "string" && v.trim()) query.set(k, v);
+  }
+  const qs = query.toString();
+  const nextPath = safeNextPath(`/suggest${qs ? `?${qs}` : ""}`);
+
   const supabase = await getServerClient();
   const {
     data: { user },
   } = supabase ? await supabase.auth.getUser() : { data: { user: null } };
 
   if (!user) {
-    const query = new URLSearchParams();
-    for (const [k, v] of Object.entries(resolved)) {
-      if (typeof v === "string" && v.trim()) query.set(k, v);
-    }
-    const qs = query.toString();
-    const nextPath = `/suggest${qs ? `?${qs}` : ""}`;
-
     return (
       <div className="rounded-2xl border border-espresso/10 bg-white p-6 shadow-sm sm:p-8">
         <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-caramel">
@@ -121,24 +137,39 @@ async function SuggestionFormWithParams({
   if (edit) {
     const cafe = await getCafeBySlug(edit);
     if (!cafe) notFound();
-    return <SuggestionForm editCafe={cafe} />;
+    return (
+      <SuggestionForm
+        key={`edit:${cafe.slug}`}
+        editCafe={cafe}
+        signInNextPath={nextPath}
+      />
+    );
   }
 
-  const parsedLat = rawLat ? Number(rawLat) : null;
-  const parsedLng = rawLng ? Number(rawLng) : null;
+  const parsedLat = rawLat?.trim() ? Number(rawLat) : null;
+  const parsedLng = rawLng?.trim() ? Number(rawLng) : null;
+  const hasValidCoords =
+    parsedLat !== null &&
+    parsedLng !== null &&
+    Number.isFinite(parsedLat) &&
+    Number.isFinite(parsedLng) &&
+    parsedLat >= -90 &&
+    parsedLat <= 90 &&
+    parsedLng >= -180 &&
+    parsedLng <= 180;
+
+  const formKey = `new:${cafeName ?? ""}|${address ?? ""}|${city ?? ""}|${facebookUrl ?? ""}|${hasValidCoords ? `${parsedLat},${parsedLng}` : ""}`;
 
   return (
     <SuggestionForm
+      key={formKey}
       defaultCafeName={cafeName ?? ""}
       defaultAddress={address ?? ""}
       defaultCity={city ?? ""}
       defaultFacebookUrl={facebookUrl ?? ""}
-      defaultLat={
-        parsedLat !== null && Number.isFinite(parsedLat) ? parsedLat : null
-      }
-      defaultLng={
-        parsedLng !== null && Number.isFinite(parsedLng) ? parsedLng : null
-      }
+      defaultLat={hasValidCoords ? parsedLat : null}
+      defaultLng={hasValidCoords ? parsedLng : null}
+      signInNextPath={nextPath}
     />
   );
 }

@@ -8,7 +8,12 @@ import { OsmStatusBadge } from "@/components/osm-status-badge";
 import { SaveCafeButton } from "@/components/save-cafe-button";
 import { STARTER_AREAS, type AreaPreset } from "@/lib/areas";
 import { distanceKm, formatDistance, isOpenNow } from "@/lib/cafes";
-import { getOsmOpenStatus, type NearbyCafe } from "@/lib/nearby";
+import {
+  buildExploreFocusUrl,
+  getOsmOpenStatus,
+  rememberFocusedNearbyCafe,
+  type NearbyCafe,
+} from "@/lib/nearby";
 import { toSavedFromNearby } from "@/lib/saved-cafes";
 import type { Cafe } from "@/lib/types";
 
@@ -172,11 +177,10 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
               type="button"
               onClick={() => setOpenOnly((prev) => !prev)}
               aria-pressed={openOnly}
-              className={`inline-flex h-11 items-center rounded-xl border px-3.5 text-xs font-semibold transition ${
-                openOnly
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-                  : "border-espresso/15 bg-white text-espresso/75 hover:border-espresso/30"
-              }`}
+              className={`inline-flex h-11 items-center rounded-xl border px-3.5 text-xs font-semibold transition ${openOnly
+                ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                : "border-espresso/15 bg-white text-espresso/75 hover:border-espresso/30"
+                }`}
             >
               Open now
             </button>
@@ -198,11 +202,10 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setSelectedHub(hub)}
-                className={`inline-flex shrink-0 items-center rounded-full border px-3.5 py-2 text-xs font-semibold transition ${
-                  active
-                    ? "border-espresso bg-espresso text-cream"
-                    : "border-espresso/15 bg-stone-50 text-espresso/75 hover:border-espresso/30 hover:bg-white hover:text-espresso"
-                }`}
+                className={`inline-flex shrink-0 items-center rounded-full border px-3.5 py-2 text-xs font-semibold transition ${active
+                  ? "border-espresso bg-espresso text-cream"
+                  : "border-espresso/15 bg-stone-50 text-espresso/75 hover:border-espresso/30 hover:bg-white hover:text-espresso"
+                  }`}
               >
                 {hub.name}
               </button>
@@ -220,9 +223,8 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
           <h2 className="mt-1 font-display text-2xl font-semibold text-espresso sm:text-3xl">
             {loadingHub
               ? `Loading ${selectedHub.name} cafes…`
-              : `${filteredHubCafes.length} ${
-                  filteredHubCafes.length === 1 ? "cafe" : "cafes"
-                } in ${selectedHub.name}`}
+              : `${filteredHubCafes.length} ${filteredHubCafes.length === 1 ? "cafe" : "cafes"
+              } in ${selectedHub.name}`}
           </h2>
         </div>
       </div>
@@ -260,12 +262,10 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
           {filteredHubCafes.map((cafe) => {
             const dist = distanceKm(selectedHub, cafe);
             const openStatus = getOsmOpenStatus(cafe.openingHours, now);
-            const detailParams = new URLSearchParams({
-              focus: cafe.id,
-              lat: String(cafe.lat),
-              lng: String(cafe.lng),
-              label: cafe.city || selectedHub.name,
-            });
+            const detailHref = buildExploreFocusUrl(
+              cafe,
+              cafe.city || selectedHub.name,
+            );
             return (
               <article
                 key={cafe.id}
@@ -298,7 +298,8 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
 
                 <div className="mt-4 flex items-center gap-2">
                   <Link
-                    href={`/explore?${detailParams.toString()}`}
+                    href={detailHref}
+                    onClick={() => rememberFocusedNearbyCafe(cafe)}
                     className="inline-flex h-9 flex-1 items-center justify-center rounded-xl border border-espresso/10 bg-espresso/[0.06] px-3 text-xs font-semibold text-espresso transition hover:bg-espresso hover:text-cream"
                   >
                     Route &amp; info

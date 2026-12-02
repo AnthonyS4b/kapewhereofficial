@@ -21,6 +21,8 @@ export interface NearbyCafe {
   wikidataId?: string | null;
 }
 
+const FOCUSED_NEARBY_KEY = "kapewhere:focused-nearby";
+
 export function buildSuggestUrlFromNearby(cafe: NearbyCafe): string {
   const params = new URLSearchParams();
   params.set("spot", cafe.id);
@@ -31,6 +33,79 @@ export function buildSuggestUrlFromNearby(cafe: NearbyCafe): string {
   params.set("lat", cafe.lat.toFixed(6));
   params.set("lng", cafe.lng.toFixed(6));
   return `/suggest?${params.toString()}`;
+}
+
+/**
+ * Builds a deep link to `/explore` focused on an OSM cafe, carrying lightweight
+ * fallback fields so the detail view opens immediately even if live Overpass/Nominatim
+ * omits the pin from its paginated results.
+ */
+export function buildExploreFocusUrl(
+  cafe: NearbyCafe,
+  fallbackLabel?: string,
+): string {
+  const params = new URLSearchParams({
+    focus: cafe.id,
+    lat: String(cafe.lat),
+    lng: String(cafe.lng),
+    label: fallbackLabel || cafe.city || cafe.name,
+    name: cafe.name,
+  });
+  if (cafe.address) params.set("address", cafe.address);
+  if (cafe.city) params.set("city", cafe.city);
+  if (cafe.openingHours) params.set("hours", cafe.openingHours);
+  return `/explore?${params.toString()}`;
+}
+
+export function rememberFocusedNearbyCafe(cafe: NearbyCafe): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(FOCUSED_NEARBY_KEY, JSON.stringify(cafe));
+  } catch {
+    // Ignore storage quota / private mode failures.
+  }
+}
+
+export function readFocusedNearbyCafe(id: string): NearbyCafe | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(FOCUSED_NEARBY_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<NearbyCafe>;
+    if (
+      parsed &&
+      parsed.id === id &&
+      typeof parsed.name === "string" &&
+      typeof parsed.lat === "number" &&
+      typeof parsed.lng === "number"
+    ) {
+      return {
+        id: parsed.id,
+        name: parsed.name,
+        lat: parsed.lat,
+        lng: parsed.lng,
+        address: typeof parsed.address === "string" ? parsed.address : "",
+        city: typeof parsed.city === "string" ? parsed.city : "",
+        openingHours:
+          typeof parsed.openingHours === "string" ? parsed.openingHours : null,
+        wifiTag: typeof parsed.wifiTag === "string" ? parsed.wifiTag : null,
+        wifiFee: typeof parsed.wifiFee === "string" ? parsed.wifiFee : null,
+        aircon: typeof parsed.aircon === "boolean" ? parsed.aircon : null,
+        outdoorSeating:
+          typeof parsed.outdoorSeating === "boolean"
+            ? parsed.outdoorSeating
+            : null,
+        phone: typeof parsed.phone === "string" ? parsed.phone : null,
+        cuisine: Array.isArray(parsed.cuisine)
+          ? parsed.cuisine.filter((c): c is string => typeof c === "string")
+          : [],
+        website: typeof parsed.website === "string" ? parsed.website : null,
+      };
+    }
+  } catch {
+    // Ignore malformed storage entries.
+  }
+  return null;
 }
 
 export type OsmOpenState = "open" | "closed" | "unknown" | "unavailable";
@@ -233,11 +308,17 @@ function formatWindowsLabel(windows: TimeWindow[] | "closed" | null): string {
     .join(", ");
 }
 
+interface RuleEvaluation {
+  open: boolean;
+  viaCarryover: boolean;
+  carryoverEnd: number | null;
+}
+
 function evaluateRulesAtTime(
   rules: ParsedRule[],
   dayIndex: number,
   minutes: number,
-): boolean {
+): RuleEvaluation {
   const prevDayIndex = (dayIndex + 6) % 7;
 
   let todayRule: ParsedRule | null = null;
@@ -248,27 +329,54 @@ function evaluateRulesAtTime(
     if (rule.days.has(prevDayIndex)) prevRule = rule;
   }
 
+  // Yesterday's overnight shift carrying past midnight into today [00:00, w.end).
   if (prevRule && prevRule.windows !== "closed") {
     for (const w of prevRule.windows) {
       if (w.end < w.start && minutes < w.end) {
-        return true;
+        return { open: true, viaCarryover: true, carryoverEnd: w.end };
       }
     }
   }
 
   if (!todayRule || todayRule.windows === "closed") {
-    return false;
+    return { open: false, viaCarryover: false, carryoverEnd: null };
   }
 
   for (const w of todayRule.windows) {
     if (w.end > w.start) {
-      if (minutes >= w.start && minutes < w.end) return true;
-    } else if (minutes >= w.start || minutes < w.end) {
-      return true;
+      if (minutes >= w.start && minutes < w.end) {
+        return { open: true, viaCarryover: false, carryoverEnd: null };
+      }
+    } else if (w.end < w.start) {
+      // An overnight shift starting today only covers [w.start, 24:00) today;
+      // [00:00, w.end) belongs to yesterday's prevRule checked above.
+      if (minutes >= w.start) {
+        return { open: true, viaCarryover: false, carryoverEnd: null };
+      }
     }
   }
 
-  return false;
+  return { open: false, viaCarryover: false, carryoverEnd: null };
+}
+
+function buildTodaySummary(
+  evaluation: RuleEvaluation,
+  todayRow: DayScheduleRow | undefined,
+  fallback: string,
+): string {
+  if (evaluation.viaCarryover && evaluation.carryoverEnd !== null) {
+    const until = formatMinutes12h(evaluation.carryoverEnd);
+    if (todayRow?.isClosed) {
+      return `Open until ${until} (closed later today)`;
+    }
+    if (todayRow) {
+      return `Open until ${until} · ${todayRow.hoursText} today`;
+    }
+    return `Open until ${until}`;
+  }
+
+  if (!todayRow) return fallback;
+  return todayRow.isClosed ? "Closed today" : `${todayRow.hoursText} today`;
 }
 
 /**
@@ -362,18 +470,14 @@ export function getOsmSchedule(
   }
 
   const { dayIndex, minutes } = getManilaClock(now);
-  const open = evaluateRulesAtTime(rules, dayIndex, minutes);
+  const evaluation = evaluateRulesAtTime(rules, dayIndex, minutes);
   const todayRow = days.find((d) => d.dayIndex === dayIndex);
 
   return {
-    status: open
+    status: evaluation.open
       ? { state: "open", label: "Open now" }
       : { state: "closed", label: "Closed now" },
-    todaySummary: todayRow
-      ? todayRow.isClosed
-        ? "Closed today"
-        : `${todayRow.hoursText} today`
-      : raw,
+    todaySummary: buildTodaySummary(evaluation, todayRow, raw),
     days,
     holidayNote,
   };
@@ -441,22 +545,18 @@ export function getCafeSchedule(cafe: Cafe, now: Date | null): BusinessSchedule 
   }
 
   const openDays = new Set(ALL_DAYS.filter((d) => !closedSet.has(d)));
-  const isOpen = evaluateRulesAtTime(
-    [{ days: openDays, windows: [{ start, end }] }],
+  const evaluation = evaluateRulesAtTime(
+    [{ days: openDays, windows: start === end ? [] : [{ start, end }] }],
     clock.dayIndex,
     clock.minutes,
   );
   const todayRow = days.find((d) => d.dayIndex === clock.dayIndex);
 
   return {
-    status: isOpen
+    status: evaluation.open
       ? { state: "open", label: "Open now" }
       : { state: "closed", label: "Closed now" },
-    todaySummary: todayRow
-      ? todayRow.isClosed
-        ? "Closed today"
-        : `${todayRow.hoursText} today`
-      : formattedHours,
+    todaySummary: buildTodaySummary(evaluation, todayRow, formattedHours),
     days,
     holidayNote: null,
   };

@@ -41,9 +41,12 @@ function extractCommonsTitle(input: string): string | null {
 
   try {
     const url = new URL(trimmed);
+    const host = url.hostname.toLowerCase();
     const isWikiHost =
-      url.hostname.endsWith("wikimedia.org") ||
-      url.hostname.endsWith("wikipedia.org");
+      host === "wikimedia.org" ||
+      host.endsWith(".wikimedia.org") ||
+      host === "wikipedia.org" ||
+      host.endsWith(".wikipedia.org");
     if (!isWikiHost) return null;
 
     const match = url.pathname.match(/\/wiki\/((?:File|Category):.+)$/i);
@@ -62,14 +65,15 @@ function isDirectImageUrl(candidate: string): string | null {
   try {
     const url = new URL(candidate);
     if (url.protocol !== "https:") return null;
+    if (url.username || url.password) return null;
     if (extractCommonsTitle(candidate)) return null;
-    if (/\.(jpe?g|png|webp|avif)(\?|$)/i.test(url.pathname)) {
+    if (/\.(jpe?g|png|webp|avif)$/i.test(url.pathname)) {
       return url.toString();
     }
-    if (url.hostname === "upload.wikimedia.org") {
+    if (url.hostname.toLowerCase() === "upload.wikimedia.org") {
       return url.toString();
     }
-    return url.toString();
+    return null;
   } catch {
     return null;
   }
@@ -90,10 +94,17 @@ interface CommonsPage {
   }>;
 }
 
+interface PhotoLookupResult {
+  photos: CafeRealPhoto[];
+  failed: boolean;
+}
+
+const EMPTY_LOOKUP: PhotoLookupResult = { photos: [], failed: false };
+
 async function fetchCommonsFiles(
   titles: string[],
-): Promise<CafeRealPhoto[]> {
-  if (titles.length === 0) return [];
+): Promise<PhotoLookupResult> {
+  if (titles.length === 0) return EMPTY_LOOKUP;
   const params = new URLSearchParams({
     action: "query",
     titles: titles.slice(0, 4).join("|"),
@@ -103,56 +114,60 @@ async function fetchCommonsFiles(
     format: "json",
   });
 
-  const response = await fetch(
-    `https://commons.wikimedia.org/w/api.php?${params.toString()}`,
-    {
-      headers: { "user-agent": USER_AGENT, accept: "application/json" },
-      cache: "no-store",
-      signal: AbortSignal.timeout(5_000),
-    },
-  );
-  if (!response.ok) return [];
+  try {
+    const response = await fetch(
+      `https://commons.wikimedia.org/w/api.php?${params.toString()}`,
+      {
+        headers: { "user-agent": USER_AGENT, accept: "application/json" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(5_000),
+      },
+    );
+    if (!response.ok) return { photos: [], failed: true };
 
-  const json = (await response.json()) as {
-    query?: { pages?: Record<string, CommonsPage> };
-  };
-  const pages = Object.values(json.query?.pages ?? {});
-  const photos: CafeRealPhoto[] = [];
+    const json = (await response.json()) as {
+      query?: { pages?: Record<string, CommonsPage> };
+    };
+    const pages = Object.values(json.query?.pages ?? {});
+    const photos: CafeRealPhoto[] = [];
 
-  for (const page of pages) {
-    const info = page.imageinfo?.[0];
-    if (!info) continue;
-    if (info.mime && !info.mime.startsWith("image/")) continue;
-    const rawUrl = info.thumburl ?? info.url;
-    if (!rawUrl || !rawUrl.startsWith("https://")) continue;
+    for (const page of pages) {
+      const info = page.imageinfo?.[0];
+      if (!info) continue;
+      if (info.mime && !info.mime.startsWith("image/")) continue;
+      const rawUrl = info.thumburl ?? info.url;
+      if (!rawUrl || !rawUrl.startsWith("https://")) continue;
 
-    const artist = stripHtml(info.extmetadata?.Artist?.value);
-    const license = stripHtml(info.extmetadata?.LicenseShortName?.value);
-    const objectTitle =
-      stripHtml(info.extmetadata?.ObjectName?.value) ||
-      (page.title ?? "").replace(/^File:/i, "").replace(/\.[a-z0-9]+$/i, "");
+      const artist = stripHtml(info.extmetadata?.Artist?.value);
+      const license = stripHtml(info.extmetadata?.LicenseShortName?.value);
+      const objectTitle =
+        stripHtml(info.extmetadata?.ObjectName?.value) ||
+        (page.title ?? "").replace(/^File:/i, "").replace(/\.[a-z0-9]+$/i, "");
 
-    const creditParts = [
-      artist ? `Photo by ${artist}` : "Wikimedia Commons",
-      license,
-    ].filter(Boolean);
+      const creditParts = [
+        artist ? `Photo by ${artist}` : "Wikimedia Commons",
+        license,
+      ].filter(Boolean);
 
-    photos.push({
-      id: `commons:${page.title ?? rawUrl}`,
-      url: rawUrl,
-      caption: objectTitle || "Wikimedia Commons photo",
-      attribution: creditParts.join(" · "),
-      sourceUrl: info.descriptionurl ?? null,
-      sourceType: "wikimedia",
-    });
+      photos.push({
+        id: `commons:${page.title ?? rawUrl}`,
+        url: rawUrl,
+        caption: objectTitle || "Wikimedia Commons photo",
+        attribution: creditParts.join(" · "),
+        sourceUrl: info.descriptionurl ?? null,
+        sourceType: "wikimedia",
+      });
+    }
+
+    return { photos, failed: false };
+  } catch {
+    return { photos: [], failed: true };
   }
-
-  return photos;
 }
 
-async function resolveCommonsInput(raw: string): Promise<CafeRealPhoto[]> {
+async function resolveCommonsInput(raw: string): Promise<PhotoLookupResult> {
   const title = extractCommonsTitle(raw);
-  if (!title) return [];
+  if (!title) return EMPTY_LOOKUP;
 
   if (/^Category:/i.test(title)) {
     const params = new URLSearchParams({
@@ -163,22 +178,26 @@ async function resolveCommonsInput(raw: string): Promise<CafeRealPhoto[]> {
       cmlimit: "3",
       format: "json",
     });
-    const res = await fetch(
-      `https://commons.wikimedia.org/w/api.php?${params.toString()}`,
-      {
-        headers: { "user-agent": USER_AGENT, accept: "application/json" },
-        cache: "no-store",
-        signal: AbortSignal.timeout(5_000),
-      },
-    );
-    if (!res.ok) return [];
-    const json = (await res.json()) as {
-      query?: { categorymembers?: Array<{ title?: string }> };
-    };
-    const memberTitles = (json.query?.categorymembers ?? [])
-      .map((m) => m.title)
-      .filter((t): t is string => Boolean(t));
-    return fetchCommonsFiles(memberTitles);
+    try {
+      const res = await fetch(
+        `https://commons.wikimedia.org/w/api.php?${params.toString()}`,
+        {
+          headers: { "user-agent": USER_AGENT, accept: "application/json" },
+          cache: "no-store",
+          signal: AbortSignal.timeout(5_000),
+        },
+      );
+      if (!res.ok) return { photos: [], failed: true };
+      const json = (await res.json()) as {
+        query?: { categorymembers?: Array<{ title?: string }> };
+      };
+      const memberTitles = (json.query?.categorymembers ?? [])
+        .map((m) => m.title)
+        .filter((t): t is string => Boolean(t));
+      return fetchCommonsFiles(memberTitles);
+    } catch {
+      return { photos: [], failed: true };
+    }
   }
 
   return fetchCommonsFiles([title]);
@@ -186,8 +205,8 @@ async function resolveCommonsInput(raw: string): Promise<CafeRealPhoto[]> {
 
 async function resolveWikidataPhotos(
   wikidataId: string,
-): Promise<CafeRealPhoto[]> {
-  if (!/^Q\d+$/i.test(wikidataId)) return [];
+): Promise<PhotoLookupResult> {
+  if (!/^Q\d+$/i.test(wikidataId)) return EMPTY_LOOKUP;
   const params = new URLSearchParams({
     action: "wbgetclaims",
     entity: wikidataId.toUpperCase(),
@@ -195,37 +214,41 @@ async function resolveWikidataPhotos(
     format: "json",
   });
 
-  const res = await fetch(
-    `https://www.wikidata.org/w/api.php?${params.toString()}`,
-    {
-      headers: { "user-agent": USER_AGENT, accept: "application/json" },
-      cache: "no-store",
-      signal: AbortSignal.timeout(5_000),
-    },
-  );
-  if (!res.ok) return [];
+  try {
+    const res = await fetch(
+      `https://www.wikidata.org/w/api.php?${params.toString()}`,
+      {
+        headers: { "user-agent": USER_AGENT, accept: "application/json" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(5_000),
+      },
+    );
+    if (!res.ok) return { photos: [], failed: true };
 
-  const json = (await res.json()) as {
-    claims?: {
-      P18?: Array<{ mainsnak?: { datavalue?: { value?: unknown } } }>;
+    const json = (await res.json()) as {
+      claims?: {
+        P18?: Array<{ mainsnak?: { datavalue?: { value?: unknown } } }>;
+      };
     };
-  };
 
-  const fileNames = (json.claims?.P18 ?? [])
-    .map((claim) => claim.mainsnak?.datavalue?.value)
-    .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
-    .slice(0, 3)
-    .map((name) => (name.startsWith("File:") ? name : `File:${name}`));
+    const fileNames = (json.claims?.P18 ?? [])
+      .map((claim) => claim.mainsnak?.datavalue?.value)
+      .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+      .slice(0, 3)
+      .map((name) => (name.startsWith("File:") ? name : `File:${name}`));
 
-  return fetchCommonsFiles(fileNames);
+    return fetchCommonsFiles(fileNames);
+  } catch {
+    return { photos: [], failed: true };
+  }
 }
 
 async function loadCommunitySpotPhotos(
   spotKey: string,
-): Promise<CafeRealPhoto[]> {
-  if (!spotKey) return [];
+): Promise<PhotoLookupResult> {
+  if (!spotKey) return EMPTY_LOOKUP;
   const supabase = getPublicClient();
-  if (!supabase) return [];
+  if (!supabase) return EMPTY_LOOKUP;
 
   try {
     const { data, error } = await supabase
@@ -236,9 +259,9 @@ async function loadCommunitySpotPhotos(
       .order("created_at", { ascending: false })
       .limit(8);
 
-    if (error || !data) return [];
+    if (error || !data) return { photos: [], failed: Boolean(error) };
 
-    return data.flatMap((row) => {
+    const photos = data.flatMap((row) => {
       const url = buildStoragePhotoUrl(String(row.storage_path ?? ""));
       if (!url) return [];
       return [
@@ -255,8 +278,9 @@ async function loadCommunitySpotPhotos(
         },
       ];
     });
+    return { photos, failed: false };
   } catch {
-    return [];
+    return { photos: [], failed: true };
   }
 }
 
@@ -277,13 +301,19 @@ export async function GET(request: Request) {
   }
   if (cached) photoCache.delete(cacheKey);
 
-  const [communityPhotos, commonsFromTag, commonsFromImage] = await Promise.all([
-    loadCommunitySpotPhotos(spotKey),
-    commons ? resolveCommonsInput(commons).catch(() => []) : Promise.resolve([]),
-    osmImage && extractCommonsTitle(osmImage)
-      ? resolveCommonsInput(osmImage).catch(() => [])
-      : Promise.resolve([]),
-  ]);
+  const [communityResult, commonsTagResult, commonsImageResult] =
+    await Promise.all([
+      loadCommunitySpotPhotos(spotKey),
+      commons ? resolveCommonsInput(commons) : Promise.resolve(EMPTY_LOOKUP),
+      osmImage && extractCommonsTitle(osmImage)
+        ? resolveCommonsInput(osmImage)
+        : Promise.resolve(EMPTY_LOOKUP),
+    ]);
+
+  let hadUpstreamError =
+    communityResult.failed ||
+    commonsTagResult.failed ||
+    commonsImageResult.failed;
 
   const seenUrls = new Set<string>();
   const collected: CafeRealPhoto[] = [];
@@ -296,13 +326,14 @@ export async function GET(request: Request) {
     }
   };
 
-  pushUnique(communityPhotos);
-  pushUnique(commonsFromTag);
-  pushUnique(commonsFromImage);
+  pushUnique(communityResult.photos);
+  pushUnique(commonsTagResult.photos);
+  pushUnique(commonsImageResult.photos);
 
   if (collected.length === 0 && wikidata) {
-    const wikidataPhotos = await resolveWikidataPhotos(wikidata).catch(() => []);
-    pushUnique(wikidataPhotos);
+    const wikidataResult = await resolveWikidataPhotos(wikidata);
+    if (wikidataResult.failed) hadUpstreamError = true;
+    pushUnique(wikidataResult.photos);
   }
 
   if (osmImage) {
@@ -321,10 +352,16 @@ export async function GET(request: Request) {
     }
   }
 
-  rememberPhotos(cacheKey, collected);
+  if (!hadUpstreamError) {
+    rememberPhotos(cacheKey, collected);
+  }
 
   return NextResponse.json(
     { photos: collected },
-    { headers: { "Cache-Control": "public, max-age=60" } },
+    {
+      headers: {
+        "Cache-Control": hadUpstreamError ? "no-store" : "public, max-age=60",
+      },
+    },
   );
 }
