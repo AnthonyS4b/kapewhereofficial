@@ -51,6 +51,7 @@ const inputClass =
 const labelClass = "mb-1.5 block text-xs font-semibold text-espresso/70";
 
 export default function SuggestionForm({
+  defaultSpotKey = "",
   defaultCafeName = "",
   defaultAddress = "",
   defaultCity = "",
@@ -60,6 +61,7 @@ export default function SuggestionForm({
   editCafe = null,
   signInNextPath = "/suggest",
 }: {
+  defaultSpotKey?: string;
   defaultCafeName?: string;
   defaultAddress?: string;
   defaultCity?: string;
@@ -81,6 +83,9 @@ export default function SuggestionForm({
       },
       editCafe,
     ),
+  );
+  const [spotKey, setSpotKey] = useState<string>(() =>
+    isEdit ? "" : defaultSpotKey,
   );
   const [coords, setCoords] = useState<{ lat: number | null; lng: number | null }>(() => ({
     lat: isEdit ? (editCafe?.lat ?? null) : defaultLat,
@@ -104,6 +109,7 @@ export default function SuggestionForm({
       ...form,
       type: isEdit ? "edit" : "new_cafe",
       cafeSlug: editCafe?.slug ?? "",
+      spotKey: isEdit ? "" : spotKey,
       lat: coords.lat,
       lng: coords.lng,
       wifiMbps:
@@ -185,6 +191,7 @@ export default function SuggestionForm({
                   facebookUrl: "",
                 }),
               );
+              setSpotKey("");
               setCoords({ lat: null, lng: null });
               setStatus("idle");
               setMode(null);

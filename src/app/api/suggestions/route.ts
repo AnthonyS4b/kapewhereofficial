@@ -76,6 +76,7 @@ export async function POST(request: Request) {
     cafe_id: cafeId,
     submitted_by: user.id,
     payload: {
+      spot_key: data.spotKey || null,
       name: data.cafeName,
       address: data.address,
       city: data.city || null,

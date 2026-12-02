@@ -29,10 +29,14 @@ export interface UploadedPhotoDraft {
  */
 export function buildStoragePhotoUrl(storagePath: string): string | null {
   const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, "");
-  if (!baseUrl || !storagePath.trim()) return null;
-  const encodedPath = storagePath
+  const trimmed = storagePath.trim();
+  if (!baseUrl || !trimmed) return null;
+  const segments = trimmed
     .split("/")
-    .filter(Boolean)
+    .map((segment) => segment.trim())
+    .filter(Boolean);
+  if (segments.length === 0) return null;
+  const encodedPath = segments
     .map((segment) => encodeURIComponent(segment))
     .join("/");
   return `${baseUrl}/storage/v1/object/public/${CAFE_PHOTOS_BUCKET}/${encodedPath}`;

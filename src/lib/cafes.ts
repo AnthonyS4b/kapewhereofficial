@@ -25,7 +25,7 @@ const POLICY_POINTS: Record<LaptopPolicy, number> = {
 };
 
 function wifiPoints(mbps: number | null): number {
-  if (mbps === null) return 0;
+  if (mbps === null || mbps <= 0) return 0;
   if (mbps >= 100) return 25;
   if (mbps >= 50) return 22;
   if (mbps >= 25) return 18;
@@ -34,7 +34,7 @@ function wifiPoints(mbps: number | null): number {
 }
 
 function timePoints(cafe: Cafe): number {
-  if (cafe.is24h || cafe.timeLimitMins === null) return 10;
+  if (cafe.timeLimitMins === null) return 10;
   if (cafe.timeLimitMins >= 240) return 8;
   if (cafe.timeLimitMins >= 180) return 5;
   if (cafe.timeLimitMins >= 120) return 3;

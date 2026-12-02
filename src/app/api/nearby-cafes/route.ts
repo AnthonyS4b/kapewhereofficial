@@ -64,14 +64,15 @@ function parseCoordinate(
   min: number,
   max: number,
 ): number | null {
-  if (!raw) return null;
-  const parsed = Number(raw);
+  if (!raw || !raw.trim()) return null;
+  const parsed = Number(raw.trim());
   if (!Number.isFinite(parsed) || parsed < min || parsed > max) return null;
   return parsed;
 }
 
 function parseRadiusKm(raw: string | null): number {
-  const parsed = Number(raw);
+  if (raw === null || raw.trim() === "") return 5;
+  const parsed = Number(raw.trim());
   if (!Number.isFinite(parsed)) return 5;
   return Math.min(10, Math.max(1, Math.round(parsed)));
 }
@@ -102,17 +103,55 @@ function boundingBox(lat: number, lng: number, radiusKm: number) {
 
 function safeUrl(candidate: string | undefined): string | null {
   if (!candidate) return null;
+  const trimmed = candidate.trim();
+  if (!trimmed || /\s/.test(trimmed)) return null;
   try {
     const url = new URL(
-      candidate.startsWith("http") ? candidate : `https://${candidate}`,
+      /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`,
     );
-    if (url.protocol === "http:" || url.protocol === "https:") {
+    if (
+      (url.protocol === "http:" || url.protocol === "https:") &&
+      !url.username &&
+      !url.password &&
+      url.hostname.includes(".")
+    ) {
       return url.toString();
     }
   } catch {
     return null;
   }
   return null;
+}
+
+function normalizeSocialUrl(
+  raw: string | undefined,
+  platform: "facebook" | "instagram",
+): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  if (/^https?:\/\//i.test(trimmed) || trimmed.includes("/")) {
+    return safeUrl(trimmed);
+  }
+
+  const handle = trimmed.replace(/^@+/, "");
+  if (
+    platform === "instagram" &&
+    /^[A-Za-z0-9._]{1,60}$/.test(handle) &&
+    !handle.endsWith(".com")
+  ) {
+    return `https://www.instagram.com/${encodeURIComponent(handle)}/`;
+  }
+  if (
+    platform === "facebook" &&
+    /^[A-Za-z0-9._-]{1,100}$/.test(handle) &&
+    !handle.endsWith(".com")
+  ) {
+    return `https://www.facebook.com/${encodeURIComponent(handle)}`;
+  }
+
+  return safeUrl(trimmed);
 }
 
 function formatWifiTag(tags: Record<string, string> | undefined): string | null {
@@ -159,14 +198,15 @@ function extractPhone(tags: Record<string, string> | undefined): string | null {
 
 function extractWebsite(tags: Record<string, string> | undefined): string | null {
   if (!tags) return null;
-  return safeUrl(
-    tags["contact:facebook"] ||
-      tags.facebook ||
-      tags["contact:instagram"] ||
-      tags.instagram ||
-      tags.website ||
-      tags["contact:website"],
-  );
+  const candidates: Array<string | null> = [
+    normalizeSocialUrl(tags["contact:facebook"], "facebook"),
+    normalizeSocialUrl(tags.facebook, "facebook"),
+    normalizeSocialUrl(tags["contact:instagram"], "instagram"),
+    normalizeSocialUrl(tags.instagram, "instagram"),
+    safeUrl(tags.website),
+    safeUrl(tags["contact:website"]),
+  ];
+  return candidates.find((url): url is string => url !== null) ?? null;
 }
 
 function extractOsmImage(tags: Record<string, string> | undefined): string | null {
@@ -282,6 +322,9 @@ async function fetchFromNominatim(
       phone: extractPhone(row.extratags),
       cuisine: parseCuisine(row.extratags),
       website: extractWebsite(row.extratags),
+      osmImage: extractOsmImage(row.extratags),
+      wikimediaCommons: extractWikimediaCommons(row.extratags),
+      wikidataId: extractWikidataId(row.extratags),
     });
   }
 
@@ -347,6 +390,9 @@ async function fetchFromOverpass(
           phone: extractPhone(tags),
           cuisine: parseCuisine(tags),
           website: extractWebsite(tags),
+          osmImage: extractOsmImage(tags),
+          wikimediaCommons: extractWikimediaCommons(tags),
+          wikidataId: extractWikidataId(tags),
         });
       }
 

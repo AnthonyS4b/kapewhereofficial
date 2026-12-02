@@ -217,6 +217,8 @@ export default function CafeMap({
     const map = mapRef.current;
     if (!map) return;
 
+    popupRef.current?.remove();
+    popupRef.current = null;
     markersRef.current.forEach(({ marker }) => marker.remove());
     markersRef.current = [];
     nearbyMarkersRef.current.forEach(({ marker }) => marker.remove());

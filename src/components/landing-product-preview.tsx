@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
   Car,
@@ -102,12 +102,16 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
     error: string | null;
   } | null>(null);
 
+  const gpsRequestIdRef = useRef(0);
+
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => setNow(new Date()));
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
   const requestGps = useCallback(() => {
+    const requestId = ++gpsRequestIdRef.current;
+
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
       setLocating(false);
       setGeoDenied(true);
@@ -119,17 +123,20 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
+        if (requestId !== gpsRequestIdRef.current) return;
         const pos = {
           lat: position.coords.latitude,
           lng: position.coords.longitude,
         };
         setUserCoords(pos);
         setActiveCenter(pos);
+        setAreaLabel(null);
         setSelectedId(null);
         setLocating(false);
         setGeoDenied(false);
       },
       () => {
+        if (requestId !== gpsRequestIdRef.current) return;
         setLocating(false);
         setGeoDenied(true);
       },
@@ -141,10 +148,15 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
     const frame = window.requestAnimationFrame(() => {
       requestGps();
     });
-    return () => window.cancelAnimationFrame(frame);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      gpsRequestIdRef.current += 1;
+    };
   }, [requestGps]);
 
   const selectPreset = useCallback((preset: AreaPreset) => {
+    gpsRequestIdRef.current += 1;
+    setLocating(false);
     setActiveCenter({ lat: preset.lat, lng: preset.lng });
     setAreaLabel(preset.name);
     setSelectedId(null);
@@ -152,6 +164,8 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
   }, []);
 
   const handleSearchArea = useCallback((center: Coordinates) => {
+    gpsRequestIdRef.current += 1;
+    setLocating(false);
     setActiveCenter(center);
     setAreaLabel(null);
     setSelectedId(null);
@@ -159,7 +173,7 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
 
   // Reverse-geocode live GPS or dragged map center into a real city/province label (e.g. Dasmariñas · Cavite).
   useEffect(() => {
-    if (!activeCenter || areaLabel) return;
+    if (!activeCenter || areaLabel || locating) return;
 
     const controller = new AbortController();
     const { lat, lng } = activeCenter;
@@ -182,7 +196,7 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
 
     void resolveAreaName();
     return () => controller.abort();
-  }, [activeCenter, areaLabel]);
+  }, [activeCenter, areaLabel, locating]);
 
   const centerKey = activeCenter
     ? `${activeCenter.lat.toFixed(4)}:${activeCenter.lng.toFixed(4)}`
@@ -395,10 +409,7 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
         <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
-            onClick={() => {
-              setAreaLabel(null);
-              requestGps();
-            }}
+            onClick={requestGps}
             title="Use my current GPS location"
             className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-900 transition hover:border-emerald-300 hover:bg-emerald-100/70"
           >
@@ -420,10 +431,7 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
           {!locating && !isUsingGps && (
             <button
               type="button"
-              onClick={() => {
-                setAreaLabel(null);
-                requestGps();
-              }}
+              onClick={requestGps}
               aria-label="Center on my GPS location"
               title="Center on my GPS location"
               className="grid size-6 shrink-0 place-items-center rounded-full border border-espresso/12 bg-white text-caramel transition hover:border-espresso/30 hover:text-espresso"

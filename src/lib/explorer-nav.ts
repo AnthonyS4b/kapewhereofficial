@@ -1,6 +1,7 @@
 import type { AreaPreset } from "@/lib/areas";
 
 export const FILTERS_EVENT = "kapewhere:filters";
+export const EXTERNAL_NAV_EVENT = "kapewhere:external-nav";
 export const AREA_STATE_EVENT = "kapewhere:area-state";
 export const RESET_EXPLORER_EVENT = "kapewhere:reset-detail";
 export const REQUEST_LOCATE_EVENT = "kapewhere:request-locate";
@@ -23,8 +24,36 @@ const SERVER_AREA_INDICATOR: AreaIndicator = {
 };
 
 let currentAreaIndicator: AreaIndicator = SERVER_AREA_INDICATOR;
+let historyPatched = false;
+let internalHistoryWrite = false;
+
+function ensureHistoryUrlListener() {
+  if (typeof window === "undefined" || historyPatched) return;
+  historyPatched = true;
+
+  const originalPush = window.history.pushState.bind(window.history);
+  const originalReplace = window.history.replaceState.bind(window.history);
+
+  const wrap =
+    (original: typeof window.history.pushState) =>
+    (...args: Parameters<typeof window.history.pushState>) => {
+      const prevHref = window.location.href;
+      const result = original(...args);
+      if (!internalHistoryWrite && window.location.href !== prevHref) {
+        queueMicrotask(() => {
+          window.dispatchEvent(new Event(FILTERS_EVENT));
+          window.dispatchEvent(new Event(EXTERNAL_NAV_EVENT));
+        });
+      }
+      return result;
+    };
+
+  window.history.pushState = wrap(originalPush);
+  window.history.replaceState = wrap(originalReplace);
+}
 
 export function subscribeToUrl(callback: () => void) {
+  ensureHistoryUrlListener();
   window.addEventListener("popstate", callback);
   window.addEventListener(FILTERS_EVENT, callback);
 
@@ -43,12 +72,18 @@ export function getServerUrlSnapshot(): string {
 }
 
 export function writeExplorerUrl(params: URLSearchParams) {
+  ensureHistoryUrlListener();
   const search = params.toString();
-  window.history.replaceState(
-    null,
-    "",
-    `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`,
-  );
+  internalHistoryWrite = true;
+  try {
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`,
+    );
+  } finally {
+    internalHistoryWrite = false;
+  }
   window.dispatchEvent(new Event(FILTERS_EVENT));
 }
 

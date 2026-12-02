@@ -100,6 +100,13 @@ export function readFocusedNearbyCafe(id: string): NearbyCafe | null {
           ? parsed.cuisine.filter((c): c is string => typeof c === "string")
           : [],
         website: typeof parsed.website === "string" ? parsed.website : null,
+        osmImage: typeof parsed.osmImage === "string" ? parsed.osmImage : null,
+        wikimediaCommons:
+          typeof parsed.wikimediaCommons === "string"
+            ? parsed.wikimediaCommons
+            : null,
+        wikidataId:
+          typeof parsed.wikidataId === "string" ? parsed.wikidataId : null,
       };
     }
   } catch {

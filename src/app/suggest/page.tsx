@@ -17,6 +17,7 @@ export const metadata: Metadata = {
 };
 
 interface SuggestSearchParams {
+  spot?: string;
   cafe?: string;
   edit?: string;
   address?: string;
@@ -86,6 +87,7 @@ async function SuggestionFormWithParams({
 }) {
   const resolved = await searchParams;
   const {
+    spot: spotKey,
     cafe: cafeName,
     edit,
     address,
@@ -158,11 +160,12 @@ async function SuggestionFormWithParams({
     parsedLng >= -180 &&
     parsedLng <= 180;
 
-  const formKey = `new:${cafeName ?? ""}|${address ?? ""}|${city ?? ""}|${facebookUrl ?? ""}|${hasValidCoords ? `${parsedLat},${parsedLng}` : ""}`;
+  const formKey = `new:${spotKey ?? ""}|${cafeName ?? ""}|${address ?? ""}|${city ?? ""}|${facebookUrl ?? ""}|${hasValidCoords ? `${parsedLat},${parsedLng}` : ""}`;
 
   return (
     <SuggestionForm
       key={formKey}
+      defaultSpotKey={spotKey ?? ""}
       defaultCafeName={cafeName ?? ""}
       defaultAddress={address ?? ""}
       defaultCity={city ?? ""}

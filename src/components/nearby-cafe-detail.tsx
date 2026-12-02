@@ -198,9 +198,14 @@ export default function NearbyCafeDetail({
           </div>
 
           <SamplePhotoGallery
+            key={cafe.id}
             seed={cafe.id}
             cafeName={cafe.name}
             suggestHref={suggestHref}
+            spotKey={cafe.id}
+            osmImage={cafe.osmImage}
+            wikimediaCommons={cafe.wikimediaCommons}
+            wikidataId={cafe.wikidataId}
           />
 
           <BusinessHoursCard schedule={schedule} />

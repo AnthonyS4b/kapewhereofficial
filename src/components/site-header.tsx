@@ -278,9 +278,10 @@ export default function SiteHeader() {
             <div className="relative">
               <button
                 type="button"
-                onClick={() =>
-                  setOpenMenu((cur) => (cur === "saved" ? null : "saved"))
-                }
+                onClick={() => {
+                  setAuthError(null);
+                  setOpenMenu((cur) => (cur === "saved" ? null : "saved"));
+                }}
                 aria-expanded={openMenu === "saved"}
                 aria-haspopup="dialog"
                 aria-label={`Saved cafes (${visibleSaved.length})`}
@@ -343,6 +344,14 @@ export default function SiteHeader() {
                         Bookmark cafes with your Google account so your
                         shortlist stays synced across devices.
                       </p>
+                      {authError && (
+                        <p
+                          role="alert"
+                          className="mt-2.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-left text-[11px] text-amber-900"
+                        >
+                          {authError}
+                        </p>
+                      )}
                       <GoogleSignInButton
                         variant="primary"
                         className="mt-3 h-9 w-full text-xs"

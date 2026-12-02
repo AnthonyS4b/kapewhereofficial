@@ -136,11 +136,13 @@ export default async function CafePage({
   return (
     <div className="pb-16">
       <SamplePhotoGallery
+        key={cafe.id}
         seed={cafe.slug}
         cafeName={cafe.name}
         suggestHref={suggestUrl}
         variant="banner"
         fallbackGradient={`linear-gradient(135deg, ${cafe.toneFrom}, ${cafe.toneTo})`}
+        spotKey={cafe.id}
       />
 
       <div className="mx-auto max-w-5xl px-4">

@@ -24,19 +24,24 @@ export function GoogleSignInButton({
   onError,
 }: GoogleSignInButtonProps) {
   const [pending, setPending] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
   const configured = isSupabaseAuthConfigured();
 
   async function handleClick() {
     if (!configured) {
-      onError?.("Google sign-in requires Supabase configuration.");
+      const msg = "Google sign-in requires Supabase configuration.";
+      if (onError) onError(msg);
+      else setLocalError(msg);
       return;
     }
 
     setPending(true);
+    setLocalError(null);
     const errorMessage = await signInWithGoogle(nextPath);
     if (errorMessage) {
       setPending(false);
-      onError?.(errorMessage);
+      if (onError) onError(errorMessage);
+      else setLocalError(errorMessage);
     }
   }
 
@@ -48,19 +53,29 @@ export function GoogleSignInButton({
         : "inline-flex h-12 items-center justify-center gap-2.5 rounded-xl bg-espresso px-5 text-sm font-semibold text-cream shadow-sm transition hover:bg-espresso/90 disabled:opacity-60";
 
   return (
-    <button
-      type="button"
-      onClick={() => void handleClick()}
-      disabled={pending || !configured}
-      className={`${baseStyle} ${className}`}
-    >
-      {pending ? (
-        <Loader2 className="size-4 animate-spin" />
-      ) : (
-        <GoogleGIcon className="size-4 shrink-0" />
+    <>
+      <button
+        type="button"
+        onClick={() => void handleClick()}
+        disabled={pending || !configured}
+        className={`${baseStyle} ${className}`}
+      >
+        {pending ? (
+          <Loader2 className="size-4 animate-spin" />
+        ) : (
+          <GoogleGIcon className="size-4 shrink-0" />
+        )}
+        <span>{pending ? "Connecting to Google…" : label}</span>
+      </button>
+      {localError && (
+        <p
+          role="alert"
+          className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+        >
+          {localError}
+        </p>
       )}
-      <span>{pending ? "Connecting to Google…" : label}</span>
-    </button>
+    </>
   );
 }
 

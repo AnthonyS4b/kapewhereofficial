@@ -96,46 +96,68 @@ export default function DirectionsPanel({
   mapClassName,
 }: DirectionsPanelProps) {
   const [mode, setMode] = useState<TravelMode>("walking");
-  const [origin, setOrigin] = useState<Origin | null>(initialOrigin);
-  const [route, setRoute] = useState<RouteResult | null>(null);
-  const [status, setStatus] = useState<Status>(
-    initialOrigin ? "routing" : "idle",
-  );
-  const [error, setError] = useState<string | null>(null);
+  const [manualOrigin, setManualOrigin] = useState<Origin | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [geoError, setGeoError] = useState<string | null>(null);
+  const [routeState, setRouteState] = useState<{
+    key: string;
+    route: RouteResult | null;
+    error: string | null;
+  } | null>(null);
   const [activeStepIndex, setActiveStepIndex] = useState<number | null>(null);
   const requestIdRef = useRef(0);
+  const geoRequestIdRef = useRef(0);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      geoRequestIdRef.current += 1;
+    };
+  }, []);
+
+  const origin = locating ? null : (manualOrigin ?? initialOrigin);
+  const routeKey = origin
+    ? `${origin.lat.toFixed(5)},${origin.lng.toFixed(5)}->${cafe.lat.toFixed(5)},${cafe.lng.toFixed(5)}:${mode}`
+    : null;
 
   const start = useCallback(() => {
+    const geoId = ++geoRequestIdRef.current;
+
     if (!("geolocation" in navigator)) {
-      setError("Geolocation isn't available in this browser.");
-      setStatus("error");
+      setLocating(false);
+      setGeoError("Geolocation isn't available in this browser.");
       return;
     }
 
-    setStatus("locating");
-    setError(null);
-    setRoute(null);
-    setOrigin(null);
+    setLocating(true);
+    setGeoError(null);
+    setRouteState(null);
+    setManualOrigin(null);
     setActiveStepIndex(null);
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setOrigin({
+        if (!mountedRef.current || geoId !== geoRequestIdRef.current) return;
+        setManualOrigin({
           lat: position.coords.latitude,
           lng: position.coords.longitude,
         });
-        setStatus("routing");
+        setGeoError(null);
+        setLocating(false);
       },
-      (geoError) => {
+      (geoErr) => {
+        if (!mountedRef.current || geoId !== geoRequestIdRef.current) return;
         const message =
-          geoError.code === geoError.PERMISSION_DENIED
+          geoErr.code === geoErr.PERMISSION_DENIED
             ? "Location permission denied. Allow location access and try again."
-            : geoError.code === geoError.TIMEOUT
+            : geoErr.code === geoErr.TIMEOUT
               ? "Getting your location timed out. Try again."
               : "We couldn't get your location. Try again or use the commute note below.";
 
-        setError(message);
-        setStatus("error");
+        setGeoError(message);
+        setLocating(false);
       },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
     );
@@ -148,9 +170,10 @@ export default function DirectionsPanel({
   }, [start]);
 
   useEffect(() => {
-    if (!origin) return;
+    if (!origin || !routeKey) return;
 
     const requestId = ++requestIdRef.current;
+    const targetKey = routeKey;
     const controller = new AbortController();
 
     const params = new URLSearchParams({
@@ -178,34 +201,48 @@ export default function DirectionsPanel({
         if (requestId !== requestIdRef.current) return;
 
         setActiveStepIndex(null);
-        setRoute(data);
-        setStatus("ready");
+        setRouteState({ key: targetKey, route: data, error: null });
       })
       .catch((requestError: unknown) => {
         if (controller.signal.aborted || requestId !== requestIdRef.current) {
           return;
         }
 
-        setError(
-          requestError instanceof RouteRequestError
-            ? requestError.message
-            : "Could not reach the route service. Check your connection and try again.",
-        );
-        setStatus("error");
+        setRouteState({
+          key: targetKey,
+          route: null,
+          error:
+            requestError instanceof RouteRequestError
+              ? requestError.message
+              : "Could not reach the route service. Check your connection and try again.",
+        });
       });
 
     return () => controller.abort();
-  }, [origin, mode, cafe.lat, cafe.lng]);
+  }, [origin, routeKey, mode, cafe.lat, cafe.lng]);
 
   function changeMode(next: TravelMode) {
     if (next === mode) return;
 
     setMode(next);
-    setRoute(null);
-    setError(null);
     setActiveStepIndex(null);
-    if (origin) setStatus("routing");
   }
+
+  const route = routeKey && routeState?.key === routeKey ? routeState.route : null;
+  const routeError =
+    routeKey && routeState?.key === routeKey ? routeState.error : null;
+  const error = geoError ?? routeError;
+  const status: Status = locating
+    ? "locating"
+    : geoError
+      ? "error"
+      : !routeKey
+        ? "idle"
+        : route
+          ? "ready"
+          : routeError
+            ? "error"
+            : "routing";
 
   const straightLineKm = origin ? distanceKm(origin, cafe) : null;
   const straightLineMinutes =

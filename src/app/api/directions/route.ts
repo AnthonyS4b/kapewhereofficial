@@ -64,7 +64,13 @@ interface OsrmResponse {
 function parsePoint(value: string | null): Point | null {
   if (!value) return null;
 
-  const [latPart, lngPart] = value.split(",");
+  const parts = value.split(",");
+  if (parts.length !== 2) return null;
+
+  const latPart = parts[0].trim();
+  const lngPart = parts[1].trim();
+  if (!latPart || !lngPart) return null;
+
   const lat = Number(latPart);
   const lng = Number(lngPart);
 

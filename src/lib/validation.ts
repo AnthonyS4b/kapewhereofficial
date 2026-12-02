@@ -39,6 +39,7 @@ export const suggestionSchema = z
   .object({
     type: z.enum(["new_cafe", "edit"]).default("new_cafe"),
     cafeSlug: z.string().trim().max(120).optional().or(z.literal("")),
+    spotKey: z.string().trim().max(160).optional().or(z.literal("")),
     cafeName: z
       .string()
       .trim()

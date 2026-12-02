@@ -14,6 +14,7 @@ export const CONSENT_COOKIE_NAME = "kapewhere_cookie_consent";
 export const CONSENT_MAX_AGE_SECONDS = 60 * 60 * 24 * 180; // 180 days
 export const CONSENT_CHANGED_EVENT = "kapewhere:cookie-consent-changed";
 export const OPEN_COOKIE_SETTINGS_EVENT = "kapewhere:open-cookie-settings";
+const CONSENT_SYNC_STORAGE_KEY = "kapewhere:cookie-consent-sync";
 
 type ConsentSnapshot = CookieConsent | null | "pending";
 
@@ -73,6 +74,16 @@ export function readCookieConsent(): CookieConsent | null {
   return cachedParsed;
 }
 
+function notifyConsentChanged() {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(CONSENT_SYNC_STORAGE_KEY, String(Date.now()));
+  } catch {
+    // Ignore when localStorage is unavailable.
+  }
+  window.dispatchEvent(new Event(CONSENT_CHANGED_EVENT));
+}
+
 function writeConsentCookie(value: CookieConsent) {
   if (typeof document === "undefined") return;
   const encoded = encodeURIComponent(JSON.stringify(value));
@@ -96,7 +107,7 @@ function writeConsentCookie(value: CookieConsent) {
     cachedRaw = null;
   }
   cachedParsed = value;
-  window.dispatchEvent(new Event(CONSENT_CHANGED_EVENT));
+  notifyConsentChanged();
 }
 
 export function saveCookieConsent(options: {
@@ -136,7 +147,7 @@ export function clearCookieConsent() {
   cookiesUnavailable = false;
   cachedRaw = null;
   cachedParsed = null;
-  window.dispatchEvent(new Event(CONSENT_CHANGED_EVENT));
+  notifyConsentChanged();
 }
 
 export function openCookieSettings() {
@@ -145,9 +156,29 @@ export function openCookieSettings() {
 }
 
 function subscribeConsent(callback: () => void) {
+  const syncFromCookie = () => {
+    cookiesUnavailable = false;
+    cachedRaw = undefined;
+    callback();
+  };
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === CONSENT_SYNC_STORAGE_KEY) {
+      syncFromCookie();
+    }
+  };
+  const onVisibilityChange = () => {
+    if (document.visibilityState === "visible") {
+      syncFromCookie();
+    }
+  };
+
   window.addEventListener(CONSENT_CHANGED_EVENT, callback);
+  window.addEventListener("storage", onStorage);
+  document.addEventListener("visibilitychange", onVisibilityChange);
   return () => {
     window.removeEventListener(CONSENT_CHANGED_EVENT, callback);
+    window.removeEventListener("storage", onStorage);
+    document.removeEventListener("visibilitychange", onVisibilityChange);
   };
 }
 

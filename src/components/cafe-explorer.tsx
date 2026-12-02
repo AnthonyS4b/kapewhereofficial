@@ -34,6 +34,7 @@ import {
 } from "@/lib/cafes";
 import {
   CLEAR_AREA_EVENT,
+  EXTERNAL_NAV_EVENT,
   FOCUS_SAVED_CAFE_EVENT,
   getServerUrlSnapshot,
   getUrlSnapshot,
@@ -213,6 +214,8 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
 
   const areaCenter = searchCenter ?? coords;
   const hasArea = Boolean(areaCenter);
+  const effectiveSort: SortKey =
+    cafes.length === 0 && hasArea ? "distance" : sort;
   const isCustomArea = Boolean(
     coords && searchCenter && distanceKm(coords, searchCenter) > 0.5,
   );
@@ -329,7 +332,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
       return true;
     });
 
-    if (sort === "distance" && distances) {
+    if (effectiveSort === "distance" && distances) {
       return [...list].sort(
         (a, b) =>
           (distances.get(a.id) ?? Number.POSITIVE_INFINITY) -
@@ -337,7 +340,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
       );
     }
 
-    if (sort === "price") {
+    if (effectiveSort === "price") {
       return [...list].sort(
         (a, b) => estimateStay(a, 3) - estimateStay(b, 3),
       );
@@ -346,7 +349,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
     return [...list].sort(
       (a, b) => getWorkScore(b).score - getWorkScore(a).score,
     );
-  }, [areaCenter, cafes, distances, filters, now, query, radiusKm, sort]);
+  }, [areaCenter, cafes, distances, effectiveSort, filters, now, query, radiusKm]);
 
   const hasWorkAttributeFilter =
     cafes.length > 0 &&
@@ -859,6 +862,72 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
       });
     };
 
+    const onExternalNav = () => {
+      if (window.location.pathname !== "/explore") return;
+      const urlParams = new URLSearchParams(window.location.search);
+      const rawPreset = urlParams.get("preset");
+      const preset = rawPreset ? findPresetArea(rawPreset) : null;
+      const rawLat = urlParams.get("lat");
+      const rawLng = urlParams.get("lng");
+      const urlLat =
+        rawLat !== null && rawLat.trim() !== "" ? Number(rawLat) : Number.NaN;
+      const urlLng =
+        rawLng !== null && rawLng.trim() !== "" ? Number(rawLng) : Number.NaN;
+      const hasUrlCoords =
+        Number.isFinite(urlLat) &&
+        Number.isFinite(urlLng) &&
+        urlLat >= -90 &&
+        urlLat <= 90 &&
+        urlLng >= -180 &&
+        urlLng <= 180;
+      const urlFocus = urlParams.get("focus");
+
+      setHoveredId(null);
+      setAreaSearchError(null);
+
+      if (preset) {
+        setSearchCenter({ lat: preset.lat, lng: preset.lng });
+        setAreaLabel(preset.name);
+        setRadiusKm((prev) => prev ?? 5);
+        setShowNearby(true);
+        setSelectedId(null);
+        setFocusedFallback(null);
+        return;
+      }
+
+      if (hasUrlCoords) {
+        setSearchCenter({ lat: urlLat, lng: urlLng });
+        setAreaLabel(urlParams.get("label") || null);
+        setRadiusKm((prev) => prev ?? 5);
+        setShowNearby(true);
+        if (urlFocus) {
+          const savedMatch = findSavedCafeById(urlFocus);
+          const fallback = savedMatch
+            ? savedCafeToFallbackNearby(savedMatch)
+            : (readFocusedNearbyCafe(urlFocus) ??
+              buildUrlFallbackNearby(urlParams, urlFocus, urlLat, urlLng));
+          setFocusedFallback(fallback);
+          setSelectedId(urlFocus);
+        } else {
+          setSelectedId(null);
+          setFocusedFallback(null);
+        }
+        return;
+      }
+
+      setSelectedId(null);
+      setFocusedFallback(null);
+      if (coordsRef.current) {
+        setSearchCenter(coordsRef.current);
+        setAreaLabel(null);
+      } else {
+        setSearchCenter(null);
+        setAreaLabel(null);
+      }
+    };
+
+    window.addEventListener("popstate", onExternalNav);
+    window.addEventListener(EXTERNAL_NAV_EVENT, onExternalNav);
     window.addEventListener(RESET_EXPLORER_EVENT, onReset);
     window.addEventListener(REQUEST_LOCATE_EVENT, onLocate);
     window.addEventListener(SELECT_PRESET_EVENT, onSelectPreset);
@@ -866,6 +935,8 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
     window.addEventListener(OPEN_PROMPT_EVENT, onOpenPrompt);
     window.addEventListener(FOCUS_SAVED_CAFE_EVENT, onFocusSaved);
     return () => {
+      window.removeEventListener("popstate", onExternalNav);
+      window.removeEventListener(EXTERNAL_NAV_EVENT, onExternalNav);
       window.removeEventListener(RESET_EXPLORER_EVENT, onReset);
       window.removeEventListener(REQUEST_LOCATE_EVENT, onLocate);
       window.removeEventListener(SELECT_PRESET_EVENT, onSelectPreset);
@@ -1167,6 +1238,15 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                 <button
                   type="button"
                   onClick={() => {
+                    const next = new URLSearchParams(window.location.search);
+                    next.delete("preset");
+                    next.delete("lat");
+                    next.delete("lng");
+                    next.delete("label");
+                    clearFocusParams(next);
+                    writeUrl(next);
+                    setSelectedId(null);
+                    setFocusedFallback(null);
                     setAreaLabel(null);
                     setSearchCenter(coords);
                   }}
@@ -1317,7 +1397,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                 <ArrowDownWideNarrow className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-espresso/40" />
                 <select
                   id="sort"
-                  value={sort}
+                  value={effectiveSort}
                   onChange={(event) => setSort(event.target.value as SortKey)}
                   className="h-10 appearance-none rounded-lg border border-espresso/15 bg-white pl-9 pr-8 text-xs font-semibold text-espresso/75 outline-none transition focus:border-caramel/60 focus:ring-4 focus:ring-caramel/10"
                 >
