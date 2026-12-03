@@ -4,8 +4,10 @@ import { ArrowRight, ArrowUpRight, Clock, Compass, Plus } from "lucide-react";
 import BrandLogo from "@/components/brand-logo";
 import { CafeCard } from "@/components/cafe-card";
 import DitherBackground from "@/components/dither-background";
+import FaqAccordion from "@/components/faq-accordion";
 import LandingHeroSearch from "@/components/landing-hero-search";
 import LandingProductPreview from "@/components/landing-product-preview";
+import { FAQ_ITEMS } from "@/data/faq-items";
 import { STARTER_AREAS } from "@/lib/areas";
 import { getWorkScore } from "@/lib/cafes";
 import { getPublishedCafes } from "@/lib/queries";
@@ -38,6 +40,7 @@ export default async function LandingPage() {
   const featuredCafes = [...cafes]
     .sort((a, b) => getWorkScore(b).score - getWorkScore(a).score)
     .slice(0, 3);
+  const featuredFaqs = FAQ_ITEMS.filter((item) => item.featured);
   const hasSampleData = featuredCafes.some((cafe) => cafe.isSample);
 
   return (
@@ -226,7 +229,39 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* 5. Grounded Closing Band */}
+      {/* 5. Quick FAQ Band */}
+      <section className="border-t border-espresso/15 bg-[#f3ede2]/65">
+        <div className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-start lg:gap-12">
+            <div className="min-w-0 lg:sticky lg:top-24">
+              <h2 className="font-display text-3xl font-bold leading-tight tracking-[-0.02em] text-espresso sm:text-4xl">
+                Common questions before you head out
+              </h2>
+              <p className="mt-2.5 max-w-[44ch] text-sm leading-6 text-espresso/70">
+                How Manila opening hours, OpenStreetMap pins, and the 5-point
+                Work Score work behind the map.
+              </p>
+              <Link
+                href="/faq"
+                className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-caramel-ink transition hover:text-espresso"
+              >
+                Read all {FAQ_ITEMS.length} FAQs
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <div className="min-w-0">
+              <FaqAccordion
+                items={featuredFaqs}
+                showCategoryBadge={false}
+                defaultOpenIds={[featuredFaqs[0]?.id ?? ""].filter(Boolean)}
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Grounded Closing Band */}
       <section className="border-t border-espresso/15 bg-white/75">
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:py-12 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-xl">

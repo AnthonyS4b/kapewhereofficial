@@ -156,6 +156,18 @@ export default function CookiesPage() {
               Back to map
             </Link>
             <Link
+              href="/privacy"
+              className="inline-flex h-10 items-center rounded-xl border border-espresso/15 bg-white px-4 text-xs font-semibold text-espresso transition hover:border-espresso/30"
+            >
+              Privacy Policy
+            </Link>
+            <Link
+              href="/terms"
+              className="inline-flex h-10 items-center rounded-xl border border-espresso/15 bg-white px-4 text-xs font-semibold text-espresso transition hover:border-espresso/30"
+            >
+              Terms &amp; Conditions
+            </Link>
+            <Link
               href="/about"
               className="inline-flex h-10 items-center rounded-xl border border-espresso/15 bg-white px-4 text-xs font-semibold text-espresso transition hover:border-espresso/30"
             >

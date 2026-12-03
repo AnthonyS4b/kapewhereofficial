@@ -16,6 +16,7 @@ import {
   Bookmark,
   ChevronDown,
   Compass,
+  HelpCircle,
   Info,
   LogOut,
   MapPin,
@@ -191,6 +192,7 @@ export default function SiteHeader() {
     pathname === "/blog" || pathname.startsWith("/blog/");
   const isSuggestRoute = pathname === "/suggest";
   const isAboutRoute = pathname === "/about";
+  const isFaqRoute = pathname === "/faq";
   const visibleSaved = auth.user ? savedCafes : [];
 
   const navLinkClass = (active: boolean) =>
@@ -636,7 +638,7 @@ export default function SiteHeader() {
               id="mobile-nav-drawer"
               role="dialog"
               aria-label="Mobile navigation menu"
-              className="pwa-mobile-menu-top fixed inset-x-3 z-50 max-h-[calc(100dvh-84px)] overflow-y-auto rounded-xl border border-espresso/18 bg-white p-3.5 shadow-[5px_5px_0_0_rgba(35,26,18,0.1)] lg:hidden"
+              className="pwa-mobile-menu-top fixed inset-x-3 z-50 max-h-[calc(100dvh-152px)] overflow-y-auto rounded-xl border border-espresso/18 bg-white p-3.5 shadow-[5px_5px_0_0_rgba(35,26,18,0.1)] lg:hidden"
             >
               <p className="px-2.5 pb-1.5 text-xs font-semibold text-espresso/55">
                 Explore KapeWhere
@@ -770,6 +772,24 @@ export default function SiteHeader() {
                   </span>
                   <span className="text-[11px] font-normal text-espresso/45">
                     How it works
+                  </span>
+                </Link>
+
+                <Link
+                  href="/faq"
+                  onClick={() => setOpenMenu(null)}
+                  aria-current={isFaqRoute ? "page" : undefined}
+                  className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${isFaqRoute
+                    ? "bg-espresso/[0.08] font-semibold text-espresso"
+                    : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
+                    }`}
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <HelpCircle className="size-4 text-caramel" />
+                    <span>FAQ</span>
+                  </span>
+                  <span className="text-[11px] font-normal text-espresso/45">
+                    Answers
                   </span>
                 </Link>
               </nav>

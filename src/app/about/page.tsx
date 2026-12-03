@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Compass, MapPin, Plus } from "lucide-react";
+import { Compass, HelpCircle, MapPin, Plus } from "lucide-react";
 import BrandLogo from "@/components/brand-logo";
 import DitherBackground from "@/components/dither-background";
 
@@ -227,6 +227,13 @@ export default function AboutPage() {
             >
               <Plus className="size-3.5 text-caramel" />
               Suggest a cafe
+            </Link>
+            <Link
+              href="/faq"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-espresso/20 bg-white px-4 text-xs font-semibold text-espresso transition hover:border-espresso/40"
+            >
+              <HelpCircle className="size-3.5 text-caramel" />
+              Read FAQ
             </Link>
           </div>
         </div>

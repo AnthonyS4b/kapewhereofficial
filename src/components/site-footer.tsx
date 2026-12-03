@@ -102,6 +102,21 @@ export default function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/faq" className="transition hover:text-espresso">
+                  FAQ
+                </Link>
+              </li>
+              <li>
+                <Link href="/privacy" className="transition hover:text-espresso">
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link href="/terms" className="transition hover:text-espresso">
+                  Terms &amp; Conditions
+                </Link>
+              </li>
+              <li>
                 <Link href="/cookies" className="transition hover:text-espresso">
                   Cookies &amp; privacy
                 </Link>

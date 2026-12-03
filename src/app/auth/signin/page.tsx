@@ -110,6 +110,23 @@ function SignInShell({
 
           <div className="mt-5">
             <GoogleSignInButton nextPath={nextPath} className="w-full" />
+            <p className="mt-2.5 text-center text-[11px] leading-4 text-espresso/60">
+              By signing in, you agree to our{" "}
+              <Link
+                href="/terms"
+                className="font-medium text-caramel-ink underline-offset-2 hover:underline"
+              >
+                Terms &amp; Conditions
+              </Link>{" "}
+              and{" "}
+              <Link
+                href="/privacy"
+                className="font-medium text-caramel-ink underline-offset-2 hover:underline"
+              >
+                Privacy Policy
+              </Link>
+              .
+            </p>
           </div>
 
           <ul className="mt-6 space-y-3 border-t border-espresso/10 pt-5">
