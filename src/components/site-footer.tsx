@@ -2,41 +2,138 @@ import Link from "next/link";
 import BrandLogo from "@/components/brand-logo";
 import { CookieSettingsTrigger } from "@/components/cookie-settings-trigger";
 import DitherBackground from "@/components/dither-background";
+import { STARTER_AREAS } from "@/lib/areas";
 
 export default function SiteFooter() {
   return (
-    <footer className="relative mt-auto overflow-hidden border-t border-espresso/10 bg-[#f4efe6]/75">
+    <footer className="relative mt-auto overflow-hidden border-t border-espresso/15 bg-[#f4efe6]/85">
       <DitherBackground variant="subtle" />
-      <div className="relative mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-start sm:justify-between">
-        <div className="max-w-md">
-          <Link href="/" aria-label="KapeWhere home" className="inline-flex">
-            <BrandLogo className="h-7 w-auto" />
-          </Link>
-          <p className="mt-2 text-xs leading-5 text-espresso/65">
-            A student-built beta for finding great cafes nearby — live open
-            hours, walking routes, and OpenStreetMap discovery.
-          </p>
+      <div className="relative mx-auto max-w-6xl px-4 py-10 sm:py-12">
+        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_repeat(3,minmax(0,0.6fr))]">
+          <div>
+            <Link href="/" aria-label="KapeWhere home" className="inline-flex">
+              <BrandLogo className="h-7 w-auto" />
+            </Link>
+            <p className="mt-3 max-w-[38ch] text-xs leading-5 text-espresso/70">
+              A Philippine coffee finder for checking Manila opening hours,
+              walking routes, Wi-Fi speeds, and power outlets before you head
+              out.
+            </p>
+          </div>
+
+          <nav aria-label="Footer browse links">
+            <h2 className="font-display text-xs font-bold text-espresso">
+              Browse
+            </h2>
+            <ul className="mt-3 space-y-2 text-xs text-espresso/70">
+              <li>
+                <Link href="/" className="transition hover:text-espresso">
+                  Home
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/explore"
+                  className="transition hover:text-espresso"
+                >
+                  Explore map
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/explore?openNow=1"
+                  className="transition hover:text-espresso"
+                >
+                  Open now
+                </Link>
+              </li>
+              <li>
+                <Link href="/cafes" className="transition hover:text-espresso">
+                  All Cafés
+                </Link>
+              </li>
+            </ul>
+          </nav>
+
+          <nav aria-label="Footer coffee corridors">
+            <h2 className="font-display text-xs font-bold text-espresso">
+              Districts
+            </h2>
+            <ul className="mt-3 space-y-2 text-xs text-espresso/70">
+              {STARTER_AREAS.slice(0, 4).map((area) => (
+                <li key={area.name}>
+                  <Link
+                    href={`/explore?preset=${encodeURIComponent(area.name)}`}
+                    className="transition hover:text-espresso"
+                  >
+                    {area.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <nav aria-label="Footer community and info">
+            <h2 className="font-display text-xs font-bold text-espresso">
+              Community
+            </h2>
+            <ul className="mt-3 space-y-2 text-xs text-espresso/70">
+              <li>
+                <Link
+                  href="/suggest"
+                  className="transition hover:text-espresso"
+                >
+                  Suggest a cafe
+                </Link>
+              </li>
+              <li>
+                <Link href="/me" className="transition hover:text-espresso">
+                  My Account
+                </Link>
+              </li>
+              <li>
+                <Link href="/blog" className="transition hover:text-espresso">
+                  Blog &amp; Field Notes
+                </Link>
+              </li>
+              <li>
+                <Link href="/about" className="transition hover:text-espresso">
+                  About &amp; Work Score
+                </Link>
+              </li>
+              <li>
+                <Link href="/cookies" className="transition hover:text-espresso">
+                  Cookies &amp; privacy
+                </Link>
+              </li>
+              <li>
+                <CookieSettingsTrigger className="cursor-pointer transition hover:text-espresso" />
+              </li>
+            </ul>
+          </nav>
         </div>
-        <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-espresso/65">
-          <Link href="/" className="transition hover:text-espresso">
-            Home
-          </Link>
-          <Link href="/explore" className="transition hover:text-espresso">
-            Explore
-          </Link>
-          <Link href="/cafes" className="transition hover:text-espresso">
-            All Cafés
-          </Link>
-          <Link href="/suggest" className="transition hover:text-espresso">
-            Suggest a cafe
-          </Link>
-          <Link href="/about" className="transition hover:text-espresso">
-            About
-          </Link>
-          <Link href="/cookies" className="transition hover:text-espresso">
-            Cookies
-          </Link>
-          <CookieSettingsTrigger />
+
+        <div className="mt-8 flex flex-col gap-2 border-t border-espresso/12 pt-5 text-[11px] text-espresso/60 sm:flex-row sm:items-center sm:justify-between">
+          <p>Live schedule checks in Asia/Manila time</p>
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition hover:text-espresso hover:underline"
+            >
+              OpenStreetMap
+            </a>
+            <a
+              href="https://openfreemap.org"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition hover:text-espresso hover:underline"
+            >
+              OpenFreeMap
+            </a>
+            <span>Valhalla routing</span>
+          </p>
         </div>
       </div>
     </footer>

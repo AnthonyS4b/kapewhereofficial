@@ -20,7 +20,15 @@
 - Postgres schema for cafes, attributes, reviews, suggestions, lists, photos, and audit logs.
 - Generated `supabase/seed.sql` for the 12 sample cafes and their work attributes.
 - MapLibre worker served from `/public`; `npm install` keeps it in sync.
-- Lighthouse (local): 100 accessibility, best practices, and SEO on home, cafe detail, and suggest pages.
+- Installable PWA: web app manifest, core precache, cached public pages,
+  saved-curated-cafe warm-up, install/update prompts, and a branded `/offline`
+  guide. `/me`, `/auth/*`, POST requests, and auth-bearing responses are never
+  cached. Live maps, routing, and fresh cafe data remain online-only.
+- `experimental.useOffline` drives the connectivity banner and retries blocked
+  navigations/prefetches.
+- Lighthouse (local, home): 100 best practices and SEO, 95 accessibility. The
+  remaining contrast and heading-order findings are in the landing product
+  preview; the PWA shell itself did not add audit failures.
 - Production build passes.
 - Supabase verified: 12 published cafes, 165 attribute rows, DB-backed cafe pages, stored new/edit suggestions, and anon RLS blocking direct suggestion inserts.
 
@@ -134,6 +142,8 @@ Browser
 - 120–150 cafes in one corridor; 90% work-attribute coverage.
 - Every cafe has a last-verified date and at least one photo.
 - Users can search, filter, view a cafe, get directions, suggest a cafe, and report stale info.
+- The app installs as a PWA, opens an offline guide when the network drops, and
+  updates through a safe refresh prompt.
 - No owner accounts or owner dashboards.
 - Mobile-first, usable on a low-end Android phone.
 - Admin can moderate suggestions in under 2 minutes each.
@@ -172,6 +182,7 @@ See `.env.example`.
 - Nationwide coverage.
 - Featured listings, partnerships, or any monetization.
 - AI recommendations or a social feed.
+- Offline map tiles, push notifications, and background sync for suggestions.
 
 ## Open decisions
 

@@ -5,10 +5,18 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
+  Banknote,
   Car,
+  Clock,
+  Coffee,
   Footprints,
   Loader2,
   LocateFixed,
+  MapPin,
+  Navigation,
+  Plug,
+  Volume2,
+  Wifi,
 } from "lucide-react";
 import { OsmStatusBadge } from "@/components/osm-status-badge";
 import { WorkScoreBadge } from "@/components/work-score";
@@ -403,9 +411,9 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
       : null;
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-espresso/12 bg-white shadow-xl shadow-espresso/[0.07]">
+    <div className="overflow-hidden rounded-xl border border-espresso/18 bg-white shadow-[6px_6px_0_0_rgba(35,26,18,0.08)]">
       {/* Window Header + Live Location Badge + Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-espresso/10 bg-[#faf7f2]/90 px-3.5 py-2.5 sm:px-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-espresso/12 bg-[#f5efe6] px-3.5 py-2.5 sm:px-4">
         <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
@@ -462,8 +470,8 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                 aria-selected={active}
                 onClick={() => setTab(item.id)}
                 className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${active
-                  ? "bg-white text-espresso shadow-2xs"
-                  : "text-espresso/60 hover:text-espresso"
+                    ? "bg-white text-espresso shadow-2xs"
+                    : "text-espresso/60 hover:text-espresso"
                   }`}
               >
                 {item.label}
@@ -573,21 +581,21 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                   <>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span
-                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${open === false
-                              ? "border-rose-200 bg-rose-50 text-rose-800"
-                              : "border-emerald-200 bg-emerald-50 text-emerald-800"
+                            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${open === false
+                                ? "border-rose-200 bg-rose-50 text-rose-800"
+                                : "border-emerald-200 bg-emerald-50 text-emerald-800"
                               }`}
                           >
                             {open === null
                               ? hoursLabel(cafe)
                               : open
-                                ? `Open now · ${hoursLabel(cafe)}`
-                                : `Closed · ${hoursLabel(cafe)}`}
+                                ? `Open now (${hoursLabel(cafe)})`
+                                : `Closed (${hoursLabel(cafe)})`}
                           </span>
                           {spotDistance && (
-                            <span className="font-mono text-[11px] text-espresso/55">
+                            <span className="font-mono text-[11px] text-espresso/60">
                               {spotDistance} away
                             </span>
                           )}
@@ -596,35 +604,37 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                           {cafe.name}
                         </h3>
                         <p className="truncate text-xs text-espresso/65">
-                          {cafe.address}, {cafe.city} ·{" "}
-                          {priceBandLabel(cafe.priceBand)}
+                          {cafe.address}, {cafe.city} ({priceBandLabel(cafe.priceBand)})
                         </p>
                       </div>
                       <WorkScoreBadge score={score} />
                     </div>
 
                     <div className="mt-3 grid grid-cols-3 gap-2">
-                      <div className="rounded-lg bg-stone-50 px-2.5 py-1.5">
-                        <p className="text-[9px] font-medium uppercase tracking-wider text-espresso/60">
-                          Wifi
+                      <div className="rounded-lg border border-espresso/8 bg-stone-50/90 px-2.5 py-1.5">
+                        <Wifi className="size-3.5 text-espresso/65" />
+                        <p className="mt-0.5 text-[11px] font-medium text-espresso/60">
+                          Wi-Fi
                         </p>
-                        <p className="mt-0.5 font-mono text-[11px] font-semibold text-espresso/85">
-                          {cafe.wifiMbps ? `${cafe.wifiMbps} Mbps` : "No wifi"}
+                        <p className="font-mono text-[11px] font-semibold text-espresso/90">
+                          {cafe.wifiMbps ? `${cafe.wifiMbps} Mbps` : "No Wi-Fi"}
                         </p>
                       </div>
-                      <div className="rounded-lg bg-stone-50 px-2.5 py-1.5">
-                        <p className="text-[9px] font-medium uppercase tracking-wider text-espresso/60">
+                      <div className="rounded-lg border border-espresso/8 bg-stone-50/90 px-2.5 py-1.5">
+                        <Plug className="size-3.5 text-espresso/65" />
+                        <p className="mt-0.5 text-[11px] font-medium text-espresso/60">
                           Outlets
                         </p>
-                        <p className="mt-0.5 truncate text-[11px] font-semibold text-espresso/85">
+                        <p className="truncate text-[11px] font-semibold text-espresso/90">
                           {outletLabel(cafe.outletCoverage)}
                         </p>
                       </div>
-                      <div className="rounded-lg bg-stone-50 px-2.5 py-1.5">
-                        <p className="text-[9px] font-medium uppercase tracking-wider text-espresso/60">
+                      <div className="rounded-lg border border-espresso/8 bg-stone-50/90 px-2.5 py-1.5">
+                        <Volume2 className="size-3.5 text-espresso/65" />
+                        <p className="mt-0.5 text-[11px] font-medium text-espresso/60">
                           Noise
                         </p>
-                        <p className="mt-0.5 truncate text-[11px] font-semibold text-espresso/85">
+                        <p className="truncate text-[11px] font-semibold text-espresso/90">
                           {noiseLabel(cafe.noiseLevel)}
                         </p>
                       </div>
@@ -634,15 +644,16 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                       <button
                         type="button"
                         onClick={() => setTab("route")}
-                        className="inline-flex items-center text-xs font-semibold text-espresso/80 transition hover:text-caramel-ink"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-espresso/80 transition hover:text-caramel-ink"
                       >
-                        See route · ~₱{estimateStay(cafe)} / 3 hrs
+                        <Navigation className="size-3.5 text-caramel" />
+                        Route (~₱{estimateStay(cafe)} for 3 hrs)
                       </button>
                       <Link
                         href={fullExplorerHref}
                         className="inline-flex items-center gap-1 text-xs font-semibold text-caramel-ink transition hover:text-espresso"
                       >
-                        Open live map
+                        Open full map
                         <ArrowUpRight className="size-3.5" />
                       </Link>
                     </div>
@@ -680,33 +691,36 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                           {spot.city ? `, ${spot.city}` : ""}
                         </p>
                       </div>
-                      <span className="shrink-0 rounded-full border border-espresso/12 bg-stone-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-espresso/65">
-                        OSM Live
+                      <span className="shrink-0 rounded-md border border-espresso/12 bg-stone-50 px-2 py-0.5 text-[11px] font-medium text-espresso/70">
+                        OpenStreetMap
                       </span>
                     </div>
 
                     <div className="mt-3 grid grid-cols-3 gap-2">
-                      <div className="rounded-lg bg-stone-50 px-2.5 py-1.5">
-                        <p className="text-[9px] font-medium uppercase tracking-wider text-espresso/60">
+                      <div className="rounded-lg border border-espresso/8 bg-stone-50/90 px-2.5 py-1.5">
+                        <MapPin className="size-3.5 text-caramel" />
+                        <p className="mt-0.5 text-[11px] font-medium text-espresso/60">
                           Distance
                         </p>
-                        <p className="mt-0.5 font-mono text-[11px] font-semibold text-espresso/85">
+                        <p className="font-mono text-[11px] font-semibold text-espresso/90">
                           {spotDistance ?? "Nearby"}
                         </p>
                       </div>
-                      <div className="rounded-lg bg-stone-50 px-2.5 py-1.5">
-                        <p className="text-[9px] font-medium uppercase tracking-wider text-espresso/60">
+                      <div className="rounded-lg border border-espresso/8 bg-stone-50/90 px-2.5 py-1.5">
+                        <Clock className="size-3.5 text-espresso/65" />
+                        <p className="mt-0.5 text-[11px] font-medium text-espresso/60">
                           Schedule
                         </p>
-                        <p className="mt-0.5 truncate text-[11px] font-semibold text-espresso/85">
+                        <p className="truncate text-[11px] font-semibold text-espresso/90">
                           {spot.openingHours ?? "Unlisted"}
                         </p>
                       </div>
-                      <div className="rounded-lg bg-stone-50 px-2.5 py-1.5">
-                        <p className="text-[9px] font-medium uppercase tracking-wider text-espresso/60">
+                      <div className="rounded-lg border border-espresso/8 bg-stone-50/90 px-2.5 py-1.5">
+                        <Coffee className="size-3.5 text-espresso/65" />
+                        <p className="mt-0.5 text-[11px] font-medium text-espresso/60">
                           Details
                         </p>
-                        <p className="mt-0.5 truncate text-[11px] font-semibold text-espresso/85">
+                        <p className="truncate text-[11px] font-semibold text-espresso/90">
                           {amenitySummary}
                         </p>
                       </div>
@@ -725,7 +739,7 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                         onClick={() => rememberFocusedNearbyCafe(spot)}
                         className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-caramel-ink transition hover:text-espresso"
                       >
-                        Open live map
+                        Open full map
                         <ArrowUpRight className="size-3.5" />
                       </Link>
                     </div>
@@ -762,7 +776,7 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="truncate text-[10px] font-bold uppercase tracking-[0.18em] text-caramel">
+                  <p className="truncate text-xs font-medium text-caramel-ink">
                     Route to {selectedSpot.cafe.name}
                   </p>
                   <h3 className="mt-0.5 font-display text-xl font-bold text-espresso">
@@ -795,8 +809,8 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                     type="button"
                     onClick={() => setTravelMode("walking")}
                     className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${travelMode === "walking"
-                      ? "bg-espresso text-cream"
-                      : "text-espresso/65 hover:text-espresso"
+                        ? "bg-espresso text-cream"
+                        : "text-espresso/65 hover:text-espresso"
                       }`}
                   >
                     <Footprints className="size-3.5" />
@@ -806,8 +820,8 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                     type="button"
                     onClick={() => setTravelMode("driving")}
                     className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${travelMode === "driving"
-                      ? "bg-espresso text-cream"
-                      : "text-espresso/65 hover:text-espresso"
+                        ? "bg-espresso text-cream"
+                        : "text-espresso/65 hover:text-espresso"
                       }`}
                   >
                     <Car className="size-3.5" />
@@ -897,7 +911,7 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                 <>
                   <div className="flex items-start justify-between gap-4 rounded-xl border border-emerald-200/80 bg-emerald-50/60 p-3.5">
                     <div>
-                      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-900/75">
+                      <p className="text-xs font-semibold text-emerald-900/80">
                         {cafe.name}
                       </p>
                       <p className="mt-1 font-display text-3xl font-bold leading-none text-emerald-950">
@@ -910,14 +924,16 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                         Verified work &amp; study score
                       </p>
                     </div>
-                    <span className="inline-flex items-center rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-espresso/75 ring-1 ring-espresso/10">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold text-espresso/75 ring-1 ring-espresso/10">
+                      <Clock className="size-3 text-caramel" />
                       Verified
                     </span>
                   </div>
 
                   <div className="mt-3.5 grid grid-cols-2 gap-2.5">
                     <div className="rounded-xl border border-espresso/8 bg-stone-50/80 p-3">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-espresso/55">
+                      <Wifi className="size-4 text-caramel" />
+                      <p className="mt-1 text-xs font-medium text-espresso/60">
                         Wi-Fi speed
                       </p>
                       <p className="mt-1 font-mono text-sm font-bold text-espresso">
@@ -925,7 +941,8 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                       </p>
                     </div>
                     <div className="rounded-xl border border-espresso/8 bg-stone-50/80 p-3">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-espresso/55">
+                      <Plug className="size-4 text-caramel" />
+                      <p className="mt-1 text-xs font-medium text-espresso/60">
                         Power outlets
                       </p>
                       <p className="mt-1 text-sm font-bold text-espresso">
@@ -933,7 +950,8 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                       </p>
                     </div>
                     <div className="rounded-xl border border-espresso/8 bg-stone-50/80 p-3">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-espresso/55">
+                      <Volume2 className="size-4 text-caramel" />
+                      <p className="mt-1 text-xs font-medium text-espresso/60">
                         Noise level
                       </p>
                       <p className="mt-1 text-sm font-bold text-espresso">
@@ -941,7 +959,8 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                       </p>
                     </div>
                     <div className="rounded-xl border border-espresso/8 bg-stone-50/80 p-3">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-espresso/55">
+                      <Banknote className="size-4 text-caramel" />
+                      <p className="mt-1 text-xs font-medium text-espresso/60">
                         3-hour stay
                       </p>
                       <p className="mt-1 font-mono text-sm font-bold text-espresso">
@@ -977,7 +996,7 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                   <div className="rounded-xl border border-espresso/10 bg-cream/70 p-3.5">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-caramel">
+                        <p className="text-xs font-medium text-caramel-ink">
                           OpenStreetMap live listing
                         </p>
                         <h3 className="mt-0.5 font-display text-lg font-bold text-espresso">
@@ -994,7 +1013,7 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
 
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     <div className="rounded-xl border border-espresso/8 bg-stone-50/80 p-3">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-espresso/55">
+                      <p className="text-xs font-medium text-espresso/60">
                         Opening hours
                       </p>
                       <p className="mt-1 text-xs font-semibold text-espresso">
@@ -1002,7 +1021,7 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                       </p>
                     </div>
                     <div className="rounded-xl border border-espresso/8 bg-stone-50/80 p-3">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-espresso/55">
+                      <p className="text-xs font-medium text-espresso/60">
                         Known tags
                       </p>
                       <p className="mt-1 text-xs font-semibold text-espresso">
@@ -1016,7 +1035,7 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                           spot.outdoorSeating ? "Outdoor seating" : null,
                         ]
                           .filter(Boolean)
-                          .join(" · ") || "Cafe / coffee shop"}
+                          .join(", ") || "Coffee shop"}
                       </p>
                     </div>
                   </div>

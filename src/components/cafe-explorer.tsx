@@ -14,7 +14,13 @@ import {
 import {
   ArrowDownWideNarrow,
   ArrowRight,
+  Coffee,
+  Info,
   Loader2,
+  LocateFixed,
+  MapPin,
+  Navigation,
+  Plus,
   Search,
   X,
 } from "lucide-react";
@@ -183,7 +189,6 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
   const [permissionState, setPermissionState] =
     useState<PermissionStatusValue>("unknown");
   const [locationPromptOpen, setLocationPromptOpen] = useState(false);
-  const [showManualMap, setShowManualMap] = useState(false);
   const [areaSearching, setAreaSearching] = useState(false);
   const [areaSearchError, setAreaSearchError] = useState<string | null>(null);
   const [radiusKm, setRadiusKm] = useState<number | null>(null);
@@ -444,7 +449,6 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
     setHoveredId(null);
     setGeoError(null);
     setAreaSearchError(null);
-    setShowManualMap(false);
     if (sort === "distance") setSort("work");
   }, [sort]);
 
@@ -724,7 +728,6 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
   const openManualMap = useCallback(() => {
     window.sessionStorage.setItem(LOCATION_DISMISS_KEY, "1");
     setLocationPromptOpen(false);
-    setShowManualMap(true);
   }, []);
 
   const selectAreaPreset = useCallback(
@@ -815,7 +818,6 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
       setSelectedId(null);
       setFocusedFallback(null);
       setHoveredId(null);
-      setShowManualMap(false);
     };
     const onLocate = () => {
       setSelectedId(null);
@@ -1026,8 +1028,13 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
     cafes.length > 0
       ? FILTERS
       : FILTERS.filter((filter) => filter.key === "openNow");
-  const isHeroFocusOnly = !hasArea && !showManualMap;
-  const showExplorerWorkspace = hasArea || showManualMap || cafes.length > 0;
+  const areaTitle = !hasArea
+    ? "Philippines"
+    : areaLabel
+      ? areaLabel
+      : isCustomArea || !coords
+        ? "Map search area"
+        : "Near your location";
 
   return (
     <>
@@ -1042,288 +1049,246 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
         onBrowseMap={openManualMap}
       />
 
-      <section
-        className={`relative overflow-hidden ${showExplorerWorkspace ? "border-b border-espresso/10" : ""}`}
-      >
-        <DitherBackground />
-        <div
-          className={`relative mx-auto w-full max-w-6xl px-4 ${
-            hasArea
-              ? "py-4 sm:py-5"
-              : isHeroFocusOnly
-                ? cafes.length === 0
-                  ? "flex min-h-[calc(100svh-12.5rem)] flex-col justify-center py-10 sm:py-16"
-                  : "flex min-h-[calc(100svh-4.5rem)] flex-col justify-center py-10 sm:py-16"
-                : "pb-6 pt-6 sm:pb-10 sm:pt-11"
-          }`}
-        >
-          {!hasArea && (
-            <>
-              <h1 className="max-w-3xl font-display text-3xl font-bold leading-[1.05] tracking-tight sm:text-5xl">
-                Find a cafe{" "}
-                <span className="text-caramel">worth the trip.</span>
-              </h1>
-              <p className="mt-2.5 max-w-xl text-sm leading-6 text-espresso/70 sm:mt-3 sm:text-base sm:leading-7">
-                See open hours, photos, and step-by-step routes nearby — whether
-                it&apos;s a quick coffee run, catching up, or settling in.
-              </p>
-            </>
-          )}
-
-          <form
-            onSubmit={handleSearchSubmit}
-            className={`flex flex-col gap-2.5 sm:flex-row ${hasArea ? "max-w-3xl" : "mt-5 max-w-2xl sm:mt-6"
-              }`}
-          >
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-espresso/40 sm:left-4 sm:size-5" />
-              <input
-                value={query}
-                onChange={(event) => {
-                  setAreaSearchError(null);
-                  updateQuery(event.target.value);
-                }}
-                placeholder={
-                  hasArea
-                    ? "Filter cafes or jump to a city…"
-                    : "Search city or area (e.g. Makati)…"
-                }
-                aria-label="Search cafes or areas"
-                className={`${hasArea ? "h-11 sm:h-12" : "h-12 sm:h-13"
-                  } w-full rounded-xl border border-espresso/15 bg-white/95 pl-10 pr-20 text-sm text-espresso shadow-sm outline-none transition placeholder:text-espresso/50 focus:border-caramel/60 focus:ring-4 focus:ring-caramel/10 sm:pl-12`}
-              />
-              <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">
-                {query && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAreaSearchError(null);
-                      updateQuery("");
-                    }}
-                    aria-label="Clear search"
-                    className="grid size-7 place-items-center rounded-full text-espresso/45 transition hover:bg-espresso/5 hover:text-espresso"
-                  >
-                    <X className="size-4" />
-                  </button>
-                )}
-                {query.trim().length >= 2 && (
-                  <button
-                    type="submit"
-                    disabled={areaSearching}
-                    aria-label="Search area"
-                    className="inline-flex h-7 items-center gap-1 rounded-lg bg-espresso px-2.5 text-[11px] font-semibold text-cream transition hover:bg-espresso/90 disabled:opacity-60"
-                  >
-                    {areaSearching ? (
-                      <Loader2 className="size-3 animate-spin" />
-                    ) : (
-                      <>
-                        Go
-                        <ArrowRight className="size-3" />
-                      </>
-                    )}
-                  </button>
-                )}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => requestGeolocation(true)}
-              disabled={locating}
-              aria-busy={locating}
-              className={`inline-flex ${hasArea ? "h-11 sm:h-12" : "h-12 sm:h-13"
-                } items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold shadow-sm transition disabled:cursor-wait disabled:opacity-70 ${coords
-                  ? "border border-espresso/15 bg-white/95 text-espresso hover:border-espresso/30 hover:bg-white"
-                  : "bg-espresso text-cream shadow-md shadow-espresso/15 hover:bg-espresso/90"
-                }`}
+      {/* Explorer Command Bar */}
+      <section className="relative overflow-hidden border-b border-espresso/15 bg-[#f6f1e8]/90">
+        <DitherBackground variant="subtle" />
+        <div className="relative mx-auto w-full max-w-6xl px-4 py-4 sm:py-5">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <form
+              onSubmit={handleSearchSubmit}
+              className="flex flex-1 flex-col gap-2 sm:flex-row lg:max-w-2xl"
             >
-              {locating && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-              {locating ? (
-                "Locating…"
-              ) : coords ? (
-                "Update location"
-              ) : (
-                "Find cafes near me"
-              )}
-            </button>
-          </form>
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-espresso/45" />
+                <input
+                  value={query}
+                  onChange={(event) => {
+                    setAreaSearchError(null);
+                    updateQuery(event.target.value);
+                  }}
+                  placeholder={
+                    hasArea
+                      ? "Filter cafes or jump to another city"
+                      : "Search a city, district, or cafe (e.g. Makati, Cebu)"
+                  }
+                  aria-label="Search cafes or areas"
+                  className="h-10 w-full rounded-lg border border-espresso/20 bg-white pl-10 pr-20 text-sm text-espresso shadow-[0_1px_0_rgba(35,26,18,0.04)] outline-none transition placeholder:text-espresso/45 focus:border-caramel focus:ring-3 focus:ring-caramel/15"
+                />
+                <div className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-1">
+                  {query && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAreaSearchError(null);
+                        updateQuery("");
+                      }}
+                      aria-label="Clear search"
+                      className="grid size-7 place-items-center rounded-md text-espresso/45 transition hover:bg-espresso/5 hover:text-espresso"
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  )}
+                  {query.trim().length >= 2 && (
+                    <button
+                      type="submit"
+                      disabled={areaSearching}
+                      aria-label="Search area"
+                      className="inline-flex h-7 items-center gap-1 rounded-md bg-espresso px-2.5 text-[11px] font-semibold text-cream transition hover:bg-espresso/90 disabled:opacity-60"
+                    >
+                      {areaSearching ? (
+                        <Loader2 className="size-3 animate-spin" />
+                      ) : (
+                        <>
+                          Go
+                          <ArrowRight className="size-3" />
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              </div>
 
-          {!hasArea && (
-            <div className="mt-3.5 space-y-3">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-semibold text-espresso/55">
-                  Popular areas:
-                </span>
+              <button
+                type="button"
+                onClick={() => requestGeolocation(true)}
+                disabled={locating}
+                aria-busy={locating}
+                className={`inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg px-4 text-xs font-semibold transition disabled:cursor-wait disabled:opacity-70 ${
+                  coords
+                    ? "border border-espresso/20 bg-white text-espresso hover:border-espresso/40"
+                    : "bg-espresso text-cream hover:bg-espresso/90"
+                }`}
+              >
+                <LocateFixed
+                  aria-hidden="true"
+                  className={`size-3.5 ${coords ? "text-caramel" : "text-amber-300"} ${locating ? "animate-pulse" : ""}`}
+                />
+                {locating
+                  ? "Locating…"
+                  : coords
+                    ? "Update GPS"
+                    : "Use my location"}
+              </button>
+            </form>
+
+            {/* Quick Area Hubs (when no area is locked yet) OR Active Area Controls */}
+            {!hasArea ? (
+              <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:justify-end">
                 {STARTER_AREAS.map((area) => (
                   <button
                     key={area.name}
                     type="button"
                     onClick={() => selectAreaPreset(area)}
-                    className="inline-flex items-center rounded-full border border-espresso/12 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-espresso/75 transition hover:border-caramel/40 hover:bg-white hover:text-espresso"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-espresso/15 bg-white/85 px-2.5 py-1.5 text-xs font-medium text-espresso/80 transition hover:border-caramel/50 hover:bg-white hover:text-espresso"
                   >
+                    <MapPin className="size-3 text-caramel" />
                     {area.name}
                   </button>
                 ))}
               </div>
-              {isHeroFocusOnly && cafes.length === 0 && (
-                <p className="text-xs text-espresso/55">
-                  Or{" "}
-                  <Link
-                    href="/cafes"
-                    className="font-medium text-espresso/75 underline decoration-espresso/20 underline-offset-4 transition hover:text-espresso"
-                  >
-                    browse all districts
-                  </Link>{" "}
-                  ·{" "}
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-2 rounded-lg border border-espresso/15 bg-white px-2.5 py-1.5 text-xs">
+                  <span
+                    className={`size-1.5 rounded-full ${
+                      isCustomArea || !coords ? "bg-caramel" : "bg-emerald-600"
+                    }`}
+                  />
+                  <span className="max-w-[160px] truncate font-semibold text-espresso">
+                    {areaTitle}
+                  </span>
+                  {isCustomArea && coords && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = new URLSearchParams(window.location.search);
+                        next.delete("preset");
+                        next.delete("lat");
+                        next.delete("lng");
+                        next.delete("label");
+                        clearFocusParams(next);
+                        writeUrl(next);
+                        setSelectedId(null);
+                        setFocusedFallback(null);
+                        setAreaLabel(null);
+                        setSearchCenter(coords);
+                      }}
+                      className="border-l border-espresso/15 pl-2 text-[11px] font-semibold text-caramel-ink hover:text-espresso"
+                    >
+                      GPS
+                    </button>
+                  )}
+                </div>
+
+                {/* Segmented Radius Control */}
+                <div
+                  className="inline-flex items-center rounded-lg border border-espresso/15 bg-white p-0.5"
+                  role="group"
+                  aria-label="Search radius"
+                >
+                  {RADIUS_OPTIONS.map((km) => (
+                    <button
+                      key={km}
+                      type="button"
+                      aria-pressed={radiusKm === km}
+                      onClick={() => setRadiusKm(km)}
+                      className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${
+                        radiusKm === km
+                          ? "bg-espresso text-cream"
+                          : "text-espresso/65 hover:text-espresso"
+                      }`}
+                    >
+                      {km}k
+                    </button>
+                  ))}
                   <button
                     type="button"
-                    onClick={openManualMap}
-                    className="font-medium text-espresso/75 underline decoration-espresso/20 underline-offset-4 transition hover:text-espresso"
+                    aria-pressed={radiusKm === null}
+                    onClick={() => setRadiusKm(null)}
+                    className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${
+                      radiusKm === null
+                        ? "bg-espresso text-cream"
+                        : "text-espresso/65 hover:text-espresso"
+                    }`}
                   >
-                    open live map
+                    Any
                   </button>
-                </p>
-              )}
-            </div>
-          )}
+                </div>
+
+                <button
+                  type="button"
+                  aria-pressed={showNearby}
+                  onClick={() => setShowNearby((prev) => !prev)}
+                  className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold transition ${
+                    showNearby
+                      ? "border-amber-300/80 bg-amber-50 text-amber-950"
+                      : "border-espresso/15 bg-white text-espresso/65 hover:text-espresso"
+                  }`}
+                >
+                  {nearbyLoading && <Loader2 className="size-3 animate-spin" />}
+                  OSM
+                  {showNearby && !nearbyLoading && ` (${visibleNearby.length})`}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setLocationPromptOpen(true)}
+                  title="Change area"
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-espresso/15 bg-white px-2.5 text-[11px] font-semibold text-espresso/75 transition hover:border-espresso/30 hover:text-espresso"
+                >
+                  <Navigation className="size-3 text-caramel" />
+                  Area
+                </button>
+
+                <button
+                  type="button"
+                  onClick={clearLocation}
+                  aria-label={coords ? "Clear location" : "Clear area"}
+                  title={coords ? "Clear location" : "Clear area"}
+                  className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-espresso/55 transition hover:bg-espresso/5 hover:text-espresso"
+                >
+                  <X className="size-3.5" />
+                  Clear
+                </button>
+              </div>
+            )}
+          </div>
 
           {(geoError || areaSearchError) && (
             <p
-              className="mt-2.5 text-xs text-amber-800"
+              className="mt-2.5 flex items-start gap-1.5 text-xs text-amber-900"
               role="alert"
             >
+              <LocateFixed className="mt-0.5 size-3.5 shrink-0 text-caramel" />
               {areaSearchError ?? geoError}
             </p>
           )}
 
           {!geoError && permissionState === "denied" && !hasArea && (
             <div
-              className="mt-3 rounded-xl border border-amber-200/80 bg-amber-50/80 px-3.5 py-3"
+              className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300/60 bg-amber-50/90 px-3 py-2 text-xs"
               role="status"
             >
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-espresso">
-                  Location is off in your browser
-                </p>
-                <p className="mt-0.5 text-xs leading-5 text-espresso/65">
-                  Enable it in site settings, or pick a neighborhood above to
-                  keep exploring.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setLocationPromptOpen(true)}
-                  className="mt-1.5 text-[11px] font-semibold text-caramel-ink underline decoration-caramel/30 underline-offset-2 transition hover:text-espresso"
-                >
-                  See location options
-                </button>
+              <div className="flex items-center gap-2 text-espresso/80">
+                <Info className="size-3.5 shrink-0 text-amber-700" />
+                <span>
+                  Location access is off in your browser. Pick a district above
+                  or drag the map to search.
+                </span>
               </div>
-            </div>
-          )}
-
-          {hasArea && (
-            <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-2 rounded-xl border border-espresso/10 bg-white/80 px-3 py-2 shadow-sm backdrop-blur">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-espresso/75">
-                <span
-                  className={`size-1.5 rounded-full ${isCustomArea || !coords ? "bg-caramel" : "bg-emerald-600"
-                    }`}
-                />
-                {areaLabel
-                  ? areaLabel
-                  : !coords
-                    ? "Searched map area"
-                    : isCustomArea
-                      ? "Searching map area"
-                      : "Near your location"}
-              </span>
-              {isCustomArea && coords && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = new URLSearchParams(window.location.search);
-                    next.delete("preset");
-                    next.delete("lat");
-                    next.delete("lng");
-                    next.delete("label");
-                    clearFocusParams(next);
-                    writeUrl(next);
-                    setSelectedId(null);
-                    setFocusedFallback(null);
-                    setAreaLabel(null);
-                    setSearchCenter(coords);
-                  }}
-                  className="text-[11px] font-semibold text-caramel-ink underline decoration-caramel/30 underline-offset-2 hover:text-espresso"
-                >
-                  Back to my GPS
-                </button>
-              )}
-              <span className="hidden text-espresso/20 sm:inline">·</span>
-              <span className="text-[11px] font-medium text-espresso/55">
-                Within
-              </span>
-              <div
-                className="flex flex-wrap gap-1"
-                role="group"
-                aria-label="Search radius"
-              >
-                {RADIUS_OPTIONS.map((km) => (
-                  <button
-                    key={km}
-                    type="button"
-                    aria-pressed={radiusKm === km}
-                    onClick={() => setRadiusKm(km)}
-                    className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${radiusKm === km
-                      ? "bg-espresso text-cream"
-                      : "bg-stone-100 text-espresso/60 hover:bg-stone-200 hover:text-espresso"
-                      }`}
-                  >
-                    {km} km
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  aria-pressed={radiusKm === null}
-                  onClick={() => setRadiusKm(null)}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${radiusKm === null
-                    ? "bg-espresso text-cream"
-                    : "bg-stone-100 text-espresso/60 hover:bg-stone-200 hover:text-espresso"
-                    }`}
-                >
-                  Any
-                </button>
-              </div>
-              <span className="hidden text-espresso/20 sm:inline">·</span>
-              <button
-                type="button"
-                aria-pressed={showNearby}
-                onClick={() => setShowNearby((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${showNearby
-                  ? "bg-amber-100 text-amber-900"
-                  : "bg-stone-100 text-espresso/60 hover:bg-stone-200 hover:text-espresso"
-                  }`}
-              >
-                {nearbyLoading && <Loader2 className="size-3 animate-spin" />}
-                OpenStreetMap spots
-                {showNearby && !nearbyLoading && ` (${visibleNearby.length})`}
-              </button>
               <button
                 type="button"
                 onClick={() => setLocationPromptOpen(true)}
-                className="inline-flex items-center rounded-full border border-espresso/12 bg-white px-2.5 py-1 text-[11px] font-semibold text-espresso/70 transition hover:border-espresso/25 hover:text-espresso"
+                className="font-semibold text-caramel-ink underline decoration-caramel/30 underline-offset-2 hover:text-espresso"
               >
-                Change location
-              </button>
-              <button
-                type="button"
-                onClick={clearLocation}
-                className="ml-auto inline-flex items-center gap-1 text-[11px] font-semibold text-espresso/50 transition hover:text-espresso"
-              >
-                <X className="size-3" />
-                {coords ? "Clear location" : "Clear area"}
+                Location options
               </button>
             </div>
           )}
 
-          {(cafes.length > 0 || hasArea) && (
-            <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto pb-1">
+          {/* Filter & Sort Row */}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-espresso/10 pt-3">
+            <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5">
               {visibleFilters.map((filter) => {
                 const active = filters[filter.key];
                 return (
@@ -1332,99 +1297,94 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                     type="button"
                     onClick={() => toggleFilter(filter.key)}
                     aria-pressed={active}
-                    className={`inline-flex shrink-0 items-center rounded-full border px-3 py-2 text-xs font-semibold transition ${active
-                      ? "border-espresso bg-espresso text-cream"
-                      : "border-espresso/15 bg-white/75 text-espresso/70 hover:border-espresso/30 hover:text-espresso"
-                      }`}
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+                      active
+                        ? "border-espresso bg-espresso text-cream"
+                        : "border-espresso/14 bg-white text-espresso/75 hover:border-espresso/30 hover:text-espresso"
+                    }`}
                   >
                     {filter.label}
                   </button>
                 );
               })}
-            </div>
-          )}
-        </div>
-      </section>
 
-      {showExplorerWorkspace && (
-      <section className="mx-auto w-full max-w-6xl px-4 py-5 sm:py-7">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-caramel">
-              {!hasArea
-                ? "Explore nearby"
-                : areaLabel
-                  ? areaLabel
-                  : isCustomArea || !coords
-                    ? "Map search area"
-                    : "Near your location"}
-            </p>
-            <h2 className="mt-1 font-display text-2xl font-semibold sm:text-3xl">
-              {!hasArea && cafes.length === 0
-                ? "Discover cafes around you"
-                : hasArea && nearbyLoading && totalMapPins === 0
-                  ? "Finding cafes nearby…"
-                  : hasArea
-                    ? `${totalMapPins} nearby ${totalMapPins === 1 ? "cafe" : "cafes"}`
-                    : `${filtered.length} ${filtered.length === 1 ? "cafe" : "cafes"}`}
-            </h2>
-            <p className="mt-1 text-sm text-espresso/65">
-              {!hasArea && cafes.length === 0
-                ? "Share your location, pick an area above, or drag the map to explore."
-                : hasArea && hasWorkAttributeFilter && showNearby
-                  ? "Work-attribute filters hide OpenStreetMap spots."
-                  : hasArea && totalMapPins > 0
-                    ? "Select any pin or cafe card for directions and opening hours."
-                    : "Live cafe hours, directions, and local details."}
-            </p>
-          </div>
-
-          {(cafes.length > 0 || hasArea) && (
-            <div className="flex items-center gap-2">
               {(activeFilterCount > 0 || (hasArea && radiusKm !== null)) && (
                 <button
                   type="button"
                   onClick={clearAll}
-                  className="text-xs font-semibold text-caramel transition hover:text-espresso"
+                  className="shrink-0 px-2 text-xs font-semibold text-caramel-ink transition hover:text-espresso"
                 >
-                  Reset filters
+                  Reset
                 </button>
               )}
-              <label htmlFor="sort" className="sr-only">
-                Sort cafes
-              </label>
-              <div className="relative">
-                <ArrowDownWideNarrow className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-espresso/40" />
-                <select
-                  id="sort"
-                  value={effectiveSort}
-                  onChange={(event) => setSort(event.target.value as SortKey)}
-                  className="h-10 appearance-none rounded-lg border border-espresso/15 bg-white pl-9 pr-8 text-xs font-semibold text-espresso/75 outline-none transition focus:border-caramel/60 focus:ring-4 focus:ring-caramel/10"
-                >
-                  {hasArea && <option value="distance">Distance</option>}
-                  {cafes.length > 0 && (
-                    <>
-                      <option value="work">Work score</option>
-                      <option value="price">Lowest 3-hr cost</option>
-                    </>
-                  )}
-                </select>
-              </div>
             </div>
-          )}
-        </div>
 
+            {(cafes.length > 0 || hasArea) && (
+              <div className="flex shrink-0 items-center gap-2">
+                <label htmlFor="sort" className="sr-only">
+                  Sort cafes
+                </label>
+                <div className="relative">
+                  <ArrowDownWideNarrow className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-espresso/45" />
+                  <select
+                    id="sort"
+                    value={effectiveSort}
+                    onChange={(event) => setSort(event.target.value as SortKey)}
+                    className="h-8 appearance-none rounded-lg border border-espresso/18 bg-white pl-8 pr-7 text-xs font-semibold text-espresso/80 outline-none transition focus:border-caramel focus:ring-3 focus:ring-caramel/15"
+                  >
+                    {hasArea && <option value="distance">Nearest first</option>}
+                    {cafes.length > 0 && (
+                      <>
+                        <option value="work">Work score</option>
+                        <option value="price">Lowest 3-hr cost</option>
+                      </>
+                    )}
+                  </select>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Main Split Map + Results Workspace */}
+      <section className="mx-auto w-full max-w-6xl px-4 py-5 sm:py-6">
         {nearbyError && hasArea && showNearby && (
           <p
-            className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900"
+            className="mb-4 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900"
             role="status"
           >
+            <Info className="size-4 shrink-0 text-amber-700" />
             {nearbyError}
           </p>
         )}
 
-        <div className="mt-5 grid gap-6 lg:grid-cols-[350px_minmax(0,1fr)]">
-          <div className="order-2 space-y-6 lg:order-1">
+        <div className="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
+          <div className="order-2 space-y-4 lg:order-1">
+            {/* Compact List Header */}
+            <div className="flex items-baseline justify-between gap-2 border-b border-espresso/12 pb-3">
+              <div>
+                <h1 className="font-display text-xl font-bold tracking-tight text-espresso sm:text-2xl">
+                  {!hasArea && cafes.length === 0
+                    ? "Discover cafes on the map"
+                    : hasArea && nearbyLoading && totalMapPins === 0
+                      ? "Scanning nearby cafes…"
+                      : hasArea
+                        ? `${totalMapPins} ${totalMapPins === 1 ? "cafe" : "cafes"} in ${areaTitle}`
+                        : `${filtered.length} ${filtered.length === 1 ? "cafe" : "cafes"}`}
+                </h1>
+                <p className="mt-0.5 text-xs text-espresso/65">
+                  {!hasArea && cafes.length === 0
+                    ? "Pick a district above, allow GPS, or drag the map and tap Search this area."
+                    : hasArea && hasWorkAttributeFilter && showNearby
+                      ? "Work-attribute filters only apply to work-rated listings."
+                      : hasArea && totalMapPins > 0
+                        ? "Select a spot or map pin for routes and hours."
+                        : "Live opening hours, routes, and cafe details."}
+                </p>
+              </div>
+            </div>
+
             {filtered.length > 0 ? (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
                 {filtered.map((cafe) => (
@@ -1437,41 +1397,46 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                 ))}
               </div>
             ) : !hasArea || (!nearbyLoading && visibleNearby.length === 0) ? (
-              <div className="rounded-2xl border border-espresso/12 bg-white/80 p-6 text-center shadow-sm sm:p-8">
-                <h3 className="font-display text-xl font-semibold">
+              <div className="rounded-xl border border-espresso/15 bg-white p-6 text-center">
+                <div className="mx-auto grid size-10 place-items-center rounded-lg bg-[#f3ede2] text-caramel">
+                  <Coffee className="size-5" aria-hidden="true" />
+                </div>
+                <h2 className="mt-3 font-display text-lg font-bold text-espresso">
                   {cafes.length === 0 && !hasArea
-                    ? "Start with your location or an area"
-                    : "No cafes match yet"}
-                </h3>
-                <p className="mx-auto mt-1.5 max-w-sm text-sm text-espresso/65">
+                    ? "No area selected yet"
+                    : "No cafes match these filters"}
+                </h2>
+                <p className="mx-auto mt-1 max-w-xs text-xs leading-5 text-espresso/65">
                   {cafes.length === 0 && !hasArea
-                    ? "Allow location to find coffee shops nearby, pick a quick city hub, or drag the map to search anywhere."
+                    ? "Share GPS, pick a district in the bar above, or pan the map and tap Search this area."
                     : hasArea && radiusKm !== null
-                      ? `No cafes found within ${radiusKm} km. Try a wider radius or remove a filter.`
-                      : "Try removing a filter or searching a different area."}
+                      ? `Nothing found within ${radiusKm} km. Try expanding the radius or clearing filters.`
+                      : "Try removing a filter or searching another district."}
                 </p>
-                <div className="mt-5 flex flex-wrap justify-center gap-2">
+                <div className="mt-4 flex flex-wrap justify-center gap-2">
                   {cafes.length === 0 && !hasArea ? (
                     <>
                       <button
                         type="button"
                         onClick={() => requestGeolocation(true)}
-                        className="inline-flex h-10 items-center rounded-lg bg-espresso px-4 text-sm font-semibold text-cream transition hover:bg-espresso/90"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-espresso px-3.5 text-xs font-semibold text-cream transition hover:bg-espresso/90"
                       >
-                        Find cafes near me
+                        <LocateFixed className="size-3.5 text-amber-300" />
+                        Use my location
                       </button>
                       <button
                         type="button"
                         onClick={() => selectAreaPreset(STARTER_AREAS[0])}
-                        className="inline-flex h-10 items-center rounded-lg border border-espresso/15 bg-white px-4 text-sm font-semibold text-espresso transition hover:border-espresso/30"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-espresso/18 bg-white px-3.5 text-xs font-semibold text-espresso transition hover:border-espresso/35"
                       >
+                        <MapPin className="size-3.5 text-caramel" />
                         Try {STARTER_AREAS[0].name}
                       </button>
                       <Link
-                        href="/suggest"
-                        className="inline-flex h-10 items-center rounded-lg border border-espresso/15 bg-white px-4 text-sm font-semibold text-espresso/80 transition hover:border-espresso/30 hover:text-espresso"
+                        href="/cafes"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-espresso/18 bg-white px-3.5 text-xs font-semibold text-espresso/80 transition hover:border-espresso/35 hover:text-espresso"
                       >
-                        Suggest a cafe
+                        Browse all cafes
                       </Link>
                     </>
                   ) : (
@@ -1480,7 +1445,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                         <button
                           type="button"
                           onClick={() => setRadiusKm(null)}
-                          className="inline-flex h-10 items-center rounded-lg border border-espresso/15 bg-white px-4 text-sm font-semibold text-espresso transition hover:border-espresso/30"
+                          className="inline-flex h-9 items-center rounded-lg border border-espresso/18 bg-white px-3.5 text-xs font-semibold text-espresso transition hover:border-espresso/35"
                         >
                           Show any distance
                         </button>
@@ -1488,52 +1453,56 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                       <button
                         type="button"
                         onClick={clearAll}
-                        className="inline-flex h-10 items-center rounded-lg bg-espresso px-4 text-sm font-semibold text-cream transition hover:bg-espresso/90"
+                        className="inline-flex h-9 items-center rounded-lg bg-espresso px-3.5 text-xs font-semibold text-cream transition hover:bg-espresso/90"
                       >
-                        Clear all filters
+                        Clear filters
                       </button>
                     </>
                   )}
                 </div>
               </div>
             ) : nearbyLoading ? (
-              <div className="rounded-2xl border border-espresso/10 bg-white/70 p-8 text-center">
-                <Loader2 className="mx-auto size-6 animate-spin text-caramel" />
-                <p className="mt-2 text-sm font-medium text-espresso/75">
-                  Looking up nearby cafes on OpenStreetMap…
+              <div className="rounded-xl border border-espresso/15 bg-white p-8 text-center">
+                <Loader2 className="mx-auto size-5 animate-spin text-caramel" />
+                <p className="mt-2 text-xs font-medium text-espresso/75">
+                  Loading nearby coffee shops from OpenStreetMap…
                 </p>
               </div>
             ) : null}
 
             {areaCenter && visibleNearby.length > 0 && (
               <section aria-labelledby="nearby-osm-heading">
-                <h3
-                  id="nearby-osm-heading"
-                  className={
-                    filtered.length > 0
-                      ? "mb-3 font-display text-lg font-semibold"
-                      : "sr-only"
-                  }
-                >
-                  Nearby cafes ({visibleNearby.length})
-                </h3>
-                {cafes.length > 0 && radiusKm !== null && (
-                  <div className="mb-3 flex justify-end">
+                <div className="mb-2.5 flex items-center justify-between gap-2">
+                  <h2
+                    id="nearby-osm-heading"
+                    className={
+                      filtered.length > 0
+                        ? "font-display text-base font-bold text-espresso"
+                        : "sr-only"
+                    }
+                  >
+                    OpenStreetMap spots ({visibleNearby.length})
+                  </h2>
+                  {cafes.length > 0 && radiusKm !== null && (
                     <button
                       type="button"
                       onClick={() => setRadiusKm(null)}
-                      className="text-xs font-semibold text-caramel underline decoration-caramel/30 underline-offset-2 hover:text-espresso"
+                      className="text-xs font-semibold text-caramel-ink underline decoration-caramel/30 underline-offset-2 hover:text-espresso"
                     >
-                      Show all listings
+                      Show all distances
                     </button>
-                  </div>
-                )}
+                  )}
+                </div>
 
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
                   {visibleNearby.map((cafe) => {
                     const dist = distanceKm(coords ?? areaCenter, cafe);
                     const openStatus = getOsmOpenStatus(cafe.openingHours, now);
                     const isSelected = (hoveredId ?? selectedId) === cafe.id;
+                    const extraTags = [
+                      cafe.wifiTag,
+                      ...cafe.cuisine.slice(0, 2),
+                    ].filter(Boolean);
                     return (
                       <article
                         key={cafe.id}
@@ -1542,70 +1511,71 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                         onMouseLeave={() =>
                           setHoveredId((cur) => (cur === cafe.id ? null : cur))
                         }
-                        className={`group flex cursor-pointer flex-col justify-between rounded-2xl border bg-white p-4 transition ${isSelected
-                          ? "border-caramel ring-2 ring-caramel/20"
-                          : "border-espresso/10 hover:border-espresso/25"
-                          }`}
+                        className={`group flex cursor-pointer flex-col justify-between rounded-xl border bg-white p-3.5 transition ${
+                          isSelected
+                            ? "border-caramel ring-2 ring-caramel/20"
+                            : "border-espresso/14 hover:border-espresso/30"
+                        }`}
                       >
                         <div>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-[11px] font-medium tabular-nums text-espresso/65">
-                              {formatDistance(dist)}
-                            </span>
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <h3 className="truncate font-display text-base font-bold leading-snug text-espresso group-hover:text-caramel-ink">
+                                {cafe.name}
+                              </h3>
+                              <p className="mt-0.5 truncate text-xs text-espresso/65">
+                                {cafe.address}
+                                {cafe.city ? `, ${cafe.city}` : ""}
+                              </p>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              <span className="font-mono text-[11px] font-medium tabular-nums text-espresso/65">
+                                {formatDistance(dist)}
+                              </span>
+                              <SaveCafeButton
+                                cafe={toSavedFromNearby(cafe)}
+                                variant="icon"
+                              />
+                            </div>
                           </div>
-                          <h4 className="mt-2 font-display text-base font-bold leading-snug text-espresso">
-                            {cafe.name}
-                          </h4>
-                          <p className="mt-1 text-xs text-espresso/65">
-                            {cafe.address}
-                            {cafe.city ? `, ${cafe.city}` : ""}
-                          </p>
+
                           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                             <OsmStatusBadge status={openStatus} />
                             {cafe.openingHours && (
-                              <span className="text-[11px] text-espresso/60">
+                              <span className="truncate text-[11px] text-espresso/60">
                                 {cafe.openingHours}
                               </span>
                             )}
                           </div>
-                          {(cafe.wifiTag || cafe.cuisine.length > 0) && (
-                            <p className="mt-1.5 text-[11px] text-espresso/60">
-                              {[
-                                cafe.wifiTag,
-                                cafe.cuisine.slice(0, 2).join(", "),
-                              ]
-                                .filter(Boolean)
-                                .join(" · ")}
+
+                          {extraTags.length > 0 && (
+                            <p className="mt-1.5 truncate text-[11px] text-espresso/60">
+                              {extraTags.join(", ")}
                             </p>
                           )}
                         </div>
 
-                        <div className="mt-3.5 flex items-center gap-2">
+                        <div className="mt-3 flex items-center justify-between gap-2 border-t border-espresso/10 pt-2.5">
                           <button
                             type="button"
                             onClick={(event) => {
                               event.stopPropagation();
                               selectNearbyCafe(cafe.id);
                             }}
-                            className={`inline-flex h-9 flex-1 items-center justify-center rounded-xl border px-3 text-xs font-semibold transition ${isSelected
-                              ? "border-espresso bg-espresso text-cream"
-                              : "border-espresso/10 bg-espresso/[0.06] text-espresso group-hover:border-espresso group-hover:bg-espresso group-hover:text-cream"
-                              }`}
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-espresso transition group-hover:text-caramel-ink"
                           >
-                            Route &amp; info
+                            <Navigation className="size-3.5 text-caramel" />
+                            Route &amp; details
                           </button>
                           <Link
                             href={buildSuggestUrlFromNearby(cafe)}
                             onClick={(event) => event.stopPropagation()}
                             aria-label={`Add cafe details for ${cafe.name}`}
-                            className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-espresso/15 bg-white px-3 text-xs font-semibold text-espresso/80 transition hover:border-caramel/40 hover:bg-amber-50/60 hover:text-caramel-ink"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-caramel-ink transition hover:text-espresso"
                           >
-                            Add details
+                            <Plus className="size-3" />
+                            Add specs
                           </Link>
-                          <SaveCafeButton
-                            cafe={toSavedFromNearby(cafe)}
-                            variant="icon"
-                          />
                         </div>
                       </article>
                     );
@@ -1615,29 +1585,33 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
             )}
           </div>
 
+          {/* Sticky Live Map Plate */}
           <aside className="order-1 lg:order-2">
             <div className="lg:sticky lg:top-20">
-              <div className="overflow-hidden rounded-2xl border border-espresso/10 bg-white shadow-sm">
-                <div className="flex items-center justify-between border-b border-espresso/10 px-4 py-3">
-                  <div>
-                    <p className="text-sm font-semibold">
-                      {hasArea || totalMapPins > 0 ? "Map view" : "Live cafe map"}
+              <div className="overflow-hidden rounded-xl border border-espresso/18 bg-white shadow-[5px_5px_0_0_rgba(35,26,18,0.08)]">
+                <div className="flex items-center justify-between gap-3 border-b border-espresso/12 bg-[#f5efe6] px-4 py-2.5">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-espresso">
+                      {hasArea || totalMapPins > 0
+                        ? `Live map (${totalMapPins} ${totalMapPins === 1 ? "pin" : "pins"})`
+                        : "Live Philippine cafe map"}
                     </p>
-                    <p className="text-[11px] text-espresso/65">
+                    <p className="truncate text-[11px] text-espresso/65">
                       {!hasArea && totalMapPins === 0
-                        ? "Drag anywhere & tap Search this area, or share location"
-                        : `${totalMapPins} ${totalMapPins === 1 ? "pin" : "pins"} · tap a pin for route & details`}
+                        ? "Drag anywhere and select Search this area"
+                        : "Select any pin for walking route and hours"}
                     </p>
                   </div>
-                  <span className="rounded-full bg-stone-100 px-2.5 py-1 text-[10px] font-semibold text-espresso/65">
+                  <span className="shrink-0 rounded-md border border-espresso/15 bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-espresso/75">
                     {hasArea
                       ? radiusKm !== null
                         ? `${radiusKm} km`
                         : "Any km"
-                      : "Philippines"}
+                      : "PH"}
                   </span>
                 </div>
-                <div className="h-[380px] sm:h-[460px] lg:h-[calc(100vh-15.5rem)] lg:min-h-[480px] lg:max-h-[600px]">
+
+                <div className="h-[380px] sm:h-[460px] lg:h-[calc(100vh-13.5rem)] lg:min-h-[500px] lg:max-h-[640px]">
                   <CafeMap
                     cafes={filtered}
                     nearbyCafes={visibleNearby}
@@ -1648,58 +1622,58 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                     onSearchArea={handleSearchArea}
                   />
                 </div>
+
                 {hasArea && filtered.length > 0 && visibleNearby.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-espresso/10 bg-stone-50/70 px-4 py-2 text-[11px] text-espresso/70">
-                    <span className="inline-flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-espresso/12 bg-[#faf7f2] px-4 py-2 text-[11px] text-espresso/75">
+                    <span className="inline-flex items-center gap-1.5 font-medium">
                       <span className="inline-block size-2.5 rounded-full bg-espresso" />
                       Work-rated listing
                     </span>
-                    <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1.5 font-medium">
                       <span className="inline-block size-2.5 rounded-full border border-stone-500 bg-cream" />
                       OpenStreetMap
                     </span>
                   </div>
                 )}
               </div>
-              <p className="mt-1.5 text-[10px] text-espresso/50">
-                <a
-                  href="https://openfreemap.org"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-espresso hover:underline"
-                >
-                  OpenFreeMap
-                </a>{" "}
-                ·{" "}
-                <a
-                  href="https://www.openmaptiles.org"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-espresso hover:underline"
-                >
-                  © OpenMapTiles
-                </a>{" "}
-                ·{" "}
-                <a
-                  href="https://www.openstreetmap.org/copyright"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-espresso hover:underline"
-                >
-                  © OpenStreetMap contributors
-                </a>
-              </p>
-              {hasSampleData && (
-                <p className="mt-3 text-[11px] leading-4 text-espresso/65">
-                  Sample data for the walking skeleton. Verify hours and prices
-                  before visiting.
-                </p>
-              )}
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-espresso/55">
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href="https://openfreemap.org"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-espresso hover:underline"
+                  >
+                    OpenFreeMap
+                  </a>
+                  <a
+                    href="https://www.openmaptiles.org"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-espresso hover:underline"
+                  >
+                    © OpenMapTiles
+                  </a>
+                  <a
+                    href="https://www.openstreetmap.org/copyright"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-espresso hover:underline"
+                  >
+                    © OpenStreetMap contributors
+                  </a>
+                </div>
+                {hasSampleData && (
+                  <span className="flex items-center gap-1 text-[11px] text-espresso/65">
+                    <Info className="size-3 shrink-0" />
+                    Sample listings shown; verify hours before visiting.
+                  </span>
+                )}
+              </div>
             </div>
           </aside>
         </div>
       </section>
-      )}
     </>
   );
 }

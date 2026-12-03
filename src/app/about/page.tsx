@@ -1,113 +1,234 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
+import { Compass, MapPin, Plus } from "lucide-react";
 import BrandLogo from "@/components/brand-logo";
 import DitherBackground from "@/components/dither-background";
 
 export const metadata: Metadata = {
   title: "About",
   description:
-    "How KapeWhere helps you find open cafes, walking routes, and neighborhood coffee spots across the Philippines.",
+    "How KapeWhere helps you find open cafes, walking routes, and work-friendly coffee spots across the Philippines.",
 };
 
-const HIGHLIGHTS = [
+const WORK_SCORE_WEIGHTS = [
   {
-    step: "01",
-    title: "Live open-now status",
-    body: "OpenStreetMap opening hours are parsed against local Philippine time (Asia/Manila) so you know if a spot is actually open before leaving.",
+    factor: "Wi-Fi speed",
+    points: "25 pts",
+    note: "100+ Mbps scores full points; scaled down for slower or unverified connections.",
   },
   {
-    step: "02",
-    title: "Turn-by-turn routes",
-    body: "Interactive walking and driving directions powered by Valhalla routing (with OSRM fallback) and step-by-step map sync.",
+    factor: "Power outlets",
+    points: "25 pts",
+    note: "Full points when outlets reach most tables; partial points for limited sockets.",
   },
   {
-    step: "03",
-    title: "Cloud shortlist with Google",
-    body: "Browse everything freely as a guest, or sign in with Google to bookmark spots across devices and track suggested cafe edits.",
+    factor: "Ambient noise",
+    points: "20 pts",
+    note: "Quiet rooms score highest, moderate spaces next, lively rooms lowest.",
   },
   {
-    step: "04",
-    title: "Spam-free community updates",
-    body: "New cafe submissions and schedule fixes require a Google account and moderator review before updating the public directory.",
+    factor: "Laptop policy",
+    points: "15 pts",
+    note: "Rewards spots that explicitly welcome laptops without restrictive table rules.",
+  },
+  {
+    factor: "Stay time limit",
+    points: "10 pts",
+    note: "No time cap or 24-hour seating earns full marks; shorter limits score less.",
+  },
+  {
+    factor: "Minimum spend value",
+    points: "5 pts",
+    note: "No minimum spend or budget-friendly thresholds score higher for 3-hour stays.",
+  },
+] as const;
+
+const PLATFORM_PRINCIPLES = [
+  {
+    title: "Live Manila opening hours",
+    detail:
+      "Curated schedules and OpenStreetMap opening_hours tags are evaluated against Asia/Manila time so late-night closes and closed weekdays stay accurate.",
+  },
+  {
+    title: "Curated depth plus nationwide coverage",
+    detail:
+      "Work-rated listings sit beside live OpenStreetMap coffee shops across the Philippines. Any OpenStreetMap spot can be upgraded with real Wi-Fi and outlet specs.",
+  },
+  {
+    title: "In-app walking and driving routes",
+    detail:
+      "Check real street walking time against driving time with turn-by-turn steps synced to the map, without bouncing out to another app.",
+  },
+  {
+    title: "Free to browse, moderated to edit",
+    detail:
+      "No account is required to search, filter, or get directions. Sign in with Google when you want to sync saved cafes across devices or submit a listing update for review.",
   },
 ] as const;
 
 export default function AboutPage() {
   return (
     <>
-      <section className="relative overflow-hidden border-b border-espresso/10">
+      {/* 1. Editorial Header + Coffee Bar Context */}
+      <section className="relative overflow-hidden border-b border-espresso/15 bg-[#f6f1e8]/80">
         <DitherBackground variant="subtle" />
-        <div className="relative mx-auto max-w-4xl px-4 pb-10 pt-10 sm:pb-12 sm:pt-14">
-          <div className="inline-flex items-center gap-2 rounded-full border border-espresso/15 bg-white/80 px-3 py-1 text-[11px] font-semibold text-espresso/75 backdrop-blur">
-            <BrandLogo variant="mark" alt="" className="h-4 w-auto" />
-            About KapeWhere
+        <div className="relative mx-auto max-w-6xl px-4 py-10 sm:py-14">
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-center lg:gap-12">
+            <div>
+              <BrandLogo variant="mark" alt="" className="h-8 w-auto" />
+              <h1 className="mt-4 font-display text-4xl font-bold leading-[1.05] tracking-[-0.025em] text-espresso sm:text-5xl">
+                Built so a coffee trip isn&apos;t a guessing game.
+              </h1>
+              <p className="mt-3.5 max-w-[56ch] text-base leading-7 text-espresso/75">
+                KapeWhere is a student-built Philippine cafe finder focused on
+                the practical details general map apps leave out: whether a
+                shop is actually open right now, how far the walk is, and
+                whether you can plug in for a few hours.
+              </p>
+            </div>
+
+            <figure>
+              <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-espresso/15 bg-latte">
+                <Image
+                  src="/images/cafes/espresso-bar.jpg"
+                  alt="Independent coffee shop espresso counter with pour-over equipment and warm lighting"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 520px"
+                  className="object-cover"
+                />
+              </div>
+              <figcaption className="mt-2 text-xs text-espresso/60">
+                Built for Philippine students, remote workers, and anyone
+                looking for a dependable neighborhood seat.
+              </figcaption>
+            </figure>
           </div>
-          <h1 className="mt-4 font-display text-4xl font-bold leading-tight tracking-tight text-espresso sm:text-5xl">
-            Built so a coffee trip isn&apos;t a guessing game.
-          </h1>
-          <p className="mt-3 max-w-2xl text-base leading-7 text-espresso/70">
-            KapeWhere is a student-built beta for finding coffee spots around
-            you across the Philippines — whether you&apos;re grabbing a quick
-            espresso, meeting friends, or settling in for a few hours.
-          </p>
         </div>
       </section>
 
-      <section className="mx-auto max-w-4xl px-4 py-8 sm:py-10">
-        <div className="grid gap-4 sm:grid-cols-2">
-          {HIGHLIGHTS.map((item) => (
-            <div
-              key={item.title}
-              className="rounded-2xl border border-espresso/10 bg-white p-5 shadow-xs"
+      {/* 2. Work Score Rubric + How KapeWhere Works */}
+      <section className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14">
+          <div>
+            <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-espresso sm:text-3xl">
+              How the 5-point Work Score is calculated
+            </h2>
+            <p className="mt-2 max-w-[54ch] text-sm leading-6 text-espresso/70">
+              Curated listings are scored out of 100 points across six study and
+              remote-work factors, then divided by 20 so you can compare spots
+              at a glance.
+            </p>
+
+            <dl className="mt-6 divide-y divide-espresso/12 border-y border-espresso/15 bg-white/70">
+              {WORK_SCORE_WEIGHTS.map((item) => (
+                <div
+                  key={item.factor}
+                  className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 px-4 py-3.5"
+                >
+                  <dt className="font-display text-sm font-bold text-espresso sm:text-base">
+                    {item.factor}
+                  </dt>
+                  <dd className="font-mono text-xs font-semibold text-caramel-ink">
+                    {item.points}
+                  </dd>
+                  <dd className="col-span-2 text-xs leading-5 text-espresso/65">
+                    {item.note}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          <div>
+            <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-espresso sm:text-3xl">
+              What KapeWhere checks for you
+            </h2>
+            <p className="mt-2 max-w-[54ch] text-sm leading-6 text-espresso/70">
+              Every page shares the same live schedule checks, routing engine,
+              and local saved shortlist.
+            </p>
+
+            <dl className="mt-6 divide-y divide-espresso/12 border-y border-espresso/15">
+              {PLATFORM_PRINCIPLES.map((item) => (
+                <div key={item.title} className="py-4">
+                  <dt className="font-display text-base font-bold text-espresso">
+                    {item.title}
+                  </dt>
+                  <dd className="mt-1 text-sm leading-6 text-espresso/70">
+                    {item.detail}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Open Geography Credits + Closing Actions */}
+      <section className="border-t border-espresso/15 bg-white/75">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:py-12 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl">
+            <h2 className="font-display text-xl font-bold tracking-[-0.015em] text-espresso sm:text-2xl">
+              Powered by open community geography
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-espresso/70">
+              Map tiles come from{" "}
+              <a
+                href="https://openfreemap.org"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-espresso underline decoration-espresso/25 underline-offset-2 hover:text-caramel-ink"
+              >
+                OpenFreeMap
+              </a>{" "}
+              and{" "}
+              <a
+                href="https://www.openmaptiles.org"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-espresso underline decoration-espresso/25 underline-offset-2 hover:text-caramel-ink"
+              >
+                OpenMapTiles
+              </a>
+              , neighborhood cafe pins from{" "}
+              <a
+                href="https://www.openstreetmap.org/copyright"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-espresso underline decoration-espresso/25 underline-offset-2 hover:text-caramel-ink"
+              >
+                OpenStreetMap
+              </a>
+              , and street routing from Valhalla with OSRM fallback. Because
+              public map data can miss new openings or holiday hours, community
+              submissions keep listings current.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href="/explore"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90"
             >
-              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-caramel">
-                {item.step}
-              </span>
-              <h2 className="mt-2 font-display text-lg font-bold text-espresso">
-                {item.title}
-              </h2>
-              <p className="mt-1.5 text-sm leading-6 text-espresso/70">
-                {item.body}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-6 rounded-2xl border border-espresso/10 bg-white p-6 shadow-xs">
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-caramel">
-            Open data &amp; maps
-          </p>
-          <h2 className="mt-1.5 font-display text-xl font-semibold text-espresso">
-            Powered by open community geography
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-espresso/70">
-            Map tiles come from OpenFreeMap &amp; OpenMapTiles, cafe POIs from
-            OpenStreetMap (via Nominatim and Overpass), and routes from
-            Valhalla / OpenStreetMap routing. Because open map data can miss a
-            newly opened cafe or holiday schedule, community suggestions help
-            fill the gaps.
-          </p>
-        </div>
-
-        <div className="mt-8 flex flex-wrap items-center gap-3">
-          <Link
-            href="/explore"
-            className="inline-flex h-11 items-center rounded-xl bg-espresso px-5 text-sm font-semibold text-cream shadow-sm transition hover:bg-espresso/90"
-          >
-            Explore map
-          </Link>
-          <Link
-            href="/cafes"
-            className="inline-flex h-11 items-center rounded-xl border border-espresso/15 bg-white px-5 text-sm font-semibold text-espresso transition hover:border-espresso/30"
-          >
-            Browse All Cafés
-          </Link>
-          <Link
-            href="/suggest"
-            className="inline-flex h-11 items-center rounded-xl border border-espresso/15 bg-white px-5 text-sm font-semibold text-espresso transition hover:border-espresso/30"
-          >
-            Suggest a cafe
-          </Link>
+              <Compass className="size-3.5 text-amber-300" />
+              Open live map
+            </Link>
+            <Link
+              href="/cafes"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-espresso/20 bg-white px-4 text-xs font-semibold text-espresso transition hover:border-espresso/40"
+            >
+              <MapPin className="size-3.5 text-caramel" />
+              Browse cafes
+            </Link>
+            <Link
+              href="/suggest"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-espresso/20 bg-white px-4 text-xs font-semibold text-espresso transition hover:border-espresso/40"
+            >
+              <Plus className="size-3.5 text-caramel" />
+              Suggest a cafe
+            </Link>
+          </div>
         </div>
       </section>
     </>

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import {
   Bricolage_Grotesque,
   IBM_Plex_Mono,
@@ -6,6 +6,8 @@ import {
 } from "next/font/google";
 import "./globals.css";
 import CookieConsentBanner from "@/components/cookie-consent-banner";
+import OfflineBanner from "@/components/offline-banner";
+import PwaManager from "@/components/pwa-manager";
 import SiteFooter from "@/components/site-footer";
 import SiteHeader from "@/components/site-header";
 
@@ -32,6 +34,7 @@ const siteUrl =
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+  applicationName: "KapeWhere",
   title: {
     default: "KapeWhere — Find a cafe worth the trip",
     template: "%s · KapeWhere",
@@ -45,6 +48,16 @@ export const metadata: Metadata = {
     "study cafe Philippines",
     "KapeWhere",
   ],
+  appleWebApp: {
+    capable: true,
+    title: "KapeWhere",
+    statusBarStyle: "default",
+  },
+  formatDetection: {
+    telephone: false,
+    email: false,
+    address: false,
+  },
   openGraph: {
     title: "KapeWhere — Find a cafe worth the trip",
     description:
@@ -61,6 +74,12 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  themeColor: "#231a12",
+  colorScheme: "light",
+  viewportFit: "cover",
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -71,8 +90,10 @@ export default function RootLayout({
     >
       <body className="flex min-h-full flex-col bg-cream text-espresso">
         <SiteHeader />
+        <OfflineBanner />
         <main className="flex-1">{children}</main>
         <SiteFooter />
+        <PwaManager />
         <CookieConsentBanner />
       </body>
     </html>

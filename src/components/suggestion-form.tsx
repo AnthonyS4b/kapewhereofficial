@@ -2,7 +2,16 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Coffee,
+  Info,
+  Loader2,
+  MapPin,
+  PencilLine,
+  Send,
+} from "lucide-react";
 import { useAuthSession } from "@/lib/auth-client";
 import type { Cafe } from "@/lib/types";
 
@@ -29,6 +38,20 @@ interface InitialDefaults {
   facebookUrl: string;
 }
 
+const OUTLET_OPTIONS = [
+  { value: "unsure", label: "Not sure" },
+  { value: "none", label: "None" },
+  { value: "some", label: "Some seats" },
+  { value: "most", label: "Most seats" },
+] as const;
+
+const NOISE_OPTIONS = [
+  { value: "unsure", label: "Not sure" },
+  { value: "quiet", label: "Quiet" },
+  { value: "moderate", label: "Moderate" },
+  { value: "lively", label: "Lively" },
+] as const;
+
 const initialForm = (
   defaults: InitialDefaults,
   editCafe?: Cafe | null,
@@ -47,8 +70,8 @@ const initialForm = (
 });
 
 const inputClass =
-  "h-11 w-full rounded-lg border border-espresso/15 bg-white px-3 text-sm text-espresso outline-none transition placeholder:text-espresso/55 focus:border-caramel/60 focus:ring-4 focus:ring-caramel/10";
-const labelClass = "mb-1.5 block text-xs font-semibold text-espresso/70";
+  "h-10 w-full rounded-lg border border-espresso/18 bg-white px-3 text-sm text-espresso outline-none transition placeholder:text-espresso/45 focus:border-caramel focus:ring-3 focus:ring-caramel/15";
+const labelClass = "mb-1.5 block text-xs font-semibold text-espresso/75";
 
 export default function SuggestionForm({
   defaultSpotKey = "",
@@ -94,6 +117,9 @@ export default function SuggestionForm({
   const [status, setStatus] = useState<Status>("idle");
   const [mode, setMode] = useState<"demo" | "stored" | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const hasPinnedCoords =
+    !isEdit && defaultLat !== null && defaultLng !== null;
 
   function update(field: keyof FormState, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -151,60 +177,72 @@ export default function SuggestionForm({
 
   if (status === "success") {
     return (
-      <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-8 text-center sm:p-10">
-        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-700">
-          Submitted
-        </p>
-        <h2 className="mt-2 font-display text-3xl font-semibold">
-          Salamat!
-        </h2>
-        <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-emerald-950">
-          {mode === "demo"
-            ? "Demo mode: Supabase isn't connected yet, so this submission wasn't stored. Once it is connected, suggestions go to the review queue."
-            : isEdit
-              ? "Your correction is in the review queue. We check edits against the cafe before updating the listing."
-              : "Your suggestion is in the review queue. We check new cafes before publishing them, so expect a short wait."}
-        </p>
-        {mode === "demo" && (
-          <p className="mx-auto mt-4 max-w-md rounded-lg bg-white/70 px-3 py-2 text-[11px] leading-5 text-emerald-950">
-            Add your Supabase keys to <code className="font-mono">.env.local</code>{" "}
-            to persist suggestions.
-          </p>
-        )}
-        {isEdit && editCafe ? (
-          <Link
-            href={`/cafes/${editCafe.slug}`}
-            className="mt-6 inline-flex h-10 items-center gap-2 rounded-lg border border-emerald-300 bg-white px-4 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100"
-          >
-            <ArrowLeft className="size-4" />
-            Back to {editCafe.name}
-          </Link>
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              setForm(
-                initialForm({
-                  cafeName: "",
-                  address: "",
-                  city: "",
-                  facebookUrl: "",
-                }),
-              );
-              setSpotKey("");
-              setCoords({ lat: null, lng: null });
-              setStatus("idle");
-              setMode(null);
-              setError(null);
-              if (typeof window !== "undefined" && window.location.search) {
-                window.history.replaceState(null, "", "/suggest");
-              }
-            }}
-            className="mt-6 inline-flex h-10 items-center rounded-lg border border-emerald-300 bg-white px-4 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100"
-          >
-            Suggest another cafe
-          </button>
-        )}
+      <div className="rounded-xl border border-emerald-200 bg-emerald-50/90 p-7 sm:p-9">
+        <div className="flex items-start gap-3">
+          <CheckCircle2 className="mt-0.5 size-7 shrink-0 text-emerald-700" />
+          <div>
+            <h2 className="font-display text-2xl font-bold text-emerald-950 sm:text-3xl">
+              Salamat! Suggestion received
+            </h2>
+            <p className="mt-2 max-w-[52ch] text-sm leading-6 text-emerald-950/85">
+              {mode === "demo"
+                ? "Demo mode: Supabase is not connected yet, so this submission was not saved. Once connected, suggestions enter the review queue."
+                : isEdit
+                  ? "Your correction is in the review queue. Moderators verify edits against the cafe before updating the listing."
+                  : "Your suggestion is in the review queue. Moderators verify new spots before publishing them to the directory."}
+            </p>
+            {mode === "demo" && (
+              <p className="mt-3 inline-block rounded-lg border border-emerald-200 bg-white/80 px-3 py-1.5 text-xs text-emerald-950">
+                Add your Supabase keys to{" "}
+                <code className="font-mono">.env.local</code> to persist
+                suggestions.
+              </p>
+            )}
+            <div className="mt-6 flex flex-wrap items-center gap-2.5">
+              {isEdit && editCafe ? (
+                <Link
+                  href={`/cafes/${editCafe.slug}`}
+                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90"
+                >
+                  <ArrowLeft className="size-3.5" />
+                  Back to {editCafe.name}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm(
+                      initialForm({
+                        cafeName: "",
+                        address: "",
+                        city: "",
+                        facebookUrl: "",
+                      }),
+                    );
+                    setSpotKey("");
+                    setCoords({ lat: null, lng: null });
+                    setStatus("idle");
+                    setMode(null);
+                    setError(null);
+                    if (typeof window !== "undefined" && window.location.search) {
+                      window.history.replaceState(null, "", "/suggest");
+                    }
+                  }}
+                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90"
+                >
+                  <Coffee className="size-3.5 text-amber-300" />
+                  Suggest another cafe
+                </button>
+              )}
+              <Link
+                href="/me"
+                className="inline-flex h-10 items-center rounded-lg border border-emerald-300 bg-white px-4 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100/70"
+              >
+                View status on My Account
+              </Link>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -212,40 +250,48 @@ export default function SuggestionForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-espresso/10 bg-white p-5 shadow-sm sm:p-7"
+      className="rounded-xl border border-espresso/15 bg-white p-5 sm:p-7"
     >
       {isEdit && editCafe && (
-        <div className="mb-4 rounded-xl border border-caramel/25 bg-[#fdf6ec] p-4">
-          <p className="text-sm font-semibold">
-            Suggesting an edit for {editCafe.name}
-          </p>
-          <p className="mt-1 text-xs leading-5 text-espresso/65">
-            Current details are prefilled. Change what&apos;s wrong and add a
-            note about what changed.
-          </p>
-          <Link
-            href={`/cafes/${editCafe.slug}`}
-            className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-caramel-ink underline decoration-caramel/30 underline-offset-2"
-          >
-            <ArrowLeft className="size-3" />
-            Back to the cafe
-          </Link>
+        <div className="mb-5 flex items-start gap-3 rounded-lg border border-caramel/25 bg-[#fdf6ec] p-4">
+          <PencilLine className="mt-0.5 size-4 shrink-0 text-caramel" />
+          <div>
+            <p className="text-sm font-semibold text-espresso">
+              Suggesting an edit for {editCafe.name}
+            </p>
+            <p className="mt-0.5 text-xs leading-5 text-espresso/70">
+              Current details are prefilled below. Update what changed and add a
+              short note for the reviewer.
+            </p>
+            <Link
+              href={`/cafes/${editCafe.slug}`}
+              className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-caramel-ink underline decoration-caramel/30 underline-offset-2"
+            >
+              <ArrowLeft className="size-3" />
+              Back to cafe page
+            </Link>
+          </div>
         </div>
       )}
 
-      <div className="rounded-xl bg-[#f4efe6] p-4">
-        <p className="text-sm font-semibold">Helpful details, not perfect data</p>
-        <p className="mt-1 text-xs leading-5 text-espresso/65">
-          A Facebook link, a photo of the menu, or a quick note about outlets
-          is enough. We verify before publishing.
-        </p>
-      </div>
+      {hasPinnedCoords && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-espresso/12 bg-[#faf7f2] px-3.5 py-2.5 text-xs">
+          <span className="inline-flex items-center gap-1.5 font-medium text-espresso/80">
+            <MapPin className="size-3.5 text-caramel" />
+            Map pin coordinates attached from OpenStreetMap
+          </span>
+          <span className="font-mono text-[11px] text-espresso/60">
+            {defaultLat.toFixed(4)}°N, {defaultLng.toFixed(4)}°E
+          </span>
+        </div>
+      )}
 
-      <fieldset className="mt-6">
-        <legend className="text-[10px] font-bold uppercase tracking-[0.18em] text-caramel">
-          Cafe basics
+      {/* Section 1: Location & Identity */}
+      <fieldset>
+        <legend className="font-display text-lg font-bold text-espresso">
+          Cafe details
         </legend>
-        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+        <div className="mt-3.5 grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label htmlFor="cafeName" className={labelClass}>
               Cafe name <span className="text-caramel">*</span>
@@ -276,7 +322,7 @@ export default function SuggestionForm({
           </div>
           <div>
             <label htmlFor="city" className={labelClass}>
-              City
+              City or municipality
             </label>
             <input
               id="city"
@@ -288,7 +334,7 @@ export default function SuggestionForm({
           </div>
           <div>
             <label htmlFor="facebookUrl" className={labelClass}>
-              Facebook or Instagram link
+              Facebook or Instagram page
             </label>
             <input
               id="facebookUrl"
@@ -302,14 +348,15 @@ export default function SuggestionForm({
         </div>
       </fieldset>
 
-      <fieldset className="mt-6 border-t border-espresso/10 pt-6">
-        <legend className="text-[10px] font-bold uppercase tracking-[0.18em] text-caramel">
-          Work essentials
+      {/* Section 2: Study & Remote-Work Specs */}
+      <fieldset className="mt-7 border-t border-espresso/12 pt-6">
+        <legend className="font-display text-lg font-bold text-espresso">
+          Work and study specs
         </legend>
-        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+        <div className="mt-3.5 grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="wifiMbps" className={labelClass}>
-              Wifi speed, if you know it (Mbps)
+              Wi-Fi speed (Mbps, optional)
             </label>
             <input
               id="wifiMbps"
@@ -324,42 +371,8 @@ export default function SuggestionForm({
             />
           </div>
           <div>
-            <label htmlFor="outletCoverage" className={labelClass}>
-              Outlets
-            </label>
-            <select
-              id="outletCoverage"
-              value={form.outletCoverage}
-              onChange={(event) =>
-                update("outletCoverage", event.target.value)
-              }
-              className={inputClass}
-            >
-              <option value="unsure">Not sure</option>
-              <option value="none">None</option>
-              <option value="some">Some seats</option>
-              <option value="most">Most seats</option>
-            </select>
-          </div>
-          <div>
-            <label htmlFor="noiseLevel" className={labelClass}>
-              Noise level
-            </label>
-            <select
-              id="noiseLevel"
-              value={form.noiseLevel}
-              onChange={(event) => update("noiseLevel", event.target.value)}
-              className={inputClass}
-            >
-              <option value="unsure">Not sure</option>
-              <option value="quiet">Quiet</option>
-              <option value="moderate">Buzzing</option>
-              <option value="lively">Lively</option>
-            </select>
-          </div>
-          <div>
             <label htmlFor="evidenceUrl" className={labelClass}>
-              Evidence link (photo, menu, post)
+              Proof link (photo, menu, or post)
             </label>
             <input
               id="evidenceUrl"
@@ -370,17 +383,74 @@ export default function SuggestionForm({
               className={inputClass}
             />
           </div>
+
+          <div className="sm:col-span-2">
+            <span className={labelClass}>Power outlets</span>
+            <div
+              role="group"
+              aria-label="Power outlets"
+              className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+            >
+              {OUTLET_OPTIONS.map((option) => {
+                const active = form.outletCoverage === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => update("outletCoverage", option.value)}
+                    className={`h-9 rounded-lg border px-3 text-xs font-semibold transition ${
+                      active
+                        ? "border-espresso bg-espresso text-cream"
+                        : "border-espresso/16 bg-[#faf7f2]/70 text-espresso/75 hover:border-espresso/35 hover:bg-white"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="sm:col-span-2">
+            <span className={labelClass}>Noise level</span>
+            <div
+              role="group"
+              aria-label="Noise level"
+              className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+            >
+              {NOISE_OPTIONS.map((option) => {
+                const active = form.noiseLevel === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => update("noiseLevel", option.value)}
+                    className={`h-9 rounded-lg border px-3 text-xs font-semibold transition ${
+                      active
+                        ? "border-espresso bg-espresso text-cream"
+                        : "border-espresso/16 bg-[#faf7f2]/70 text-espresso/75 hover:border-espresso/35 hover:bg-white"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </fieldset>
 
-      <fieldset className="mt-6 border-t border-espresso/10 pt-6">
-        <legend className="text-[10px] font-bold uppercase tracking-[0.18em] text-caramel">
-          Anything else
+      {/* Section 3: Notes & Credit */}
+      <fieldset className="mt-7 border-t border-espresso/12 pt-6">
+        <legend className="font-display text-lg font-bold text-espresso">
+          Notes and attribution
         </legend>
-        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+        <div className="mt-3.5 grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label htmlFor="notes" className={labelClass}>
-              Notes for the reviewer
+              Reviewer notes
             </label>
             <textarea
               id="notes"
@@ -389,34 +459,34 @@ export default function SuggestionForm({
               rows={4}
               placeholder={
                 isEdit
-                  ? "What changed? e.g. new closing time, outlets were removed, faster wifi."
-                  : "What makes this cafe good for studying or working? Any time limits, minimum spend, or quirks?"
+                  ? "What changed? e.g. new closing time, outlets removed, faster Wi-Fi."
+                  : "Opening hours, drink prices, time limits, or seating tips for working."
               }
-              className="w-full rounded-lg border border-espresso/15 bg-white px-3 py-2.5 text-sm text-espresso outline-none transition placeholder:text-espresso/55 focus:border-caramel/60 focus:ring-4 focus:ring-caramel/10"
+              className="w-full rounded-lg border border-espresso/18 bg-white px-3 py-2.5 text-sm text-espresso outline-none transition placeholder:text-espresso/45 focus:border-caramel focus:ring-3 focus:ring-caramel/15"
             />
           </div>
           <div>
             <label htmlFor="submitterName" className={labelClass}>
-              Your name (optional)
+              Display name for credit (optional)
             </label>
             <input
               id="submitterName"
               value={form.submitterName}
               onChange={(event) => update("submitterName", event.target.value)}
-              placeholder="For contributor credit"
+              placeholder={auth.user?.name || "Your name"}
               className={inputClass}
             />
           </div>
           <div>
             <label htmlFor="submitterEmail" className={labelClass}>
-              Email (optional)
+              Follow-up email (optional)
             </label>
             <input
               id="submitterEmail"
               type="email"
               value={form.submitterEmail}
               onChange={(event) => update("submitterEmail", event.target.value)}
-              placeholder="If we need to ask a follow-up"
+              placeholder={auth.user?.email || "If we need to clarify a detail"}
               className={inputClass}
             />
           </div>
@@ -424,20 +494,27 @@ export default function SuggestionForm({
       </fieldset>
 
       {error && (
-        <p className="mt-5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+        <p
+          role="alert"
+          className="mt-5 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-800"
+        >
+          <Info className="mt-0.5 size-4 shrink-0" />
           {error}
         </p>
       )}
 
-      <div className="mt-6 flex flex-col gap-3 border-t border-espresso/10 pt-5 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-[11px] text-espresso/65">
+      <div className="mt-6 flex flex-col gap-3 border-t border-espresso/12 pt-5 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-espresso/65">
           {auth.user ? (
             <span>
-              Submitting as <strong>{auth.user.name}</strong> · track status on{" "}
-              <Link href="/me" className="underline underline-offset-2">
-                My account
+              Submitting as <strong>{auth.user.name}</strong> (
+              <Link
+                href="/me"
+                className="font-medium text-caramel-ink underline decoration-caramel/30 underline-offset-2 hover:text-espresso"
+              >
+                track on My Account
               </Link>
-              .
+              )
             </span>
           ) : (
             <span>
@@ -448,17 +525,18 @@ export default function SuggestionForm({
               >
                 Sign in with Google
               </Link>
-              .
             </span>
           )}
         </p>
         <button
           type="submit"
           disabled={status === "submitting"}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-espresso px-5 text-sm font-semibold text-cream transition hover:bg-espresso/90 disabled:cursor-wait disabled:opacity-70"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-espresso px-5 text-sm font-semibold text-cream transition hover:bg-espresso/90 disabled:cursor-wait disabled:opacity-70"
         >
-          {status === "submitting" && (
+          {status === "submitting" ? (
             <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Send className="size-4" />
           )}
           {status === "submitting"
             ? "Sending…"

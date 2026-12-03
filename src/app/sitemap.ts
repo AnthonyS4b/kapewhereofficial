@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { BLOG_POSTS } from "@/data/blog-posts";
 import { getPublishedCafes } from "@/lib/queries";
 
 const siteUrl =
@@ -28,6 +29,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.85,
     },
     {
+      url: `${siteUrl}/blog`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.75,
+    },
+    {
       url: `${siteUrl}/about`,
       lastModified: now,
       changeFrequency: "monthly",
@@ -45,6 +52,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.5,
     },
+    ...BLOG_POSTS.map((post) => ({
+      url: `${siteUrl}/blog/${post.slug}`,
+      lastModified: new Date(`${post.publishedAt}T00:00:00+08:00`),
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    })),
     ...cafes.map((cafe) => ({
       url: `${siteUrl}/cafes/${cafe.slug}`,
       lastModified: new Date(cafe.verifiedAt),

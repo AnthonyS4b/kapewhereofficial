@@ -19,7 +19,10 @@ Walking skeleton / Sprint 0.
   straight-line fallback when the routing service is unavailable.
 - Suggest-a-cafe and suggest-an-edit forms with validation; demo mode until Supabase is configured.
 - Postgres schema, RLS, and generated seed SQL ready for Supabase.
-- Cafe reads use Supabase when configured and fall back to the sample data.
+- Cafe reads use Supabase when configured and fall back to the local list.
+- Installable PWA with an offline app shell, saved-cafe warm-up, install
+  guidance, and a safe update prompt. Live maps, routing, and fresh data still
+  need a connection.
 
 ## Getting started
 
@@ -75,6 +78,8 @@ src/
     page.tsx                  Home / explorer
     cafes/[slug]/page.tsx     Cafe detail
     suggest/page.tsx          Public suggestion form
+    offline/page.tsx          Offline guide and saved shortlist
+    manifest.ts               Web app manifest
     api/suggestions/route.ts  Suggestion endpoint (demo or Supabase)
     api/directions/route.ts   Server-side Valhalla routing proxy
     sitemap.ts, robots.ts     SEO basics
@@ -86,8 +91,11 @@ src/
     directions-panel.tsx      Geolocation, route request, steps, fallback
     route-map.tsx             MapLibre route line + markers
     suggestion-form.tsx       Contribution form
+    pwa-manager.tsx           SW registration, install/update prompts, warm-up
+    offline-banner.tsx        Global connectivity status
+    offline-saved-cafes.tsx   Offline shortlist and retry button
   data/
-    cafes.ts                  Sample seed data
+    cafes.ts                  Fallback cafe list
   lib/
     cafes.ts                  Work score, hours, distance helpers
     routing.ts                Route types, polyline6 decoder, event name
@@ -109,6 +117,9 @@ scripts/
   generate-repair-sql.mjs     Builds supabase/repair-existing-project.sql
   check-supabase.mjs          Verifies env + public reads
   sync-maplibre-worker.mjs    Copies the MapLibre worker into /public
+public/
+  sw.js                       Service worker and runtime caches
+  icons/                      PWA icon set
 docs/
   BUILD-PLAN.md               Architecture, sprints, definition of done
 ```
@@ -136,11 +147,64 @@ By default the proxy uses the public FOSSGIS demo at
 so set `ROUTING_BASE_URL` to your own Valhalla endpoint before production.
 `ROUTING_BASE_URL` is server-only; never prefix it with `NEXT_PUBLIC_`.
 
+## Progressive web app and offline
+
+KapeWhere is installable from Chromium browsers and can be added to the home
+screen on iOS. `src/app/manifest.ts` defines the name, icons, shortcuts, brand
+colors, and standalone display mode. The service worker lives at `public/sw.js`
+and is served with `no-cache` headers.
+
+What works offline:
+
+- The app shell and core public pages (`/`, `/cafes`, `/explore`, `/about`,
+  `/offline`) are precached.
+- Public pages visited while online are cached at runtime.
+- Up to 12 saved curated cafe pages are warmed into the page cache when the
+  user is online.
+- Static chunks, fonts, brand images, and allowlisted public GET API responses
+  may also resolve from cache.
+
+The live map, fresh nearby-cafe searches, directions, authentication, and
+suggestion submissions still need a connection. `/me`, `/auth/*`, POST
+requests, requests with an `Authorization` header, and responses with
+`Set-Cookie` are never cached.
+
+### Updating the service worker
+
+Bump `CACHE_VERSION` at the top of `public/sw.js` whenever the caching rules or
+`CORE_URLS` change, then deploy. New workers wait instead of replacing the
+current one immediately; the app shows a "new version" banner and activates the
+update only when the user taps **Refresh KapeWhere**. `sw.js` is registered
+with `updateViaCache: "none"` and served no-cache.
+
+`Cache-Control: no-store` note: Next.js marks some public PPR and API responses
+`no-store` or `private`. The service worker deliberately ignores that header
+for allowlisted public page and GET API requests, because otherwise the offline
+shell would not work. The allowlist is the security boundary; never add private,
+session-bound, or mutation endpoints to it.
+
+### Testing offline locally
+
+1. Run `npm run build` and `npm run start`, then visit a few public pages.
+2. In DevTools, open Application → Service Workers and confirm `/sw.js` is
+   activated and controls the page.
+3. Stop the server, reload a visited page, and navigate to another cached page.
+   Both should render. Requesting `/me` or an unvisited route should show the
+   branded `/offline` guide.
+4. Deploy or rebuild and reload to see the update banner; **Refresh KapeWhere**
+   should activate the waiting worker and reload once.
+5. Check Application → Manifest for the icon set and installability details.
+
+`experimental.useOffline` is enabled in `next.config.ts`. It powers the global
+connectivity banner, retries blocked navigations/prefetches, and lets the app
+force full-page navigation to cached pages while offline.
+
 ## Data note
 
-All cafes in `src/data/cafes.ts` are fictional sample data. Replace them with
-field-verified listings before showing the app to real users. The schema and
-verification model are in `supabase/migrations/0001_init.sql`.
+Published cafes come from Supabase. `src/data/cafes.ts` is only the fallback
+list when Supabase is not configured, and it is currently empty; add
+field-verified listings there only if you need an offline fallback. The schema
+and verification model are in `supabase/migrations/0001_init.sql`.
 
 ## Product guardrails
 

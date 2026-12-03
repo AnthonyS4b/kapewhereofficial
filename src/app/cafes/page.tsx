@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Compass, LocateFixed } from "lucide-react";
 import AllCafesDirectory from "@/components/all-cafes-directory";
 import DitherBackground from "@/components/dither-background";
 import { getPublishedCafes } from "@/lib/queries";
@@ -15,27 +16,38 @@ export default async function AllCafesPage() {
 
   return (
     <>
-      <section className="relative overflow-hidden border-b border-espresso/10">
+      <section className="relative overflow-hidden border-b border-espresso/15 bg-[#f6f1e8]/80">
         <DitherBackground variant="subtle" />
-        <div className="relative mx-auto flex max-w-6xl flex-col gap-4 px-4 pb-8 pt-8 sm:flex-row sm:items-end sm:justify-between sm:pb-10 sm:pt-12">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-caramel">
-              Philippines cafe directory
-            </p>
-            <h1 className="mt-2 font-display text-3xl font-bold leading-tight tracking-tight text-espresso sm:text-5xl">
-              All café &amp; districts
+        <div className="relative mx-auto flex max-w-6xl flex-col gap-5 px-4 pb-8 pt-8 sm:pb-10 sm:pt-11 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl">
+            <h1 className="font-display text-3xl font-bold leading-[1.06] tracking-[-0.025em] text-espresso sm:text-5xl">
+              Philippine cafe directory
             </h1>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-espresso/70 sm:text-base">
-              Pick a coffee hub below to browse live spots, check who is open
-              right now, or jump into the interactive map.
+            <p className="mt-2.5 max-w-[54ch] text-sm leading-6 text-espresso/75 sm:text-base sm:leading-7">
+              Browse work-rated listings and live OpenStreetMap coffee spots by
+              district, check Manila opening hours, and jump straight into
+              walking directions.
             </p>
           </div>
-          <Link
-            href="/explore?locate=1"
-            className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-espresso px-4 text-sm font-semibold text-cream shadow-sm transition hover:bg-espresso/90"
-          >
-            Find cafes near me
-          </Link>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href="/explore?locate=1"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90"
+            >
+              <LocateFixed
+                className="size-3.5 text-amber-300"
+                aria-hidden="true"
+              />
+              Find near me
+            </Link>
+            <Link
+              href="/explore"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-espresso/20 bg-white px-4 text-xs font-semibold text-espresso transition hover:border-espresso/40"
+            >
+              <Compass className="size-3.5 text-caramel" aria-hidden="true" />
+              Open live map
+            </Link>
+          </div>
         </div>
       </section>
 

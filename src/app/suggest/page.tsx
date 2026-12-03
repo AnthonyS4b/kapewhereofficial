@@ -3,13 +3,13 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { ArrowLeft, Check, MapPin, ShieldCheck } from "lucide-react";
 import DitherBackground from "@/components/dither-background";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import SuggestionForm from "@/components/suggestion-form";
-import { getCafeBySlug } from "@/lib/queries";
 import { safeNextPath } from "@/lib/auth";
+import { getCafeBySlug } from "@/lib/queries";
 import { getServerClient } from "@/lib/supabase/server";
-import { ArrowLeft } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Suggest a cafe",
@@ -28,6 +28,13 @@ interface SuggestSearchParams {
   lng?: string;
 }
 
+const HELPFUL_TIPS = [
+  "Opening and closing hours, especially past-midnight closes or closed weekdays",
+  "Whether wall outlets reach most tables or only a few corners",
+  "Wi-Fi speed test (Mbps) or whether the cafe limits laptop stays",
+  "A Facebook, Instagram, or Google Maps link so moderators can verify fast",
+] as const;
+
 export default function SuggestPage({
   searchParams,
 }: {
@@ -35,32 +42,71 @@ export default function SuggestPage({
 }) {
   return (
     <>
-      <section className="relative overflow-hidden border-b border-espresso/10">
+      <section className="relative overflow-hidden border-b border-espresso/15 bg-[#f6f1e8]/80">
         <DitherBackground variant="subtle" />
-        <div className="relative mx-auto max-w-3xl px-4 pb-10 pt-12 sm:pb-12 sm:pt-16">
-          <div className="inline-flex items-center rounded-full border border-espresso/15 bg-white/70 px-3 py-1 text-[11px] font-semibold text-espresso/65 backdrop-blur">
-            Community suggestions
-          </div>
-          <h1 className="mt-5 font-display text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
-            Help improve the map.
-          </h1>
-          <p className="mt-3 max-w-xl text-base leading-7 text-espresso/65">
-            Add a missing cafe or correct details on an existing one. A link, a
-            photo, or a quick note is enough — we review every suggestion before
-            publishing.
-          </p>
-          <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] font-medium text-espresso/65">
-            <span>Reviewed before publishing</span>
-            <span className="text-espresso/25">·</span>
-            <span>Philippines · Open cafe directory</span>
+        <div className="relative mx-auto max-w-6xl px-4 pb-8 pt-8 sm:pb-10 sm:pt-12">
+          <div className="max-w-2xl">
+            <h1 className="font-display text-3xl font-bold leading-[1.06] tracking-[-0.025em] text-espresso sm:text-5xl">
+              Help keep the map accurate
+            </h1>
+            <p className="mt-2.5 max-w-[54ch] text-sm leading-6 text-espresso/75 sm:text-base sm:leading-7">
+              Add a missing neighborhood coffee shop or update hours and outlet
+              details on an existing spot. Every submission is reviewed before
+              publishing.
+            </p>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-3xl px-4 py-8 sm:py-10">
-        <Suspense fallback={<SuggestLoadingCard />}>
-          <SuggestionFormWithParams searchParams={searchParams} />
-        </Suspense>
+      <section className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-10">
+          <div>
+            <Suspense fallback={<SuggestLoadingCard />}>
+              <SuggestionFormWithParams searchParams={searchParams} />
+            </Suspense>
+          </div>
+
+          <aside className="space-y-4 lg:sticky lg:top-20">
+            <div className="rounded-xl border border-espresso/15 bg-white p-5">
+              <div className="flex items-center gap-2 text-sm font-bold text-espresso">
+                <ShieldCheck className="size-4 text-emerald-700" />
+                What helps moderators most
+              </div>
+              <p className="mt-1.5 text-xs leading-5 text-espresso/65">
+                You don&apos;t need complete data — even one verified detail
+                helps fellow students and remote workers.
+              </p>
+              <ul className="mt-3.5 space-y-2.5 border-t border-espresso/10 pt-3.5">
+                {HELPFUL_TIPS.map((tip) => (
+                  <li
+                    key={tip}
+                    className="flex items-start gap-2 text-xs leading-5 text-espresso/75"
+                  >
+                    <Check className="mt-0.5 size-3.5 shrink-0 text-caramel" />
+                    <span>{tip}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="rounded-xl border border-espresso/12 bg-[#f4efe6]/80 p-5">
+              <div className="flex items-center gap-2 text-xs font-semibold text-espresso">
+                <MapPin className="size-3.5 text-caramel" />
+                Track your submissions
+              </div>
+              <p className="mt-1 text-xs leading-5 text-espresso/65">
+                Check approval status and moderator notes anytime from your
+                account page.
+              </p>
+              <Link
+                href="/me"
+                className="mt-3 inline-flex text-xs font-semibold text-caramel-ink underline decoration-caramel/30 underline-offset-2 transition hover:text-espresso"
+              >
+                Open My Account
+              </Link>
+            </div>
+          </aside>
+        </div>
       </section>
     </>
   );
@@ -71,12 +117,12 @@ function SuggestLoadingCard() {
     <div
       aria-busy="true"
       aria-label="Loading suggestion form"
-      className="space-y-4 rounded-2xl border border-espresso/10 bg-white p-6 shadow-sm sm:p-8"
+      className="space-y-4 rounded-xl border border-espresso/15 bg-white p-6 sm:p-8"
     >
       <div className="h-4 w-36 animate-pulse rounded bg-stone-200" />
       <div className="h-8 w-64 animate-pulse rounded bg-stone-200" />
       <div className="h-4 w-full max-w-md animate-pulse rounded bg-stone-100" />
-      <div className="h-11 w-44 animate-pulse rounded-xl bg-stone-200" />
+      <div className="h-10 w-44 animate-pulse rounded-lg bg-stone-200" />
     </div>
   );
 }
@@ -113,25 +159,22 @@ async function SuggestionFormWithParams({
 
   if (!user) {
     return (
-      <div className="rounded-2xl border border-espresso/10 bg-white p-6 shadow-sm sm:p-8">
-        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-caramel">
-          Google account required
-        </p>
-        <h2 className="mt-2 font-display text-2xl font-bold text-espresso sm:text-3xl">
+      <div className="rounded-xl border border-espresso/18 bg-white p-6 shadow-[5px_5px_0_0_rgba(35,26,18,0.06)] sm:p-8">
+        <h2 className="font-display text-2xl font-bold text-espresso sm:text-3xl">
           Sign in to suggest{cafeName ? ` ${cafeName}` : " a cafe"}
         </h2>
-        <p className="mt-2 max-w-lg text-sm leading-6 text-espresso/70">
-          Signing in with Google prevents automated spam and lets you track
-          approval updates for every cafe suggestion or schedule fix you submit.
+        <p className="mt-2 max-w-[54ch] text-sm leading-6 text-espresso/70">
+          Google sign-in prevents automated spam and attaches your submissions
+          to your account so you can track moderator updates.
         </p>
-        <div className="mt-5 flex flex-wrap items-center gap-3">
+        <div className="mt-6 flex flex-wrap items-center gap-3">
           <GoogleSignInButton nextPath={nextPath} />
           <Link
             href="/explore"
-            className="inline-flex h-12 items-center gap-1.5 px-3 text-xs font-semibold text-espresso/65 transition hover:text-espresso"
+            className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-espresso/18 bg-white px-4 text-xs font-semibold text-espresso/80 transition hover:border-espresso/35 hover:text-espresso"
           >
             <ArrowLeft className="size-3.5" />
-            Back to cafes
+            Back to map
           </Link>
         </div>
       </div>

@@ -18,6 +18,52 @@ html {
   scroll-behavior: smooth;
 }
 
+/* ── Installed PWA safe areas ── */
+@media (display-mode: standalone) {
+  body {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+.pwa-safe-top {
+  top: env(safe-area-inset-top, 0px);
+}
+
+.pwa-saved-menu-top {
+  top: calc(68px + env(safe-area-inset-top, 0px));
+}
+
+.pwa-mobile-menu-top {
+  top: calc(68px + env(safe-area-inset-top, 0px));
+}
+
+.pwa-bottom-safe {
+  bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 640px) {
+  .pwa-saved-menu-top {
+    top: 100%;
+  }
+}
+
+/* ── Save-cafe burst animation (Instagram-like bookmark pop) ── */
+@keyframes kw-burst {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--tw-rotate, 0deg)) translateY(-2px) scale(0.5);
+  }
+  60% {
+    opacity: 1;
+    transform: rotate(var(--tw-rotate, 0deg)) translateY(-14px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--tw-rotate, 0deg)) translateY(-20px) scale(0.6);
+  }
+}
+
 body {
   background-color: var(--color-cream);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Crect x='0' y='0' width='2' height='2' fill='%23d8cab5' fill-opacity='0.28'/%3E%3Crect x='8' y='8' width='2' height='2' fill='%23d8cab5' fill-opacity='0.28'/%3E%3Crect x='12' y='4' width='2' height='2' fill='%23b45309' fill-opacity='0.06'/%3E%3Crect x='4' y='12' width='2' height='2' fill='%23d8cab5' fill-opacity='0.22'/%3E%3C/svg%3E");
