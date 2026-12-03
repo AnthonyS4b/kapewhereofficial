@@ -1,10 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import {
   ArrowLeft,
+  ArrowUpRight,
+  Check,
+  Copy,
   ExternalLink,
   Plus,
+  Share2,
 } from "lucide-react";
 import { BusinessHoursCard } from "@/components/business-hours-card";
 import DirectionsPanel from "@/components/directions-panel";
@@ -13,11 +18,22 @@ import { SamplePhotoGallery } from "@/components/sample-photo-gallery";
 import { SaveCafeButton } from "@/components/save-cafe-button";
 import { distanceKm, formatDistance } from "@/lib/cafes";
 import {
+  buildExploreFocusUrl,
   buildSuggestUrlFromNearby,
   getOsmSchedule,
   type NearbyCafe,
 } from "@/lib/nearby";
 import { toSavedFromNearby } from "@/lib/saved-cafes";
+
+export interface OpenAlternativeCafe {
+  id: string;
+  kind: "curated" | "osm";
+  slug?: string;
+  name: string;
+  address: string;
+  distanceKm: number;
+  hoursSummary?: string | null;
+}
 
 interface NearbyCafeDetailProps {
   cafe: NearbyCafe;
@@ -25,8 +41,11 @@ interface NearbyCafeDetailProps {
   distanceOrigin?: { lat: number; lng: number } | null;
   totalCount: number;
   radiusKm: number | null;
+  areaTitle?: string | null;
+  openAlternatives?: readonly OpenAlternativeCafe[];
   now?: Date | null;
   onClose: () => void;
+  onSelectAlternative?: (id: string) => void;
 }
 
 function formatLinkLabel(url: string): string {
@@ -51,12 +70,20 @@ export default function NearbyCafeDetail({
   distanceOrigin = userLocation,
   totalCount,
   radiusKm,
+  areaTitle = null,
+  openAlternatives = [],
   now = null,
   onClose,
+  onSelectAlternative,
 }: NearbyCafeDetailProps) {
+  const [copiedAction, setCopiedAction] = useState<"share" | "address" | null>(
+    null,
+  );
+
   const distance = distanceOrigin
     ? formatDistance(distanceKm(distanceOrigin, cafe))
     : null;
+  const fullAddress = `${cafe.address}${cafe.city ? `, ${cafe.city}` : ""}`;
   const schedule = getOsmSchedule(cafe.openingHours, now);
   const suggestHref = buildSuggestUrlFromNearby(cafe);
   const wifiSummary = cafe.wifiTag
@@ -83,6 +110,61 @@ export default function NearbyCafeDetail({
     (item): item is { label: string; value: string } => item !== null,
   );
 
+  const areaBadgeLabel =
+    areaTitle && radiusKm !== null
+      ? `${areaTitle} (${radiusKm} km radius)`
+      : radiusKm !== null
+        ? `Search radius: ${radiusKm} km`
+        : areaTitle || "All nearby";
+
+  function markCopied(kind: "share" | "address") {
+    setCopiedAction(kind);
+    window.setTimeout(() => {
+      setCopiedAction((cur) => (cur === kind ? null : cur));
+    }, 1800);
+  }
+
+  async function handleShare() {
+    const shareUrl = `${window.location.origin}${buildExploreFocusUrl(
+      cafe,
+      areaTitle ?? undefined,
+    )}`;
+
+    if (typeof navigator !== "undefined" && "share" in navigator) {
+      try {
+        await navigator.share({
+          title: `${cafe.name} on KapeWhere`,
+          text: `${cafe.name} — ${fullAddress}`,
+          url: shareUrl,
+        });
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      markCopied("share");
+    } catch {
+      // Clipboard blocked in unsupported contexts.
+    }
+  }
+
+  async function handleCopyAddress() {
+    try {
+      await navigator.clipboard.writeText(`${cafe.name}, ${fullAddress}`);
+      markCopied("address");
+    } catch {
+      // Clipboard blocked in unsupported contexts.
+    }
+  }
+
+  const showOpenAlternatives =
+    schedule.status.state === "closed" && openAlternatives.length > 0;
+
   return (
     <section
       id="nearby-cafe-detail"
@@ -93,14 +175,14 @@ export default function NearbyCafeDetail({
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-espresso/18 bg-white px-3.5 text-xs font-semibold text-espresso/85 transition hover:border-espresso/35 hover:text-espresso"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-espresso/18 bg-white px-3.5 text-xs font-semibold text-espresso/85 transition hover:border-espresso/35 hover:text-espresso touch-manipulation"
         >
           <ArrowLeft className="size-3.5" />
           Back to {totalCount} {totalCount === 1 ? "cafe" : "cafes"}
         </button>
 
         <span className="rounded-md border border-espresso/12 bg-white px-2.5 py-1 font-mono text-[11px] font-medium text-espresso/70">
-          {radiusKm !== null ? `Within ${radiusKm} km` : "All nearby"}
+          {areaBadgeLabel}
         </span>
       </div>
 
@@ -125,28 +207,76 @@ export default function NearbyCafeDetail({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
                 <OsmStatusBadge status={schedule.status} />
-              </div>
-              <div className="flex items-center gap-1.5">
                 {distance && (
                   <span className="rounded-md bg-amber-100/80 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-950">
-                    {distance} away
+                    {distance} {userLocation ? "from you" : "from search"}
                   </span>
                 )}
-                <SaveCafeButton cafe={toSavedFromNearby(cafe)} variant="pill" />
               </div>
+              <SaveCafeButton cafe={toSavedFromNearby(cafe)} variant="pill" />
             </div>
 
             <h1
               id="selected-nearby-heading"
-              className="mt-3 font-display text-3xl font-bold leading-[1.08] tracking-tight text-espresso"
+              className="mt-3 break-words font-display text-3xl font-bold leading-[1.08] tracking-tight text-espresso"
             >
               {cafe.name}
             </h1>
 
             <p className="mt-2 text-sm leading-snug text-espresso/70">
-              {cafe.address}
-              {cafe.city ? `, ${cafe.city}` : ""}
+              {fullAddress}
             </p>
+
+            {/* Quick Utility Actions */}
+            <div className="mt-3.5 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleShare()}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-espresso/14 bg-[#faf7f2] px-2.5 text-xs font-medium text-espresso/85 transition hover:border-espresso/30 hover:bg-white touch-manipulation"
+              >
+                {copiedAction === "share" ? (
+                  <>
+                    <Check
+                      className="size-3.5 text-emerald-700"
+                      aria-hidden="true"
+                    />
+                    Link copied
+                  </>
+                ) : (
+                  <>
+                    <Share2
+                      className="size-3.5 text-caramel"
+                      aria-hidden="true"
+                    />
+                    Share
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleCopyAddress()}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-espresso/14 bg-[#faf7f2] px-2.5 text-xs font-medium text-espresso/85 transition hover:border-espresso/30 hover:bg-white touch-manipulation"
+              >
+                {copiedAction === "address" ? (
+                  <>
+                    <Check
+                      className="size-3.5 text-emerald-700"
+                      aria-hidden="true"
+                    />
+                    Address copied
+                  </>
+                ) : (
+                  <>
+                    <Copy
+                      className="size-3.5 text-espresso/60"
+                      aria-hidden="true"
+                    />
+                    Copy address
+                  </>
+                )}
+              </button>
+            </div>
 
             {knownFacts.length > 0 && (
               <div className="mt-4 border-t border-espresso/10 pt-4">
@@ -201,6 +331,73 @@ export default function NearbyCafeDetail({
             )}
           </div>
 
+          {showOpenAlternatives && (
+            <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/55 p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-sm font-bold text-emerald-950">
+                  Open nearby right now
+                </h2>
+                <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-900">
+                  {openAlternatives.length}{" "}
+                  {openAlternatives.length === 1 ? "spot" : "spots"}
+                </span>
+              </div>
+              <p className="mt-0.5 text-[11px] text-emerald-900/75">
+                Since {cafe.name} is currently closed, here are the closest open
+                coffee spots nearby:
+              </p>
+
+              <ul className="mt-3 space-y-2">
+                {openAlternatives.map((alt) => {
+                  const rowInner = (
+                    <>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="size-1.5 shrink-0 rounded-full bg-emerald-600" />
+                          <p className="truncate font-display text-xs font-bold text-espresso group-hover:text-caramel-ink">
+                            {alt.name}
+                          </p>
+                        </div>
+                        <p className="mt-0.5 truncate text-[11px] text-espresso/60">
+                          {formatDistance(alt.distanceKm)} from here
+                          {alt.hoursSummary ? ` (${alt.hoursSummary})` : ""}
+                        </p>
+                      </div>
+                      <ArrowUpRight className="size-3.5 shrink-0 text-espresso/40 transition group-hover:text-caramel-ink" />
+                    </>
+                  );
+
+                  if (alt.kind === "curated" && alt.slug) {
+                    return (
+                      <li key={alt.id}>
+                        <Link
+                          href={`/cafes/${alt.slug}`}
+                          className="group flex items-center justify-between gap-2 rounded-lg border border-emerald-200/80 bg-white px-3 py-2 text-left transition hover:border-emerald-300"
+                        >
+                          {rowInner}
+                        </Link>
+                      </li>
+                    );
+                  }
+
+                  return (
+                    <li key={alt.id}>
+                      <button
+                        type="button"
+                        onClick={() => onSelectAlternative?.(alt.id)}
+                        className="group flex w-full items-center justify-between gap-2 rounded-lg border border-emerald-200/80 bg-white px-3 py-2 text-left transition hover:border-emerald-300 touch-manipulation"
+                      >
+                        {rowInner}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          <BusinessHoursCard schedule={schedule} />
+
           <SamplePhotoGallery
             key={cafe.id}
             seed={cafe.id}
@@ -212,23 +409,23 @@ export default function NearbyCafeDetail({
             wikidataId={cafe.wikidataId}
           />
 
-          <BusinessHoursCard schedule={schedule} />
-
           <div className="rounded-xl border border-espresso/14 bg-[#f4efe6] p-5">
             <h2 className="font-display text-base font-bold text-espresso">
               Help complete this listing
             </h2>
             <p className="mt-1 text-xs leading-5 text-espresso/70">
-              Visited recently? Help fellow coffee goers by adding:
+              Visited recently? Tap a missing detail to contribute:
             </p>
             <div className="mt-2.5 flex flex-wrap gap-1.5">
               {MISSING_WORK_SPECS.map((spec) => (
-                <span
+                <Link
                   key={spec}
-                  className="rounded-md border border-dashed border-espresso/20 bg-white/80 px-2.5 py-0.5 text-[11px] font-medium text-espresso/75"
+                  href={suggestHref}
+                  className="inline-flex items-center gap-1 rounded-md border border-dashed border-espresso/22 bg-white/85 px-2.5 py-1 text-[11px] font-medium text-espresso/80 transition hover:border-caramel/45 hover:bg-white hover:text-caramel-ink"
                 >
+                  <Plus className="size-2.5 text-caramel" aria-hidden="true" />
                   {spec}
-                </span>
+                </Link>
               ))}
             </div>
             <Link

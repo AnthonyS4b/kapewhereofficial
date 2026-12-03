@@ -2,7 +2,17 @@ import Link from "next/link";
 import BrandLogo from "@/components/brand-logo";
 import { CookieSettingsTrigger } from "@/components/cookie-settings-trigger";
 import DitherBackground from "@/components/dither-background";
-import { STARTER_AREAS } from "@/lib/areas";
+import { PH_COFFEE_CORRIDORS } from "@/lib/areas";
+
+const FOOTER_DISTRICTS = [
+  "Makati CBD",
+  "Dasmariñas",
+  "Baguio City, Benguet",
+  "Cebu IT Park",
+  "Davao City",
+]
+  .map((name) => PH_COFFEE_CORRIDORS.find((area) => area.name === name))
+  .filter((area) => area !== undefined);
 
 export default function SiteFooter() {
   return (
@@ -60,7 +70,7 @@ export default function SiteFooter() {
               Districts
             </h2>
             <ul className="mt-3 space-y-2 text-xs text-espresso/70">
-              {STARTER_AREAS.slice(0, 4).map((area) => (
+              {FOOTER_DISTRICTS.map((area) => (
                 <li key={area.name}>
                   <Link
                     href={`/explore?preset=${encodeURIComponent(area.name)}`}

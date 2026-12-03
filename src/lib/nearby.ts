@@ -133,6 +133,8 @@ export interface DayScheduleRow {
 export interface BusinessSchedule {
   status: OsmOpenStatus;
   todaySummary: string;
+  transitionNote?: string | null;
+  isClosingSoon?: boolean;
   days: DayScheduleRow[] | null;
   holidayNote: string | null;
 }
@@ -366,6 +368,99 @@ function evaluateRulesAtTime(
   return { open: false, viaCarryover: false, carryoverEnd: null };
 }
 
+function formatDurationHm(totalMinutes: number): string {
+  const safe = Math.max(1, Math.round(totalMinutes));
+  if (safe < 60) return `${safe} min`;
+  const hours = Math.floor(safe / 60);
+  const mins = safe % 60;
+  return mins > 0 ? `${hours} hr ${mins} min` : `${hours} hr`;
+}
+
+function getClosingCountdown(
+  rules: ParsedRule[],
+  dayIndex: number,
+  minutes: number,
+  evaluation: RuleEvaluation,
+): { note: string | null; closingSoon: boolean } {
+  let diff: number | null = null;
+  let closeMinute = 0;
+
+  if (evaluation.viaCarryover && evaluation.carryoverEnd !== null) {
+    diff = evaluation.carryoverEnd - minutes;
+    closeMinute = evaluation.carryoverEnd;
+  } else {
+    let todayRule: ParsedRule | null = null;
+    for (const rule of rules) {
+      if (rule.days.has(dayIndex)) todayRule = rule;
+    }
+    if (todayRule && todayRule.windows !== "closed") {
+      for (const w of todayRule.windows) {
+        if (w.end > w.start && minutes >= w.start && minutes < w.end) {
+          diff = w.end - minutes;
+          closeMinute = w.end;
+          break;
+        }
+        if (w.end < w.start && minutes >= w.start) {
+          diff = 24 * 60 - minutes + w.end;
+          closeMinute = w.end;
+          break;
+        }
+      }
+    }
+  }
+
+  if (diff === null || diff <= 0) {
+    return { note: null, closingSoon: false };
+  }
+
+  const closingSoon = diff <= 60;
+  const closeStr = formatMinutes12h(closeMinute);
+  return {
+    note: closingSoon
+      ? `Closes soon at ${closeStr} (in ${formatDurationHm(diff)})`
+      : `Closes in ${formatDurationHm(diff)} (at ${closeStr})`,
+    closingSoon,
+  };
+}
+
+function getNextOpeningNote(
+  rules: ParsedRule[],
+  dayIndex: number,
+  minutes: number,
+): string | null {
+  for (let offset = 0; offset <= 6; offset++) {
+    const checkDay = (dayIndex + offset) % 7;
+    let dayRule: ParsedRule | null = null;
+    for (const rule of rules) {
+      if (rule.days.has(checkDay)) dayRule = rule;
+    }
+    if (!dayRule || dayRule.windows === "closed" || dayRule.windows.length === 0) {
+      continue;
+    }
+
+    const sortedStarts = [...dayRule.windows]
+      .map((w) => w.start)
+      .sort((a, b) => a - b);
+
+    for (const start of sortedStarts) {
+      if (offset === 0 && start <= minutes) continue;
+      const diff = offset * 24 * 60 + start - minutes;
+      const openTime = formatMinutes12h(start);
+
+      if (offset === 0) {
+        return `Opens today at ${openTime} (in ${formatDurationHm(diff)})`;
+      }
+      if (offset === 1) {
+        return `Opens tomorrow at ${openTime}`;
+      }
+      const dayLabel =
+        MONDAY_FIRST_DAYS.find((d) => d.index === checkDay)?.name ?? "";
+      return dayLabel ? `Opens ${dayLabel} at ${openTime}` : `Opens at ${openTime}`;
+    }
+  }
+  return null;
+}
+
 function buildTodaySummary(
   evaluation: RuleEvaluation,
   todayRow: DayScheduleRow | undefined,
@@ -411,6 +506,8 @@ export function getOsmSchedule(
     return {
       status: { state: "open", label: "Open 24 hours" },
       todaySummary: "Open 24 hours today",
+      transitionNote: "Open continuously",
+      isClosingSoon: false,
       days: MONDAY_FIRST_DAYS.map(({ index, name }) => ({
         dayIndex: index,
         dayName: name,
@@ -479,12 +576,20 @@ export function getOsmSchedule(
   const { dayIndex, minutes } = getManilaClock(now);
   const evaluation = evaluateRulesAtTime(rules, dayIndex, minutes);
   const todayRow = days.find((d) => d.dayIndex === dayIndex);
+  const transition = evaluation.open
+    ? getClosingCountdown(rules, dayIndex, minutes, evaluation)
+    : {
+        note: getNextOpeningNote(rules, dayIndex, minutes),
+        closingSoon: false,
+      };
 
   return {
     status: evaluation.open
       ? { state: "open", label: "Open now" }
       : { state: "closed", label: "Closed now" },
     todaySummary: buildTodaySummary(evaluation, todayRow, raw),
+    transitionNote: transition.note,
+    isClosingSoon: transition.closingSoon,
     days,
     holidayNote,
   };
@@ -552,18 +657,29 @@ export function getCafeSchedule(cafe: Cafe, now: Date | null): BusinessSchedule 
   }
 
   const openDays = new Set(ALL_DAYS.filter((d) => !closedSet.has(d)));
+  const cafeRules: ParsedRule[] = [
+    { days: openDays, windows: start === end ? [] : [{ start, end }] },
+  ];
   const evaluation = evaluateRulesAtTime(
-    [{ days: openDays, windows: start === end ? [] : [{ start, end }] }],
+    cafeRules,
     clock.dayIndex,
     clock.minutes,
   );
   const todayRow = days.find((d) => d.dayIndex === clock.dayIndex);
+  const transition = evaluation.open
+    ? getClosingCountdown(cafeRules, clock.dayIndex, clock.minutes, evaluation)
+    : {
+        note: getNextOpeningNote(cafeRules, clock.dayIndex, clock.minutes),
+        closingSoon: false,
+      };
 
   return {
     status: evaluation.open
       ? { state: "open", label: "Open now" }
       : { state: "closed", label: "Closed now" },
     todaySummary: buildTodaySummary(evaluation, todayRow, formattedHours),
+    transitionNote: transition.note,
+    isClosingSoon: transition.closingSoon,
     days,
     holidayNote: null,
   };

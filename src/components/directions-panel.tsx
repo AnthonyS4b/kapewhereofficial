@@ -11,6 +11,8 @@ import {
 import {
   AlertCircle,
   Car,
+  ChevronDown,
+  ChevronUp,
   ExternalLink,
   Footprints,
   Loader2,
@@ -95,7 +97,7 @@ export default function DirectionsPanel({
   prioritizeMap = false,
   mapClassName,
 }: DirectionsPanelProps) {
-  const [mode, setMode] = useState<TravelMode>("walking");
+  const [manualMode, setManualMode] = useState<TravelMode | null>(null);
   const [manualOrigin, setManualOrigin] = useState<Origin | null>(null);
   const [locating, setLocating] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
@@ -118,6 +120,10 @@ export default function DirectionsPanel({
   }, []);
 
   const origin = locating ? null : (manualOrigin ?? initialOrigin);
+  // Beyond 3 km, walking routes exceed ~40 min; default to driving unless user picked a mode.
+  const mode: TravelMode =
+    manualMode ??
+    (origin && distanceKm(origin, cafe) > 3 ? "driving" : "walking");
   const routeKey = origin
     ? `${origin.lat.toFixed(5)},${origin.lng.toFixed(5)}->${cafe.lat.toFixed(5)},${cafe.lng.toFixed(5)}:${mode}`
     : null;
@@ -224,7 +230,7 @@ export default function DirectionsPanel({
   function changeMode(next: TravelMode) {
     if (next === mode) return;
 
-    setMode(next);
+    setManualMode(next);
     setActiveStepIndex(null);
   }
 
@@ -358,7 +364,7 @@ export default function DirectionsPanel({
           <div className="min-w-0">
             {status === "ready" && route ? (
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-caramel">
+                <p className="text-xs font-semibold text-caramel-ink">
                   {mode === "walking" ? "Walking route" : "Driving route"}
                 </p>
                 <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
@@ -366,7 +372,9 @@ export default function DirectionsPanel({
                     {formatDuration(route.durationSeconds)}
                   </span>
                   <span className="font-mono text-xs font-medium text-espresso/65">
-                    {formatDistance(route.distanceMeters / 1000)} ·{" "}
+                    {formatDistance(route.distanceMeters / 1000)}
+                  </span>
+                  <span className="font-mono text-xs text-espresso/55">
                     {route.steps.length}{" "}
                     {route.steps.length === 1 ? "step" : "steps"}
                   </span>
@@ -466,6 +474,7 @@ export default function DirectionsPanel({
               </span>
             </div>
             <StepList
+              key={`${mode}-${route.steps.length}`}
               steps={route.steps}
               activeStepIndex={activeStepIndex}
               onSelectStep={setActiveStepIndex}
@@ -613,6 +622,7 @@ export default function DirectionsPanel({
             </span>
           </div>
           <StepList
+            key={`card-${mode}-${route.steps.length}`}
             steps={route.steps}
             activeStepIndex={activeStepIndex}
             onSelectStep={setActiveStepIndex}
@@ -654,6 +664,8 @@ export default function DirectionsPanel({
   );
 }
 
+const INITIAL_VISIBLE_STEPS = 4;
+
 function StepList({
   steps,
   activeStepIndex,
@@ -663,40 +675,74 @@ function StepList({
   activeStepIndex: number | null;
   onSelectStep: (index: number | null) => void;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const hasMore = steps.length > INITIAL_VISIBLE_STEPS;
+  const isShowingAll =
+    expanded ||
+    !hasMore ||
+    (activeStepIndex !== null && activeStepIndex >= INITIAL_VISIBLE_STEPS);
+  const visibleSteps = isShowingAll
+    ? steps
+    : steps.slice(0, INITIAL_VISIBLE_STEPS);
+
   return (
-    <ol className="mt-3 divide-y divide-espresso/8 rounded-xl border border-espresso/10 bg-stone-50/50">
-      {steps.map((step, index) => {
-        const selected = activeStepIndex === index;
-        return (
-          <li key={`${index}-${step.instruction}`}>
-            <button
-              type="button"
-              aria-pressed={selected}
-              onClick={() => onSelectStep(selected ? null : index)}
-              className={`flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition ${
-                selected ? "bg-amber-50/90" : "hover:bg-white/80"
-              }`}
-            >
-              <span
-                className={`grid size-6 shrink-0 place-items-center rounded-full font-mono text-[11px] font-semibold transition ${
-                  selected ? "bg-caramel text-cream" : "bg-espresso text-cream"
+    <div className="mt-3 overflow-hidden rounded-xl border border-espresso/12 bg-stone-50/50">
+      <ol className="divide-y divide-espresso/8">
+        {visibleSteps.map((step, index) => {
+          const selected = activeStepIndex === index;
+          return (
+            <li key={`${index}-${step.instruction}`}>
+              <button
+                type="button"
+                aria-pressed={selected}
+                onClick={() => onSelectStep(selected ? null : index)}
+                className={`flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition touch-manipulation ${
+                  selected ? "bg-amber-50/90" : "hover:bg-white/80"
                 }`}
               >
-                {index + 1}
-              </span>
-              <p className="min-w-0 flex-1 text-sm leading-5 text-espresso/85">
-                {step.instruction}
-              </p>
-              {step.distanceMeters > 0 && (
-                <span className="shrink-0 font-mono text-[11px] font-medium tabular-nums text-espresso/55">
-                  {formatDistance(step.distanceMeters / 1000)}
+                <span
+                  className={`grid size-6 shrink-0 place-items-center rounded-full font-mono text-[11px] font-semibold transition ${
+                    selected ? "bg-caramel text-cream" : "bg-espresso text-cream"
+                  }`}
+                >
+                  {index + 1}
                 </span>
-              )}
-            </button>
-          </li>
-        );
-      })}
-    </ol>
+                <p className="min-w-0 flex-1 text-sm leading-5 text-espresso/85">
+                  {step.instruction}
+                </p>
+                {step.distanceMeters > 0 && (
+                  <span className="shrink-0 font-mono text-[11px] font-medium tabular-nums text-espresso/55">
+                    {formatDistance(step.distanceMeters / 1000)}
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+
+      {hasMore && (
+        <button
+          type="button"
+          onClick={() => setExpanded((cur) => !cur)}
+          aria-expanded={isShowingAll}
+          className="flex h-10 w-full items-center justify-center gap-1.5 border-t border-espresso/10 bg-white/80 px-3 text-xs font-semibold text-caramel-ink transition hover:bg-white hover:text-espresso touch-manipulation"
+        >
+          {isShowingAll ? (
+            <>
+              <ChevronUp className="size-3.5" aria-hidden="true" />
+              Show first {INITIAL_VISIBLE_STEPS} steps
+            </>
+          ) : (
+            <>
+              <ChevronDown className="size-3.5" aria-hidden="true" />
+              Show all {steps.length} steps ({steps.length - INITIAL_VISIBLE_STEPS}{" "}
+              more)
+            </>
+          )}
+        </button>
+      )}
+    </div>
   );
 }
 

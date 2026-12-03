@@ -1,3 +1,4 @@
+import { Clock } from "lucide-react";
 import type { BusinessSchedule, OsmOpenState } from "@/lib/nearby";
 
 const INDICATOR_TONE: Record<
@@ -28,20 +29,25 @@ const INDICATOR_TONE: Record<
 
 export function BusinessHoursCard({ schedule }: { schedule: BusinessSchedule }) {
   const tone = INDICATOR_TONE[schedule.status.state];
+  const countdownTone = schedule.isClosingSoon
+    ? "border-amber-200 bg-amber-50 text-amber-950"
+    : schedule.status.state === "open"
+      ? "border-emerald-200 bg-emerald-50/75 text-emerald-950"
+      : "border-espresso/12 bg-[#faf7f2] text-espresso/80";
 
   return (
     <section
       aria-labelledby="business-hours-heading"
-      className="rounded-2xl border border-espresso/10 bg-white p-5 shadow-sm"
+      className="rounded-xl border border-espresso/14 bg-white p-5"
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-espresso/55">
-            Business hours
+          <p className="text-xs font-medium text-espresso/60">
+            Manila schedule
           </p>
           <h2
             id="business-hours-heading"
-            className="mt-1 font-display text-2xl font-bold leading-tight text-espresso"
+            className="mt-0.5 font-display text-2xl font-bold leading-tight text-espresso"
           >
             {schedule.status.label}
           </h2>
@@ -58,13 +64,22 @@ export function BusinessHoursCard({ schedule }: { schedule: BusinessSchedule }) 
         </span>
       </div>
 
+      {schedule.transitionNote && (
+        <div
+          className={`mt-3 flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold ${countdownTone}`}
+        >
+          <Clock className="size-3.5 shrink-0 opacity-75" aria-hidden="true" />
+          <span>{schedule.transitionNote}</span>
+        </div>
+      )}
+
       {schedule.days && schedule.days.length > 0 && (
         <div className="mt-4 border-t border-espresso/10 pt-3">
           <ul className="space-y-0.5 text-xs">
             {schedule.days.map((row) => (
               <li
                 key={row.dayIndex}
-                className={`flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 ${
+                className={`flex items-center justify-between gap-3 rounded-lg px-3 py-2 ${
                   row.isToday
                     ? "bg-[#f4efe6] font-semibold text-espresso"
                     : "border-b border-espresso/6 last:border-b-0"
@@ -78,7 +93,7 @@ export function BusinessHoursCard({ schedule }: { schedule: BusinessSchedule }) 
                   <span>{row.dayName}</span>
                   {row.isToday && (
                     <span
-                      className={`rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${tone.todayPill}`}
+                      className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${tone.todayPill}`}
                     >
                       Today
                     </span>

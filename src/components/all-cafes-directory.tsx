@@ -15,7 +15,12 @@ import {
 import { CafeCard } from "@/components/cafe-card";
 import { OsmStatusBadge } from "@/components/osm-status-badge";
 import { SaveCafeButton } from "@/components/save-cafe-button";
-import { STARTER_AREAS, type AreaPreset } from "@/lib/areas";
+import {
+  AREA_REGIONS,
+  PH_COFFEE_CORRIDORS,
+  type AreaPreset,
+  type AreaRegion,
+} from "@/lib/areas";
 import { distanceKm, formatDistance, isOpenNow } from "@/lib/cafes";
 import {
   buildExploreFocusUrl,
@@ -40,12 +45,22 @@ type DirectorySort = "distance" | "open" | "name";
  * OpenStreetMap coffee hubs without requiring location permission first.
  */
 export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
-  const [selectedHub, setSelectedHub] = useState<AreaPreset>(STARTER_AREAS[0]);
+  const [selectedRegion, setSelectedRegion] = useState<"All" | AreaRegion>(
+    "All",
+  );
+  const [selectedHub, setSelectedHub] = useState<AreaPreset>(
+    PH_COFFEE_CORRIDORS[0],
+  );
   const [query, setQuery] = useState("");
   const [openOnly, setOpenOnly] = useState(false);
   const [sortBy, setSortBy] = useState<DirectorySort>("distance");
   const [now, setNow] = useState<Date | null>(null);
   const [hubResult, setHubResult] = useState<HubResult | null>(null);
+
+  const visibleHubs = useMemo(() => {
+    if (selectedRegion === "All") return PH_COFFEE_CORRIDORS;
+    return PH_COFFEE_CORRIDORS.filter((hub) => hub.region === selectedRegion);
+  }, [selectedRegion]);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => setNow(new Date()));
@@ -161,11 +176,48 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
       {/* District Hub Selector + Filter Bar */}
       <div className="rounded-xl border border-espresso/15 bg-white p-4 sm:p-5">
         <div
+          role="tablist"
+          aria-label="Filter regions"
+          className="no-scrollbar mb-3 flex gap-1.5 overflow-x-auto pb-0.5"
+        >
+          {(["All", ...AREA_REGIONS] as const).map((regionTab) => {
+            const active = selectedRegion === regionTab;
+            return (
+              <button
+                key={regionTab}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setSelectedRegion(regionTab);
+                  if (
+                    regionTab !== "All" &&
+                    selectedHub.region !== regionTab
+                  ) {
+                    const firstInRegion = PH_COFFEE_CORRIDORS.find(
+                      (hub) => hub.region === regionTab,
+                    );
+                    if (firstInRegion) setSelectedHub(firstInRegion);
+                  }
+                }}
+                className={`inline-flex shrink-0 items-center rounded-lg px-2.5 py-1 text-xs font-semibold transition touch-manipulation ${
+                  active
+                    ? "bg-espresso/[0.09] text-espresso"
+                    : "text-espresso/60 hover:bg-stone-100 hover:text-espresso"
+                }`}
+              >
+                {regionTab === "All" ? "All regions" : regionTab}
+              </button>
+            );
+          })}
+        </div>
+
+        <div
           role="group"
-          aria-label="Philippine coffee districts"
+          aria-label="Philippine coffee cities and provinces"
           className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1"
         >
-          {STARTER_AREAS.map((hub) => {
+          {visibleHubs.map((hub) => {
             const active = hub.name === selectedHub.name;
             return (
               <button
@@ -173,7 +225,7 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setSelectedHub(hub)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition touch-manipulation ${
                   active
                     ? "border-espresso bg-espresso text-cream"
                     : "border-espresso/14 bg-[#faf7f2] text-espresso/75 hover:border-espresso/30 hover:bg-white hover:text-espresso"

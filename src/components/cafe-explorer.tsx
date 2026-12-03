@@ -29,7 +29,9 @@ import {
 import { CafeCard } from "@/components/cafe-card";
 import DitherBackground from "@/components/dither-background";
 import LocationPromptModal from "@/components/location-prompt-modal";
-import NearbyCafeDetail from "@/components/nearby-cafe-detail";
+import NearbyCafeDetail, {
+  type OpenAlternativeCafe,
+} from "@/components/nearby-cafe-detail";
 import { OsmStatusBadge } from "@/components/osm-status-badge";
 import { SaveCafeButton } from "@/components/save-cafe-button";
 import { findPresetArea, STARTER_AREAS, type AreaPreset } from "@/lib/areas";
@@ -38,6 +40,7 @@ import {
   estimateStay,
   formatDistance,
   getWorkScore,
+  hoursLabel,
   isOpenNow,
 } from "@/lib/cafes";
 import {
@@ -1013,6 +1016,53 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
     [selectNearbyCafe],
   );
 
+  const areaTitle = !hasArea
+    ? "Philippines"
+    : areaLabel
+      ? areaLabel
+      : isCustomArea || !coords
+        ? "Map search area"
+        : "Near your location";
+
+  const openAlternatives: OpenAlternativeCafe[] = useMemo(() => {
+    if (!areaCenter || !selectedNearby || !now) return [];
+
+    const candidates: OpenAlternativeCafe[] = [];
+
+    for (const cafe of filtered) {
+      if (isOpenNow(cafe, now)) {
+        candidates.push({
+          id: cafe.id,
+          kind: "curated",
+          slug: cafe.slug,
+          name: cafe.name,
+          address: cafe.address,
+          distanceKm: distanceKm(selectedNearby, cafe),
+          hoursSummary: hoursLabel(cafe),
+        });
+      }
+    }
+
+    for (const spot of visibleNearby) {
+      if (spot.id === selectedNearby.id) continue;
+      const status = getOsmOpenStatus(spot.openingHours, now);
+      if (status?.state === "open") {
+        candidates.push({
+          id: spot.id,
+          kind: "osm",
+          name: spot.name,
+          address: spot.address,
+          distanceKm: distanceKm(selectedNearby, spot),
+          hoursSummary: status.label ?? null,
+        });
+      }
+    }
+
+    return candidates
+      .sort((a, b) => a.distanceKm - b.distanceKm)
+      .slice(0, 3);
+  }, [areaCenter, filtered, now, selectedNearby, visibleNearby]);
+
   if (areaCenter && selectedNearby) {
     return (
       <NearbyCafeDetail
@@ -1021,8 +1071,11 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
         distanceOrigin={coords ?? areaCenter}
         totalCount={filtered.length + visibleNearby.length}
         radiusKm={radiusKm}
+        areaTitle={areaTitle}
+        openAlternatives={openAlternatives}
         now={now}
         onClose={closeFocusedNearby}
+        onSelectAlternative={selectNearbyCafe}
       />
     );
   }
@@ -1031,13 +1084,6 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
     cafes.length > 0
       ? FILTERS
       : FILTERS.filter((filter) => filter.key === "openNow");
-  const areaTitle = !hasArea
-    ? "Philippines"
-    : areaLabel
-      ? areaLabel
-      : isCustomArea || !coords
-        ? "Map search area"
-        : "Near your location";
 
   return (
     <>
