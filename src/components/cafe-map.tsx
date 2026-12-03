@@ -53,6 +53,8 @@ export default function CafeMap({
   const selectedRef = useRef(selectedId);
   const onSelectRef = useRef(onSelect);
   const onRequestDirectionsRef = useRef(onRequestDirections);
+  const pendingFitRef = useRef(false);
+  const fitAllPinsRef = useRef<() => void>(() => {});
 
   const searchKey = searchCenter
     ? `${searchCenter.lat.toFixed(4)},${searchCenter.lng.toFixed(4)}`
@@ -92,7 +94,14 @@ export default function CafeMap({
 
   const fitAllPins = useCallback(() => {
     const map = mapRef.current;
+    const container = containerRef.current;
     if (!map) return;
+
+    if (!container || container.clientWidth === 0 || container.clientHeight === 0) {
+      pendingFitRef.current = true;
+      return;
+    }
+    pendingFitRef.current = false;
 
     const points: [number, number][] = [
       ...cafes.map((cafe) => [cafe.lng, cafe.lat] as [number, number]),
@@ -138,6 +147,10 @@ export default function CafeMap({
       duration: 450,
     });
   }, [cafes, nearbyCafes, searchCenter, userLocation]);
+
+  useEffect(() => {
+    fitAllPinsRef.current = fitAllPins;
+  }, [fitAllPins]);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -201,6 +214,10 @@ export default function CafeMap({
             const rect = entries[0]?.contentRect;
             if (rect && rect.width > 0 && rect.height > 0) {
               map.resize();
+              if (pendingFitRef.current) {
+                pendingFitRef.current = false;
+                fitAllPinsRef.current();
+              }
             }
           })
         : null;
@@ -461,11 +478,14 @@ function popupContent(cafe: Cafe): HTMLElement {
 
   const link = document.createElement("a");
   link.href = `/cafes/${cafe.slug}`;
-  link.style.display = "inline-block";
-  link.style.marginTop = "8px";
-  link.style.fontSize = "11px";
+  link.style.display = "inline-flex";
+  link.style.alignItems = "center";
+  link.style.minHeight = "34px";
+  link.style.marginTop = "6px";
+  link.style.fontSize = "12px";
   link.style.fontWeight = "700";
   link.style.color = "#b45309";
+  link.style.touchAction = "manipulation";
   link.textContent = "View cafe →";
 
   wrapper.append(name, meta, link);
@@ -526,16 +546,21 @@ function nearbyPopupContent(
 
   const directionsBtn = document.createElement("button");
   directionsBtn.type = "button";
-  directionsBtn.style.padding = "4px 9px";
-  directionsBtn.style.borderRadius = "6px";
+  directionsBtn.style.display = "inline-flex";
+  directionsBtn.style.alignItems = "center";
+  directionsBtn.style.minHeight = "34px";
+  directionsBtn.style.padding = "6px 11px";
+  directionsBtn.style.borderRadius = "8px";
   directionsBtn.style.border = "none";
   directionsBtn.style.background = "#231a12";
   directionsBtn.style.color = "#faf7f2";
   directionsBtn.style.fontSize = "11px";
   directionsBtn.style.fontWeight = "700";
   directionsBtn.style.cursor = "pointer";
+  directionsBtn.style.touchAction = "manipulation";
   directionsBtn.textContent = "Directions & info";
-  directionsBtn.addEventListener("click", () => {
+  directionsBtn.addEventListener("click", (event) => {
+    event.stopPropagation();
     if (onDirections) {
       onDirections();
     }
@@ -548,9 +573,13 @@ function nearbyPopupContent(
 
   const link = document.createElement("a");
   link.href = buildSuggestUrlFromNearby(cafe);
+  link.style.display = "inline-flex";
+  link.style.alignItems = "center";
+  link.style.minHeight = "34px";
   link.style.fontSize = "11px";
   link.style.fontWeight = "700";
   link.style.color = "#b45309";
+  link.style.touchAction = "manipulation";
   link.textContent = "Add cafe details →";
 
   actions.append(directionsBtn, link);

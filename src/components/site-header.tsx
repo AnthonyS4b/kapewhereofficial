@@ -55,6 +55,8 @@ export default function SiteHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const navRef = useRef<HTMLDivElement>(null);
+  const mobileDrawerRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
 
   const search = useSyncExternalStore(
     subscribeToUrl,
@@ -73,7 +75,23 @@ export default function SiteHeader() {
   const savedCafes = useSavedCafes();
   const auth = useAuthSession();
 
-  const [openMenu, setOpenMenu] = useState<HeaderMenu>(null);
+  const [menuState, setMenuState] = useState<{
+    menu: Exclude<HeaderMenu, null>;
+    pathname: string;
+  } | null>(null);
+  const openMenu: HeaderMenu =
+    menuState && menuState.pathname === pathname ? menuState.menu : null;
+
+  function setOpenMenu(
+    next: HeaderMenu | ((current: HeaderMenu) => HeaderMenu),
+  ) {
+    setMenuState((prev) => {
+      const current = prev && prev.pathname === pathname ? prev.menu : null;
+      const resolved = typeof next === "function" ? next(current) : next;
+      return resolved ? { menu: resolved, pathname } : null;
+    });
+  }
+
   const [authError, setAuthError] = useState<string | null>(null);
   const [confirmClearSaved, setConfirmClearSaved] = useState(false);
   const [now, setNow] = useState<Date | null>(null);
@@ -86,27 +104,39 @@ export default function SiteHeader() {
 
   useEffect(() => {
     if (openMenu !== "mobile") return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
     const media = window.matchMedia("(min-width: 1024px)");
     const onChange = (event: MediaQueryListEvent) => {
-      if (event.matches) setOpenMenu(null);
+      if (event.matches) setMenuState(null);
     };
     media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      media.removeEventListener("change", onChange);
+    };
   }, [openMenu]);
 
   useEffect(() => {
     if (!openMenu) return;
 
     const onPointerDown = (event: PointerEvent) => {
-      if (!navRef.current?.contains(event.target as Node)) {
-        setOpenMenu(null);
+      const target = event.target as Node | null;
+      if (
+        (target && navRef.current?.contains(target)) ||
+        (target && mobileDrawerRef.current?.contains(target)) ||
+        (target && backdropRef.current?.contains(target))
+      ) {
+        return;
       }
+      setMenuState(null);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopImmediatePropagation();
-        setOpenMenu(null);
+        setMenuState(null);
       }
     };
 
@@ -203,7 +233,29 @@ export default function SiteHeader() {
 
   return (
     <>
-      <header className="sticky pwa-safe-top z-40 border-b border-espresso/15 bg-cream/95 backdrop-blur-md">
+      {(openMenu === "mobile" || openMenu === "saved") && (
+        <div
+          ref={backdropRef}
+          aria-hidden="true"
+          onClick={(event) => {
+            event.stopPropagation();
+            setOpenMenu(null);
+          }}
+          className={
+            openMenu === "mobile"
+              ? "fixed inset-0 z-[55] bg-espresso/30 lg:hidden"
+              : "fixed inset-0 z-[55] bg-espresso/25 sm:hidden"
+          }
+        />
+      )}
+
+      <header
+        className={`sticky pwa-safe-top ${openMenu ? "z-[60]" : "z-40"}`}
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 border-b border-espresso/15 bg-cream/95 backdrop-blur-md"
+        />
         <div
           ref={navRef}
           className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4"
@@ -323,7 +375,7 @@ export default function SiteHeader() {
                 <div
                   role="dialog"
                   aria-label="Saved cafes shortlist"
-                  className="pwa-saved-menu-top fixed inset-x-3 z-50 max-h-[calc(100dvh-96px)] overflow-y-auto rounded-xl border border-espresso/18 bg-white p-3.5 shadow-[5px_5px_0_0_rgba(35,26,18,0.1)] sm:absolute sm:inset-x-auto sm:right-0 sm:mt-2 sm:max-h-none sm:w-80 sm:overflow-visible"
+                  className="pwa-saved-menu-top fixed inset-x-3 z-[60] max-h-[calc(100dvh-5.5rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] overflow-y-auto rounded-xl border border-espresso/18 bg-white p-3.5 shadow-[5px_5px_0_0_rgba(35,26,18,0.1)] sm:absolute sm:inset-x-auto sm:right-0 sm:mt-2 sm:max-h-none sm:w-80 sm:overflow-visible"
                 >
                   <div className="flex items-center justify-between border-b border-espresso/12 pb-2.5">
                     <p className="font-display text-sm font-bold text-espresso">
@@ -365,7 +417,7 @@ export default function SiteHeader() {
                         type="button"
                         onClick={() => setOpenMenu(null)}
                         aria-label="Close saved cafes"
-                        className="grid size-6 place-items-center rounded-md text-espresso/45 hover:bg-espresso/5 hover:text-espresso"
+                        className="grid size-8 place-items-center rounded-md text-espresso/45 hover:bg-espresso/5 hover:text-espresso sm:size-6"
                       >
                         <X className="size-3.5" />
                       </button>
@@ -440,7 +492,7 @@ export default function SiteHeader() {
                                 type="button"
                                 onClick={() => removeSavedCafe(item.id)}
                                 aria-label={`Remove ${item.name} from saved`}
-                                className="grid size-6 shrink-0 place-items-center rounded-md text-espresso/40 transition hover:bg-stone-200/60 hover:text-espresso"
+                                className="grid size-8 shrink-0 place-items-center rounded-md text-espresso/40 transition hover:bg-stone-200/60 hover:text-espresso sm:size-6"
                               >
                                 <X className="size-3.5" />
                               </button>
@@ -631,253 +683,255 @@ export default function SiteHeader() {
               )}
             </button>
           </div>
+        </div>
+      </header>
 
-          {/* Mobile & Tablet Navigation Drawer */}
-          {openMenu === "mobile" && (
-            <div
-              id="mobile-nav-drawer"
-              role="dialog"
-              aria-label="Mobile navigation menu"
-              className="pwa-mobile-menu-top fixed inset-x-3 z-50 max-h-[calc(100dvh-152px)] overflow-y-auto rounded-xl border border-espresso/18 bg-white p-3.5 shadow-[5px_5px_0_0_rgba(35,26,18,0.1)] lg:hidden"
+      {/* Mobile & Tablet Navigation Drawer (rendered outside <header> for reliable viewport fixed positioning) */}
+      {openMenu === "mobile" && (
+        <div
+          ref={mobileDrawerRef}
+          id="mobile-nav-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation menu"
+          className="pwa-mobile-menu-top fixed inset-x-3 z-[60] max-h-[calc(100dvh-5.5rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] overflow-y-auto overscroll-contain rounded-xl border border-espresso/18 bg-white p-3.5 shadow-[5px_5px_0_0_rgba(35,26,18,0.12)] lg:hidden"
+        >
+          <p className="px-2.5 pb-1.5 text-xs font-semibold text-espresso/55">
+            Explore KapeWhere
+          </p>
+
+          <nav aria-label="Mobile navigation" className="space-y-1">
+            <Link
+              href="/"
+              onClick={handleBrandClick}
+              aria-current={isHomeRoute ? "page" : undefined}
+              className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${isHomeRoute
+                ? "bg-espresso/[0.08] font-semibold text-espresso"
+                : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
+                }`}
             >
-              <p className="px-2.5 pb-1.5 text-xs font-semibold text-espresso/55">
-                Explore KapeWhere
-              </p>
+              <span className="inline-flex items-center gap-2.5">
+                <BrandLogo variant="mark" alt="" className="h-4 w-auto" />
+                <span>Home</span>
+              </span>
+              <span className="text-[11px] font-normal text-espresso/45">
+                Overview
+              </span>
+            </Link>
 
-              <nav aria-label="Mobile navigation" className="space-y-1">
-                <Link
-                  href="/"
-                  onClick={handleBrandClick}
-                  aria-current={isHomeRoute ? "page" : undefined}
-                  className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${isHomeRoute
-                    ? "bg-espresso/[0.08] font-semibold text-espresso"
-                    : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
-                    }`}
-                >
-                  <span className="inline-flex items-center gap-2.5">
-                    <BrandLogo variant="mark" alt="" className="h-4 w-auto" />
-                    <span>Home</span>
-                  </span>
-                  <span className="text-[11px] font-normal text-espresso/45">
-                    Overview
-                  </span>
-                </Link>
+            <Link
+              href="/explore"
+              onClick={(event) => handleExploreClick(event, true)}
+              aria-current={
+                isExploreRoute && !openNowActive ? "page" : undefined
+              }
+              className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${isExploreRoute && !openNowActive
+                ? "bg-espresso/[0.08] font-semibold text-espresso"
+                : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
+                }`}
+            >
+              <span className="inline-flex items-center gap-2.5">
+                <Compass className="size-4 text-caramel" />
+                <span>Explore</span>
+              </span>
+              <span className="text-[11px] font-normal text-espresso/45">
+                Map &amp; routes
+              </span>
+            </Link>
+
+            <Link
+              href="/cafes"
+              onClick={() => setOpenMenu(null)}
+              aria-current={isCafesRoute ? "page" : undefined}
+              className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${isCafesRoute
+                ? "bg-espresso/[0.08] font-semibold text-espresso"
+                : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
+                }`}
+            >
+              <span className="inline-flex items-center gap-2.5">
+                <MapPin className="size-4 text-caramel" />
+                <span>All Cafés</span>
+              </span>
+              <span className="text-[11px] font-normal text-espresso/45">
+                By district
+              </span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={handleOpenNowToggle}
+              aria-pressed={isExploreRoute && openNowActive}
+              className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm transition ${isExploreRoute && openNowActive
+                ? "bg-emerald-50 font-semibold text-emerald-900"
+                : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
+                }`}
+            >
+              <span>Open now</span>
+              <span
+                className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${isExploreRoute && openNowActive
+                  ? "bg-emerald-700 text-white"
+                  : "bg-stone-100 text-espresso/60"
+                  }`}
+              >
+                {isExploreRoute && openNowActive ? "On" : "Off"}
+              </span>
+            </button>
+
+            <Link
+              href="/suggest"
+              onClick={() => setOpenMenu(null)}
+              aria-current={isSuggestRoute ? "page" : undefined}
+              className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${isSuggestRoute
+                ? "bg-espresso/[0.08] font-semibold text-espresso"
+                : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
+                }`}
+            >
+              <span className="inline-flex items-center gap-2.5">
+                <Plus className="size-4 text-caramel" />
+                <span>Suggest a cafe</span>
+              </span>
+              <span className="text-[11px] font-normal text-espresso/45">
+                Add a spot
+              </span>
+            </Link>
+
+            <Link
+              href="/blog"
+              onClick={() => setOpenMenu(null)}
+              aria-current={isBlogRoute ? "page" : undefined}
+              className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${isBlogRoute
+                ? "bg-espresso/[0.08] font-semibold text-espresso"
+                : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
+                }`}
+            >
+              <span className="inline-flex items-center gap-2.5">
+                <BookOpen className="size-4 text-caramel" />
+                <span>Blog</span>
+              </span>
+              <span className="text-xs font-normal text-espresso/50">
+                Field notes
+              </span>
+            </Link>
+
+            <Link
+              href="/about"
+              onClick={() => setOpenMenu(null)}
+              aria-current={isAboutRoute ? "page" : undefined}
+              className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${isAboutRoute
+                ? "bg-espresso/[0.08] font-semibold text-espresso"
+                : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
+                }`}
+            >
+              <span className="inline-flex items-center gap-2.5">
+                <Info className="size-4 text-caramel" />
+                <span>About</span>
+              </span>
+              <span className="text-[11px] font-normal text-espresso/45">
+                How it works
+              </span>
+            </Link>
+
+            <Link
+              href="/faq"
+              onClick={() => setOpenMenu(null)}
+              aria-current={isFaqRoute ? "page" : undefined}
+              className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${isFaqRoute
+                ? "bg-espresso/[0.08] font-semibold text-espresso"
+                : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
+                }`}
+            >
+              <span className="inline-flex items-center gap-2.5">
+                <HelpCircle className="size-4 text-caramel" />
+                <span>FAQ</span>
+              </span>
+              <span className="text-[11px] font-normal text-espresso/45">
+                Answers
+              </span>
+            </Link>
+          </nav>
+
+          <div className="mt-3 border-t border-espresso/12 pt-3">
+            <p className="px-2.5 pb-2 text-xs font-semibold text-espresso/55">
+              Account
+            </p>
+
+            {auth.user ? (
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2.5 rounded-xl bg-stone-50 px-3 py-2">
+                  {auth.user.avatarUrl ? (
+                    <Image
+                      src={auth.user.avatarUrl}
+                      alt={auth.user.name}
+                      width={32}
+                      height={32}
+                      className="size-8 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="grid size-8 place-items-center rounded-full bg-espresso text-xs font-bold text-cream">
+                      {auth.user.name.charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-display text-xs font-bold text-espresso">
+                      {auth.user.name}
+                    </p>
+                    {auth.user.email && (
+                      <p className="truncate text-[11px] text-espresso/60">
+                        {auth.user.email}
+                      </p>
+                    )}
+                  </div>
+                </div>
 
                 <Link
-                  href="/explore"
-                  onClick={(event) => handleExploreClick(event, true)}
-                  aria-current={
-                    isExploreRoute && !openNowActive ? "page" : undefined
-                  }
-                  className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${isExploreRoute && !openNowActive
-                    ? "bg-espresso/[0.08] font-semibold text-espresso"
-                    : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
-                    }`}
-                >
-                  <span className="inline-flex items-center gap-2.5">
-                    <Compass className="size-4 text-caramel" />
-                    <span>Explore</span>
-                  </span>
-                  <span className="text-[11px] font-normal text-espresso/45">
-                    Map &amp; routes
-                  </span>
-                </Link>
-
-                <Link
-                  href="/cafes"
+                  href="/me"
                   onClick={() => setOpenMenu(null)}
-                  aria-current={isCafesRoute ? "page" : undefined}
-                  className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${isCafesRoute
-                    ? "bg-espresso/[0.08] font-semibold text-espresso"
-                    : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
-                    }`}
+                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-espresso transition hover:bg-stone-100"
                 >
-                  <span className="inline-flex items-center gap-2.5">
-                    <MapPin className="size-4 text-caramel" />
-                    <span>All Cafés</span>
-                  </span>
-                  <span className="text-[11px] font-normal text-espresso/45">
-                    By district
-                  </span>
+                  <span>My saved &amp; suggestions</span>
+                  {savedCafes.length > 0 && (
+                    <span className="font-mono text-[11px] text-espresso/60">
+                      {savedCafes.length}
+                    </span>
+                  )}
                 </Link>
 
                 <button
                   type="button"
-                  onClick={handleOpenNowToggle}
-                  aria-pressed={isExploreRoute && openNowActive}
-                  className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm transition ${isExploreRoute && openNowActive
-                    ? "bg-emerald-50 font-semibold text-emerald-900"
-                    : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
-                    }`}
+                  onClick={() => {
+                    setOpenMenu(null);
+                    void signOutUser().then(() => router.refresh());
+                  }}
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-espresso/70 transition hover:bg-stone-100 hover:text-espresso"
                 >
-                  <span>Open now</span>
-                  <span
-                    className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${isExploreRoute && openNowActive
-                      ? "bg-emerald-700 text-white"
-                      : "bg-stone-100 text-espresso/60"
-                      }`}
-                  >
-                    {isExploreRoute && openNowActive ? "On" : "Off"}
-                  </span>
+                  <LogOut className="size-3.5" />
+                  Sign out
                 </button>
-
-                <Link
-                  href="/suggest"
-                  onClick={() => setOpenMenu(null)}
-                  aria-current={isSuggestRoute ? "page" : undefined}
-                  className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${isSuggestRoute
-                    ? "bg-espresso/[0.08] font-semibold text-espresso"
-                    : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
-                    }`}
-                >
-                  <span className="inline-flex items-center gap-2.5">
-                    <Plus className="size-4 text-caramel" />
-                    <span>Suggest a cafe</span>
-                  </span>
-                  <span className="text-[11px] font-normal text-espresso/45">
-                    Add a spot
-                  </span>
-                </Link>
-
-                <Link
-                  href="/blog"
-                  onClick={() => setOpenMenu(null)}
-                  aria-current={isBlogRoute ? "page" : undefined}
-                  className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${isBlogRoute
-                    ? "bg-espresso/[0.08] font-semibold text-espresso"
-                    : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
-                    }`}
-                >
-                  <span className="inline-flex items-center gap-2.5">
-                    <BookOpen className="size-4 text-caramel" />
-                    <span>Blog</span>
-                  </span>
-                  <span className="text-xs font-normal text-espresso/50">
-                    Field notes
-                  </span>
-                </Link>
-
-                <Link
-                  href="/about"
-                  onClick={() => setOpenMenu(null)}
-                  aria-current={isAboutRoute ? "page" : undefined}
-                  className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${isAboutRoute
-                    ? "bg-espresso/[0.08] font-semibold text-espresso"
-                    : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
-                    }`}
-                >
-                  <span className="inline-flex items-center gap-2.5">
-                    <Info className="size-4 text-caramel" />
-                    <span>About</span>
-                  </span>
-                  <span className="text-[11px] font-normal text-espresso/45">
-                    How it works
-                  </span>
-                </Link>
-
-                <Link
-                  href="/faq"
-                  onClick={() => setOpenMenu(null)}
-                  aria-current={isFaqRoute ? "page" : undefined}
-                  className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${isFaqRoute
-                    ? "bg-espresso/[0.08] font-semibold text-espresso"
-                    : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
-                    }`}
-                >
-                  <span className="inline-flex items-center gap-2.5">
-                    <HelpCircle className="size-4 text-caramel" />
-                    <span>FAQ</span>
-                  </span>
-                  <span className="text-[11px] font-normal text-espresso/45">
-                    Answers
-                  </span>
-                </Link>
-              </nav>
-
-              <div className="mt-3 border-t border-espresso/12 pt-3">
-                <p className="px-2.5 pb-2 text-xs font-semibold text-espresso/55">
-                  Account
-                </p>
-
-                {auth.user ? (
-                  <div className="space-y-1.5">
-                    <div className="flex items-center gap-2.5 rounded-xl bg-stone-50 px-3 py-2">
-                      {auth.user.avatarUrl ? (
-                        <Image
-                          src={auth.user.avatarUrl}
-                          alt={auth.user.name}
-                          width={32}
-                          height={32}
-                          className="size-8 rounded-full object-cover"
-                        />
-                      ) : (
-                        <span className="grid size-8 place-items-center rounded-full bg-espresso text-xs font-bold text-cream">
-                          {auth.user.name.charAt(0).toUpperCase()}
-                        </span>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-display text-xs font-bold text-espresso">
-                          {auth.user.name}
-                        </p>
-                        {auth.user.email && (
-                          <p className="truncate text-[11px] text-espresso/60">
-                            {auth.user.email}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    <Link
-                      href="/me"
-                      onClick={() => setOpenMenu(null)}
-                      className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-espresso transition hover:bg-stone-100"
-                    >
-                      <span>My saved &amp; suggestions</span>
-                      {savedCafes.length > 0 && (
-                        <span className="font-mono text-[11px] text-espresso/60">
-                          {savedCafes.length}
-                        </span>
-                      )}
-                    </Link>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOpenMenu(null);
-                        void signOutUser().then(() => router.refresh());
-                      }}
-                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-espresso/70 transition hover:bg-stone-100 hover:text-espresso"
-                    >
-                      <LogOut className="size-3.5" />
-                      Sign out
-                    </button>
-                  </div>
-                ) : (
-                  <div className="px-1">
-                    <p className="px-1.5 text-xs leading-5 text-espresso/65">
-                      Sign in with Google to save cafes across devices and
-                      suggest new spots.
-                    </p>
-                    {authError && (
-                      <p
-                        role="alert"
-                        className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] text-amber-900"
-                      >
-                        {authError}
-                      </p>
-                    )}
-                    <GoogleSignInButton
-                      variant="primary"
-                      className="mt-2.5 h-10 w-full text-xs"
-                      onError={(message) => setAuthError(message)}
-                    />
-                  </div>
-                )}
               </div>
-            </div>
-          )}
+            ) : (
+              <div className="px-1">
+                <p className="px-1.5 text-xs leading-5 text-espresso/65">
+                  Sign in with Google to save cafes across devices and
+                  suggest new spots.
+                </p>
+                {authError && (
+                  <p
+                    role="alert"
+                    className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] text-amber-900"
+                  >
+                    {authError}
+                  </p>
+                )}
+                <GoogleSignInButton
+                  variant="primary"
+                  className="mt-2.5 h-10 w-full text-xs"
+                  onError={(message) => setAuthError(message)}
+                />
+              </div>
+            )}
+          </div>
         </div>
-      </header>
+      )}
       <SignInPromptModal />
     </>
   );

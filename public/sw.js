@@ -4,7 +4,7 @@
  * This file is served with no-cache by next.config.ts, so browsers pick up the
  * new worker on the next visit and show the in-app update prompt.
  */
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 
 const PRECACHE_CACHE = `kapewhere-precache-${CACHE_VERSION}`;
 const PAGE_CACHE = `kapewhere-pages-${CACHE_VERSION}`;

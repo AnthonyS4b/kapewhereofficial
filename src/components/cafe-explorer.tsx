@@ -563,8 +563,11 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
         if (error.code === error.PERMISSION_DENIED) {
           setPermissionState("denied");
         }
-        const message =
-          error.code === error.PERMISSION_DENIED
+        const insecureContext =
+          typeof window !== "undefined" && !window.isSecureContext;
+        const message = insecureContext
+          ? "Location access requires HTTPS on mobile browsers. Pick an area below or drag the map instead."
+          : error.code === error.PERMISSION_DENIED
             ? "Location permission was denied. Allow access in browser settings or pick an area below."
             : error.code === error.TIMEOUT
               ? "Getting your location timed out. Try again or pick an area below."
@@ -1597,10 +1600,18 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                       <article
                         key={cafe.id}
                         onClick={() => selectNearbyCafe(cafe.id)}
-                        onMouseEnter={() => setHoveredId(cafe.id)}
-                        onMouseLeave={() =>
-                          setHoveredId((cur) => (cur === cafe.id ? null : cur))
-                        }
+                        onPointerEnter={(event) => {
+                          if (event.pointerType === "mouse") {
+                            setHoveredId(cafe.id);
+                          }
+                        }}
+                        onPointerLeave={(event) => {
+                          if (event.pointerType === "mouse") {
+                            setHoveredId((cur) =>
+                              cur === cafe.id ? null : cur,
+                            );
+                          }
+                        }}
                         className={`group flex cursor-pointer flex-col justify-between rounded-xl border bg-white p-3.5 transition ${
                           isSelected
                             ? "border-caramel ring-2 ring-caramel/20"
@@ -1645,14 +1656,14 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                           )}
                         </div>
 
-                        <div className="mt-3 flex items-center justify-between gap-2 border-t border-espresso/10 pt-2.5">
+                        <div className="mt-3 flex items-center justify-between gap-2 border-t border-espresso/10 pt-2">
                           <button
                             type="button"
                             onClick={(event) => {
                               event.stopPropagation();
                               selectNearbyCafe(cafe.id);
                             }}
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-espresso transition group-hover:text-caramel-ink"
+                            className="inline-flex min-h-9 items-center gap-1.5 py-1 text-xs font-semibold text-espresso transition group-hover:text-caramel-ink sm:min-h-0"
                           >
                             <Navigation className="size-3.5 text-caramel" />
                             Route &amp; details
@@ -1661,7 +1672,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                             href={buildSuggestUrlFromNearby(cafe)}
                             onClick={(event) => event.stopPropagation()}
                             aria-label={`Add cafe details for ${cafe.name}`}
-                            className="inline-flex items-center gap-1 text-xs font-medium text-caramel-ink transition hover:text-espresso"
+                            className="inline-flex min-h-9 items-center gap-1 py-1 text-xs font-medium text-caramel-ink transition hover:text-espresso sm:min-h-0"
                           >
                             <Plus className="size-3" />
                             Add specs

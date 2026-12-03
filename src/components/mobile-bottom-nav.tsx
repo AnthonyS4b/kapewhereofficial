@@ -70,7 +70,7 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile app navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-espresso/12 bg-[#FAF7F2]/92 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-8px_24px_-12px_rgba(35,26,18,0.14)] backdrop-blur-xl supports-[backdrop-filter]:bg-[#FAF7F2]/85 lg:hidden print:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-espresso/12 bg-[#FAF7F2]/92 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-8px_24px_-12px_rgba(35,26,18,0.14)] backdrop-blur-xl supports-[backdrop-filter]:bg-[#FAF7F2]/85 lg:hidden print:hidden"
     >
       <ul className="mx-auto grid h-16 max-w-lg grid-cols-5 items-center px-1.5">
         {TABS.map((tab) => {

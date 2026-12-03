@@ -155,8 +155,11 @@ export default function DirectionsPanel({
       },
       (geoErr) => {
         if (!mountedRef.current || geoId !== geoRequestIdRef.current) return;
-        const message =
-          geoErr.code === geoErr.PERMISSION_DENIED
+        const insecureContext =
+          typeof window !== "undefined" && !window.isSecureContext;
+        const message = insecureContext
+          ? "Browser GPS requires HTTPS on mobile. Use Open in Google Maps instead."
+          : geoErr.code === geoErr.PERMISSION_DENIED
             ? "Location permission denied. Allow location access and try again."
             : geoErr.code === geoErr.TIMEOUT
               ? "Getting your location timed out. Try again."
@@ -760,7 +763,7 @@ function ModeButton({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition ${
+      className={`inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition sm:h-8 ${
         active
           ? "bg-espresso text-cream shadow-sm"
           : "text-espresso/60 hover:text-espresso"

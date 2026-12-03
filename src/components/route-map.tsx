@@ -376,7 +376,7 @@ export default function RouteMap({
     <div
       className={
         isExpanded
-          ? "fixed inset-0 z-50 bg-[#e9e3d8]"
+          ? "fixed inset-0 z-[70] bg-[#e9e3d8]"
           : `relative w-full bg-[#e9e3d8] ${className}`
       }
     >
@@ -387,11 +387,15 @@ export default function RouteMap({
         aria-label={`${mode === "walking" ? "Walking" : "Driving"} route to ${cafe.name}`}
       />
 
-      <div className="pointer-events-none absolute left-2.5 top-2.5 z-10 flex flex-wrap items-center gap-1.5">
+      <div
+        className={`pointer-events-none absolute left-2.5 right-14 z-10 flex flex-wrap items-center gap-1.5 ${
+          isExpanded ? "top-[calc(0.625rem+env(safe-area-inset-top,0px))]" : "top-2.5"
+        }`}
+      >
         <button
           type="button"
           onClick={handleFullRoute}
-          className="pointer-events-auto inline-flex h-8 items-center gap-1 rounded-lg border border-espresso/15 bg-white/92 px-2.5 text-[11px] font-semibold text-espresso shadow-sm backdrop-blur-sm transition hover:bg-white"
+          className="pointer-events-auto inline-flex h-9 items-center gap-1 rounded-lg border border-espresso/15 bg-white/92 px-2.5 text-[11px] font-semibold text-espresso shadow-sm backdrop-blur-sm transition hover:bg-white sm:h-8"
         >
           <Route className="size-3.5 text-caramel" />
           Full route
@@ -400,7 +404,7 @@ export default function RouteMap({
           <button
             type="button"
             onClick={focusStart}
-            className="pointer-events-auto inline-flex h-8 items-center gap-1 rounded-lg border border-espresso/15 bg-white/92 px-2.5 text-[11px] font-semibold text-espresso shadow-sm backdrop-blur-sm transition hover:bg-white"
+            className="pointer-events-auto inline-flex h-9 items-center gap-1 rounded-lg border border-espresso/15 bg-white/92 px-2.5 text-[11px] font-semibold text-espresso shadow-sm backdrop-blur-sm transition hover:bg-white sm:h-8"
           >
             <LocateFixed className="size-3.5 text-blue-600" />
             Start
@@ -409,7 +413,7 @@ export default function RouteMap({
         <button
           type="button"
           onClick={focusCafe}
-          className="pointer-events-auto inline-flex h-8 items-center gap-1 rounded-lg border border-espresso/15 bg-white/92 px-2.5 text-[11px] font-semibold text-espresso shadow-sm backdrop-blur-sm transition hover:bg-white"
+          className="pointer-events-auto inline-flex h-9 items-center gap-1 rounded-lg border border-espresso/15 bg-white/92 px-2.5 text-[11px] font-semibold text-espresso shadow-sm backdrop-blur-sm transition hover:bg-white sm:h-8"
         >
           <MapPin className="size-3.5 text-caramel" />
           Cafe
@@ -422,17 +426,23 @@ export default function RouteMap({
         aria-label={isExpanded ? "Exit fullscreen map" : "Expand map fullscreen"}
         aria-pressed={isExpanded}
         title={isExpanded ? "Exit fullscreen" : "Expand map"}
-        className="absolute right-[10px] top-[76px] z-10 grid size-[29px] place-items-center rounded-[10px] border border-espresso/10 bg-white text-espresso shadow-[0_4px_12px_rgba(35,26,18,0.12)] transition hover:bg-stone-50"
+        className="absolute right-[10px] top-[76px] z-10 grid size-9 place-items-center rounded-[10px] border border-espresso/10 bg-white text-espresso shadow-[0_4px_12px_rgba(35,26,18,0.12)] transition hover:bg-stone-50 sm:size-[29px]"
       >
         {isExpanded ? (
-          <Minimize2 className="size-3.5" />
+          <Minimize2 className="size-4 sm:size-3.5" />
         ) : (
-          <Maximize2 className="size-3.5" />
+          <Maximize2 className="size-4 sm:size-3.5" />
         )}
       </button>
 
       {activeStep && activeStepIndex !== null && onSelectStep ? (
-        <div className="pointer-events-auto absolute inset-x-2.5 bottom-2.5 z-10 flex items-center gap-2 rounded-xl border border-espresso/15 bg-white/95 px-3 py-2 shadow-lg backdrop-blur-sm sm:inset-x-3 sm:bottom-3">
+        <div
+          className={`pointer-events-auto absolute inset-x-2.5 z-10 flex items-center gap-2 rounded-xl border border-espresso/15 bg-white/95 px-3 py-2 shadow-lg backdrop-blur-sm sm:inset-x-3 ${
+            isExpanded
+              ? "bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))]"
+              : "bottom-2.5 sm:bottom-3"
+          }`}
+        >
           <span className="grid size-6 shrink-0 place-items-center rounded-full bg-caramel font-mono text-[11px] font-bold text-cream">
             {activeStepIndex + 1}
           </span>
@@ -453,7 +463,7 @@ export default function RouteMap({
               disabled={activeStepIndex <= 0}
               onClick={() => onSelectStep(activeStepIndex - 1)}
               aria-label="Previous route step"
-              className="grid size-7 place-items-center rounded-lg border border-espresso/15 text-espresso transition hover:bg-stone-100 disabled:opacity-35"
+              className="grid size-9 place-items-center rounded-lg border border-espresso/15 text-espresso transition hover:bg-stone-100 disabled:opacity-35 sm:size-7"
             >
               <ChevronLeft className="size-4" />
             </button>
@@ -462,7 +472,7 @@ export default function RouteMap({
               disabled={activeStepIndex >= steps.length - 1}
               onClick={() => onSelectStep(activeStepIndex + 1)}
               aria-label="Next route step"
-              className="grid size-7 place-items-center rounded-lg border border-espresso/15 text-espresso transition hover:bg-stone-100 disabled:opacity-35"
+              className="grid size-9 place-items-center rounded-lg border border-espresso/15 text-espresso transition hover:bg-stone-100 disabled:opacity-35 sm:size-7"
             >
               <ChevronRight className="size-4" />
             </button>
@@ -473,7 +483,7 @@ export default function RouteMap({
                 fitFullRoute();
               }}
               aria-label="Close turn preview"
-              className="grid size-7 place-items-center rounded-lg text-espresso/55 transition hover:bg-stone-100 hover:text-espresso"
+              className="grid size-9 place-items-center rounded-lg text-espresso/55 transition hover:bg-stone-100 hover:text-espresso sm:size-7"
             >
               <X className="size-3.5" />
             </button>
@@ -486,7 +496,7 @@ export default function RouteMap({
           <button
             type="button"
             onClick={() => onSelectStep(0)}
-            className="absolute bottom-3 left-1/2 z-10 inline-flex h-9 -translate-x-1/2 items-center gap-1.5 rounded-full border border-espresso/15 bg-white/95 px-4 text-xs font-semibold text-espresso shadow-lg backdrop-blur-sm transition hover:bg-white"
+            className="absolute bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] left-1/2 z-10 inline-flex h-10 -translate-x-1/2 items-center gap-1.5 rounded-full border border-espresso/15 bg-white/95 px-4 text-xs font-semibold text-espresso shadow-lg backdrop-blur-sm transition hover:bg-white sm:h-9"
           >
             Preview {steps.length} turn steps
             <ChevronRight className="size-3.5 text-caramel" />

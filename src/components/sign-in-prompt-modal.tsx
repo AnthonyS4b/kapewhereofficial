@@ -31,6 +31,8 @@ export default function SignInPromptModal() {
 
   useEffect(() => {
     if (!prompt) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -41,6 +43,7 @@ export default function SignInPromptModal() {
     };
     window.addEventListener("keydown", onKeyDown, { capture: true });
     return () => {
+      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKeyDown, { capture: true });
     };
   }, [prompt]);
@@ -62,16 +65,16 @@ export default function SignInPromptModal() {
       onClick={(event) => {
         if (event.target === event.currentTarget) closeModal();
       }}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-espresso/35 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-espresso/35 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
     >
-      <div className="relative w-full max-w-md overflow-hidden rounded-t-3xl border border-espresso/10 bg-cream p-6 shadow-2xl sm:rounded-2xl">
+      <div className="relative w-full max-w-md overflow-hidden rounded-t-3xl border border-espresso/10 bg-cream px-6 pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] shadow-2xl sm:rounded-2xl sm:p-6">
         <DitherBackground variant="subtle" />
         <div className="relative">
           <button
             type="button"
             onClick={closeModal}
             aria-label="Close sign-in prompt"
-            className="absolute right-0 top-0 grid size-8 place-items-center rounded-full text-espresso/50 transition hover:bg-espresso/5 hover:text-espresso"
+            className="absolute right-0 top-0 grid size-10 place-items-center rounded-full text-espresso/50 transition hover:bg-espresso/5 hover:text-espresso sm:size-8"
           >
             <X className="size-4" />
           </button>

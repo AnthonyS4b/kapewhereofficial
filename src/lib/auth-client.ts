@@ -134,16 +134,20 @@ export async function signInWithGoogle(nextPath?: string): Promise<string | null
   );
   const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(targetNext)}`;
 
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo },
-  });
+  try {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo },
+    });
 
-  if (error) {
-    return error.message || "Could not start Google sign-in. Try again.";
+    if (error) {
+      return error.message || "Could not start Google sign-in. Try again.";
+    }
+
+    return null;
+  } catch {
+    return "Could not reach Google sign-in. Check your connection and try again.";
   }
-
-  return null;
 }
 
 export async function signOutUser(): Promise<void> {

@@ -96,6 +96,7 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
   const [areaLabel, setAreaLabel] = useState<string | null>(null);
   const [locating, setLocating] = useState(true);
   const [geoDenied, setGeoDenied] = useState(false);
+  const [geoNotice, setGeoNotice] = useState<string | null>(null);
 
   const [nearbyState, setNearbyState] = useState<{
     key: string;
@@ -117,17 +118,21 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
-  const requestGps = useCallback(() => {
+  const requestGps = useCallback((showErrorNotice = false) => {
     const requestId = ++gpsRequestIdRef.current;
 
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
       setLocating(false);
       setGeoDenied(true);
+      if (showErrorNotice) {
+        setGeoNotice("GPS isn't available in this browser. Pick a district or drag the map.");
+      }
       return;
     }
 
     setLocating(true);
     setGeoDenied(false);
+    setGeoNotice(null);
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
@@ -142,11 +147,23 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
         setSelectedId(null);
         setLocating(false);
         setGeoDenied(false);
+        setGeoNotice(null);
       },
-      () => {
+      (err) => {
         if (requestId !== gpsRequestIdRef.current) return;
         setLocating(false);
         setGeoDenied(true);
+        if (showErrorNotice) {
+          const insecureContext =
+            typeof window !== "undefined" && !window.isSecureContext;
+          setGeoNotice(
+            insecureContext
+              ? "GPS requires HTTPS on mobile browsers. Drag the map or pick a district instead."
+              : err.code === err.PERMISSION_DENIED
+                ? "Location access is blocked. Allow location in browser settings or drag the map."
+                : "Couldn't get your GPS right now. Try again or drag the map.",
+          );
+        }
       },
       { enableHighAccuracy: false, timeout: 9000, maximumAge: 60_000 },
     );
@@ -154,7 +171,7 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
-      requestGps();
+      requestGps(false);
     });
     return () => {
       window.cancelAnimationFrame(frame);
@@ -169,6 +186,7 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
     setAreaLabel(preset.name);
     setSelectedId(null);
     setGeoDenied(false);
+    setGeoNotice(null);
   }, []);
 
   const handleSearchArea = useCallback((center: Coordinates) => {
@@ -177,6 +195,7 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
     setActiveCenter(center);
     setAreaLabel(null);
     setSelectedId(null);
+    setGeoNotice(null);
   }, []);
 
   // Reverse-geocode live GPS or dragged map center into a real city/province label (e.g. Dasmariñas · Cavite).
@@ -417,9 +436,9 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <button
             type="button"
-            onClick={requestGps}
+            onClick={() => requestGps(true)}
             title="Use my current GPS location"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-900 transition hover:border-emerald-300 hover:bg-emerald-100/70"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 text-[11px] font-semibold text-emerald-900 transition hover:border-emerald-300 hover:bg-emerald-100/70 sm:h-auto sm:py-0.5"
           >
             {locating ? (
               <Loader2 className="size-3 animate-spin text-emerald-700" />
@@ -439,12 +458,12 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
           {!locating && !isUsingGps && (
             <button
               type="button"
-              onClick={requestGps}
+              onClick={() => requestGps(true)}
               aria-label="Center on my GPS location"
               title="Center on my GPS location"
-              className="grid size-7 shrink-0 place-items-center rounded-full border border-espresso/12 bg-white text-caramel transition hover:border-espresso/30 hover:text-espresso sm:size-6"
+              className="grid size-8 shrink-0 place-items-center rounded-full border border-espresso/12 bg-white text-caramel transition hover:border-espresso/30 hover:text-espresso sm:size-6"
             >
-              <LocateFixed className="size-3" />
+              <LocateFixed className="size-3.5 sm:size-3" />
             </button>
           )}
         </div>
@@ -469,7 +488,7 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setTab(item.id)}
-                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${active
+                className={`rounded-lg px-2.5 py-2 text-[11px] font-semibold transition sm:py-1 ${active
                     ? "bg-white text-espresso shadow-2xs"
                     : "text-espresso/60 hover:text-espresso"
                   }`}
@@ -480,6 +499,22 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
           })}
         </div>
       </div>
+
+      {geoNotice && activeCenter && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-2 border-b border-amber-200/80 bg-amber-50 px-3.5 py-2 text-[11px] text-amber-950 sm:px-4"
+        >
+          <span>{geoNotice}</span>
+          <button
+            type="button"
+            onClick={() => setGeoNotice(null)}
+            className="shrink-0 font-semibold text-amber-900 underline underline-offset-2"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Prompt when browser GPS is off and no area has been chosen yet */}
       {!activeCenter && !locating ? (
@@ -496,8 +531,8 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
             </p>
             <button
               type="button"
-              onClick={requestGps}
-              className="mt-3.5 inline-flex h-9 items-center gap-1.5 rounded-xl bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90"
+              onClick={() => requestGps(true)}
+              className="mt-3.5 inline-flex h-10 items-center gap-1.5 rounded-xl bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90 sm:h-9"
             >
               <LocateFixed className="size-3.5 text-amber-300" />
               Use my current location

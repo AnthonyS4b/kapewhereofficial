@@ -16,22 +16,22 @@ const FIELD_CHECKS = [
   {
     title: "Live Manila opening hours",
     detail:
-      "Curated schedules and OpenStreetMap opening_hours rules run against Asia/Manila time, catching past-midnight closes and closed weekdays.",
+      "Curated schedules and OpenStreetMap opening hours rules run against Asia/Manila time, catching past midnight closes and closed weekdays.",
   },
   {
     title: "Street walking and driving routes",
     detail:
-      "Compare pedestrian walking time against driving time with turn-by-turn Valhalla steps synced straight onto the map.",
+      "Compare pedestrian walking time against driving time with turn by turn Valhalla steps synced straight onto the map.",
   },
   {
     title: "Five-factor work and study specs",
     detail:
-      "Wi-Fi speed in Mbps, wall outlet coverage, ambient room noise, laptop policy, and an estimated three-hour stay cost.",
+      "Wi-Fi speed in Mbps, wall outlet coverage, ambient room noise, laptop policy, and an estimated three hour stay cost.",
   },
   {
     title: "Curated picks beside nationwide pins",
     detail:
-      "Work-rated cafes sit alongside live OpenStreetMap coffee shops across the Philippines, with moderated edits when hours shift.",
+      "Work rated cafes sit alongside live OpenStreetMap coffee shops across the Philippines, with moderated edits when hours shift.",
   },
 ] as const;
 
@@ -57,7 +57,7 @@ export default async function LandingPage() {
 
               <p className="mt-4 max-w-[50ch] text-base leading-7 text-espresso/75 sm:text-[17px]">
                 Live Philippine opening hours, walking and driving directions,
-                verified outlet access, and honest three-hour stay budgets on
+                verified outlet access, and honest three hour stay budgets on
                 one neighborhood map.
               </p>
 
@@ -103,7 +103,37 @@ export default async function LandingPage() {
             </Link>
           </div>
 
+<<<<<<< HEAD
           <CorridorDirectory />
+=======
+          <div className="mt-7 grid grid-cols-[minmax(0,1fr)] border-y border-espresso/15 bg-cream/60 lg:grid-cols-2">
+            {STARTER_AREAS.map((area, index) => (
+              <Link
+                key={area.name}
+                href={`/explore?preset=${encodeURIComponent(area.name)}`}
+                className={`group flex items-center justify-between gap-4 border-espresso/12 px-4 py-4 transition hover:bg-white sm:px-5 ${index < STARTER_AREAS.length - 1 ? "border-b" : ""
+                  } ${index >= STARTER_AREAS.length - 2 ? "lg:border-b-0" : ""} ${index % 2 === 0 ? "lg:border-r" : ""
+                  }`}
+              >
+                <div className="min-w-0">
+                  <h3 className="font-display text-lg font-bold text-espresso transition group-hover:text-caramel-ink">
+                    {area.name}
+                  </h3>
+                  <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-espresso/65 sm:truncate">
+                    {area.tagline}
+                  </p>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-3">
+                  <span className="hidden font-mono text-[11px] text-espresso/55 sm:inline">
+                    {area.lat.toFixed(2)}°N, {area.lng.toFixed(2)}°E
+                  </span>
+                  <ArrowUpRight className="size-4 text-espresso/40 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-caramel-ink" />
+                </div>
+              </Link>
+            ))}
+          </div>
+>>>>>>> 4c2c39375ab6fdec9cde281c552c4229bfd12d6e
         </div>
       </section>
 
@@ -118,7 +148,7 @@ export default async function LandingPage() {
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-espresso/70">
                   Every curated listing breaks down Wi-Fi speed, power outlets,
-                  ambient noise, and estimated three-hour spend.
+                  ambient noise, and estimated three hour spend.
                 </p>
               </div>
 

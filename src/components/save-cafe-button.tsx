@@ -54,6 +54,7 @@ export function SaveCafeButton({
 
   const handleToggle = useCallback(
     (event: React.MouseEvent<HTMLButtonElement>) => {
+      event.preventDefault();
       event.stopPropagation();
       if (!auth.user) {
         openSignInPrompt({ reason: "save", cafe });
