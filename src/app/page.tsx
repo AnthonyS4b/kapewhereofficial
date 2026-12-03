@@ -103,37 +103,7 @@ export default async function LandingPage() {
             </Link>
           </div>
 
-<<<<<<< HEAD
           <CorridorDirectory />
-=======
-          <div className="mt-7 grid grid-cols-[minmax(0,1fr)] border-y border-espresso/15 bg-cream/60 lg:grid-cols-2">
-            {STARTER_AREAS.map((area, index) => (
-              <Link
-                key={area.name}
-                href={`/explore?preset=${encodeURIComponent(area.name)}`}
-                className={`group flex items-center justify-between gap-4 border-espresso/12 px-4 py-4 transition hover:bg-white sm:px-5 ${index < STARTER_AREAS.length - 1 ? "border-b" : ""
-                  } ${index >= STARTER_AREAS.length - 2 ? "lg:border-b-0" : ""} ${index % 2 === 0 ? "lg:border-r" : ""
-                  }`}
-              >
-                <div className="min-w-0">
-                  <h3 className="font-display text-lg font-bold text-espresso transition group-hover:text-caramel-ink">
-                    {area.name}
-                  </h3>
-                  <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-espresso/65 sm:truncate">
-                    {area.tagline}
-                  </p>
-                </div>
-
-                <div className="flex shrink-0 items-center gap-3">
-                  <span className="hidden font-mono text-[11px] text-espresso/55 sm:inline">
-                    {area.lat.toFixed(2)}°N, {area.lng.toFixed(2)}°E
-                  </span>
-                  <ArrowUpRight className="size-4 text-espresso/40 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-caramel-ink" />
-                </div>
-              </Link>
-            ))}
-          </div>
->>>>>>> 4c2c39375ab6fdec9cde281c552c4229bfd12d6e
         </div>
       </section>
 
