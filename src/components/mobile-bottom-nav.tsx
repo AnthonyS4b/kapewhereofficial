@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-<<<<<<< Updated upstream
 import { useSyncExternalStore, type MouseEvent } from "react";
 import { Coffee, Compass, Home, PlusCircle, User } from "lucide-react";
 import { useAuthSession } from "@/lib/auth-client";
@@ -14,11 +13,6 @@ import {
   subscribeAreaIndicator,
 } from "@/lib/explorer-nav";
 import { useSavedCafes } from "@/lib/saved-cafes";
-=======
-import type { MouseEvent } from "react";
-import { Coffee, Compass, Home, PlusCircle, User } from "lucide-react";
-import { RESET_EXPLORER_EVENT } from "@/lib/explorer-nav";
->>>>>>> Stashed changes
 
 const TABS = [
   { href: "/", label: "Home", icon: Home, match: (p: string) => p === "/" },
@@ -73,31 +67,10 @@ export default function MobileBottomNav() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function handleTabClick(
-    event: MouseEvent<HTMLAnchorElement>,
-    href: (typeof TABS)[number]["href"],
-  ) {
-    if (href === "/" && pathname === "/") {
-      event.preventDefault();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      return;
-    }
-
-    if (href === "/explore" && pathname === "/explore") {
-      event.preventDefault();
-      window.dispatchEvent(new Event(RESET_EXPLORER_EVENT));
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }
-
   return (
     <nav
       aria-label="Mobile app navigation"
-<<<<<<< Updated upstream
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-espresso/12 bg-[#FAF7F2]/92 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-8px_24px_-12px_rgba(35,26,18,0.14)] backdrop-blur-xl supports-[backdrop-filter]:bg-[#FAF7F2]/85 lg:hidden print:hidden"
-=======
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-espresso/15 bg-cream/95 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-4px_16px_rgba(35,26,18,0.06)] backdrop-blur-md lg:hidden"
->>>>>>> Stashed changes
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-espresso/12 bg-[#FAF7F2]/92 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-8px_24px_-12px_rgba(35,26,18,0.14)] backdrop-blur-xl supports-[backdrop-filter]:bg-[#FAF7F2]/85 lg:hidden print:hidden"
     >
       <ul className="mx-auto grid h-16 max-w-lg grid-cols-5 items-center px-1.5">
         {TABS.map((tab) => {
