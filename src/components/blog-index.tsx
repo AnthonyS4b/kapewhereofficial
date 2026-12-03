@@ -94,7 +94,7 @@ export default function BlogIndex() {
         <article className="mt-7 overflow-hidden rounded-xl border border-espresso/18 bg-white shadow-[5px_5px_0_0_rgba(35,26,18,0.08)]">
           <Link
             href={`/blog/${leadPost.slug}`}
-            className="group grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]"
+            className="group grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]"
           >
             <div className="relative aspect-[16/10] overflow-hidden bg-latte lg:aspect-auto lg:min-h-[320px]">
               <Image

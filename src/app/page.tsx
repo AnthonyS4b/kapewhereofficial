@@ -45,10 +45,10 @@ export default async function LandingPage() {
       {/* 1. Dispatch Hero + Live Interactive Map Instrument */}
       <section className="relative overflow-hidden border-b border-espresso/15">
         <DitherBackground variant="hero" />
-        <div className="relative mx-auto max-w-6xl px-4 pb-12 pt-8 sm:pb-16 sm:pt-12 lg:pb-20 lg:pt-14">
-          <div className="grid items-start gap-9 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:items-center lg:gap-12">
-            <div>
-              <h1 className="font-display text-4xl font-bold leading-[1.03] tracking-[-0.025em] text-espresso sm:text-5xl lg:text-[3.4rem]">
+        <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-5 sm:pb-16 sm:pt-12 lg:pb-20 lg:pt-14">
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:items-center lg:gap-12">
+            <div className="min-w-0">
+              <h1 className="font-display text-[2.15rem] font-bold leading-[1.05] tracking-[-0.025em] text-espresso sm:text-5xl lg:text-[3.4rem]">
                 Find a seat with Wi-Fi before you commute.
               </h1>
 
@@ -70,7 +70,7 @@ export default async function LandingPage() {
               </div>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <LandingProductPreview cafes={cafes} />
             </div>
           </div>
@@ -100,7 +100,7 @@ export default async function LandingPage() {
             </Link>
           </div>
 
-          <div className="mt-7 grid border-y border-espresso/15 bg-cream/60 lg:grid-cols-2">
+          <div className="mt-7 grid grid-cols-[minmax(0,1fr)] border-y border-espresso/15 bg-cream/60 lg:grid-cols-2">
             {STARTER_AREAS.map((area, index) => (
               <Link
                 key={area.name}
@@ -115,7 +115,7 @@ export default async function LandingPage() {
                   <h3 className="font-display text-lg font-bold text-espresso transition group-hover:text-caramel-ink">
                     {area.name}
                   </h3>
-                  <p className="mt-0.5 truncate text-xs leading-5 text-espresso/65">
+                  <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-espresso/65 sm:truncate">
                     {area.tagline}
                   </p>
                 </div>
@@ -188,8 +188,8 @@ export default async function LandingPage() {
 
       {/* 4. Field-Guide Spread: What KapeWhere Checks */}
       <section className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-12">
-          <figure>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-12">
+          <figure className="min-w-0">
             <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-espresso/15 bg-latte">
               <Image
                 src="/images/cafes/study-table.jpg"
@@ -205,7 +205,7 @@ export default async function LandingPage() {
             </figcaption>
           </figure>
 
-          <div>
+          <div className="min-w-0">
             <h2 className="font-display text-3xl font-bold leading-tight tracking-[-0.02em] text-espresso sm:text-4xl">
               Everything general map apps skip when you need a seat
             </h2>

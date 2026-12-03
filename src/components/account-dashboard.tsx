@@ -142,8 +142,8 @@ export default function AccountDashboard({
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:py-14">
-        <div className="grid gap-8 rounded-xl border border-espresso/18 bg-white p-6 shadow-[5px_5px_0_0_rgba(35,26,18,0.06)] sm:p-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center">
-          <div>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-8 rounded-xl border border-espresso/18 bg-white p-6 shadow-[0_10px_24px_-12px_rgba(35,26,18,0.14)] sm:p-10 sm:shadow-[5px_5px_0_0_rgba(35,26,18,0.06)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center">
+          <div className="min-w-0">
             <h1 className="font-display text-3xl font-bold leading-tight tracking-[-0.02em] text-espresso sm:text-4xl">
               Sync your cafe shortlist and contributions
             </h1>
@@ -271,9 +271,9 @@ export default function AccountDashboard({
       </div>
 
       {/* Main Two-Column Workspace */}
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-start">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-start">
         {/* Left: Saved Cafes Shortlist */}
-        <section className="rounded-xl border border-espresso/15 bg-white p-5 sm:p-6">
+        <section className="min-w-0 rounded-xl border border-espresso/15 bg-white p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
               <h2 className="flex items-center gap-2 font-display text-lg font-bold text-espresso sm:text-xl">

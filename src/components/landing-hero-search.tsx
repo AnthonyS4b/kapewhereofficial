@@ -62,18 +62,18 @@ export default function LandingHeroSearch() {
   }
 
   return (
-    <div className="mt-7">
+    <div className="mt-5 sm:mt-7">
       <form
         onSubmit={handleSubmit}
         className="flex flex-col gap-2.5 sm:flex-row"
       >
-        <div className="relative flex-1">
+        <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-espresso/45 sm:left-4" />
           <input
             type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="City, district, or cafe (e.g. Makati, Katipunan, Dasmariñas)"
+            placeholder="City, district, or cafe (e.g. Makati, Katipunan)"
             aria-label="Search city, district, or cafe"
             className="h-12 w-full rounded-xl border border-espresso/20 bg-white pl-10 pr-20 text-sm text-espresso shadow-[0_1px_0_rgba(35,26,18,0.04)] outline-none transition placeholder:text-espresso/45 focus:border-caramel focus:ring-3 focus:ring-caramel/15 sm:pl-11"
           />
@@ -83,7 +83,7 @@ export default function LandingHeroSearch() {
                 type="button"
                 onClick={() => setQuery("")}
                 aria-label="Clear search"
-                className="grid size-7 place-items-center rounded-md text-espresso/45 transition hover:bg-espresso/5 hover:text-espresso"
+                className="grid size-8 place-items-center rounded-md text-espresso/45 transition hover:bg-espresso/5 hover:text-espresso touch-manipulation"
               >
                 <X className="size-4" />
               </button>
@@ -91,7 +91,7 @@ export default function LandingHeroSearch() {
             <button
               type="submit"
               aria-label="Search on map"
-              className="inline-flex h-8 items-center gap-1 rounded-lg bg-espresso/8 px-2.5 text-xs font-semibold text-espresso transition hover:bg-espresso hover:text-cream"
+              className="inline-flex h-8 items-center gap-1 rounded-lg bg-espresso/8 px-2.5 text-xs font-semibold text-espresso transition hover:bg-espresso hover:text-cream touch-manipulation"
             >
               Go
               <ArrowRight className="size-3" />
@@ -101,21 +101,21 @@ export default function LandingHeroSearch() {
 
         <Link
           href="/explore?locate=1"
-          className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-espresso px-5 text-sm font-semibold text-cream transition hover:bg-espresso/90"
+          className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-espresso px-5 text-sm font-semibold text-cream transition hover:bg-espresso/90 touch-manipulation"
         >
           <LocateFixed className="size-4 text-amber-300" aria-hidden="true" />
           Near me
         </Link>
       </form>
 
-      <div className="no-scrollbar mt-3 flex flex-wrap gap-1.5">
+      <div className="no-scrollbar -mx-4 mt-3 flex flex-nowrap gap-1.5 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
         {QUICK_FILTERS.map((item) => {
           const Icon = item.icon;
           return (
             <Link
               key={item.label}
               href={item.href}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-espresso/14 bg-white/80 px-2.5 py-1.5 text-xs font-medium text-espresso/80 transition hover:border-espresso/30 hover:bg-white hover:text-espresso"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-espresso/14 bg-white/85 px-3 text-xs font-medium text-espresso/85 transition hover:border-espresso/30 hover:bg-white hover:text-espresso sm:h-auto sm:px-2.5 sm:py-1.5 touch-manipulation"
             >
               <Icon className="size-3.5 text-caramel" />
               {item.label}

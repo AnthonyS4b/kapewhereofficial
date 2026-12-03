@@ -172,7 +172,7 @@ export default async function CafePage({
                   )}
                 </div>
 
-                <h1 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">
+                <h1 className="mt-3 break-words font-display text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">
                   {cafe.name}
                 </h1>
 
@@ -200,12 +200,12 @@ export default async function CafePage({
               {cafe.description}
             </p>
 
-            <div className="mt-5 flex flex-wrap items-center gap-2">
+            <div className="mt-5 flex flex-wrap items-center gap-2.5">
               <DirectionsButton />
               <SaveCafeButton cafe={toSavedFromCurated(cafe)} variant="button" />
               <Link
                 href={suggestUrl}
-                className="inline-flex h-11 items-center justify-center rounded-lg border border-espresso/15 bg-white px-5 text-sm font-semibold text-espresso/75 transition hover:border-espresso/30 hover:text-espresso"
+                className="inline-flex h-11 w-full items-center justify-center rounded-lg border border-espresso/15 bg-white px-5 text-sm font-semibold text-espresso/75 transition hover:border-espresso/30 hover:text-espresso sm:w-auto"
               >
                 Suggest an edit
               </Link>

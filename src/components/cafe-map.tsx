@@ -195,7 +195,21 @@ export default function CafeMap({
 
     mapRef.current = map;
 
+    const observer =
+      typeof ResizeObserver !== "undefined" && containerRef.current
+        ? new ResizeObserver((entries) => {
+            const rect = entries[0]?.contentRect;
+            if (rect && rect.width > 0 && rect.height > 0) {
+              map.resize();
+            }
+          })
+        : null;
+    if (observer && containerRef.current) {
+      observer.observe(containerRef.current);
+    }
+
     return () => {
+      observer?.disconnect();
       map.off("moveend", onMoveEnd);
       popupRef.current?.remove();
       popupRef.current = null;
@@ -361,10 +375,10 @@ export default function CafeMap({
   const hasPins = cafes.length + nearbyCafes.length > 0 || Boolean(userLocation);
 
   return (
-    <div className="relative h-full w-full bg-[#e9e3d8]">
+    <div className="relative h-full w-full min-w-0 overflow-hidden bg-[#e9e3d8]">
       <div
         ref={containerRef}
-        className="h-full w-full"
+        className="h-full w-full min-w-0"
         role="region"
         aria-label="Map of cafes"
       />
@@ -377,15 +391,15 @@ export default function CafeMap({
             setMovedTarget(null);
             onSearchArea(next);
           }}
-          className="absolute left-1/2 top-3 z-10 inline-flex h-9 -translate-x-1/2 items-center gap-1.5 rounded-full border border-espresso/15 bg-white/95 px-3.5 text-xs font-semibold text-espresso shadow-md backdrop-blur-sm transition hover:bg-white"
+          className="absolute left-1/2 top-3 z-10 inline-flex h-9 max-w-[calc(100%-6.5rem)] -translate-x-1/2 items-center gap-1.5 truncate rounded-full border border-espresso/15 bg-white/95 px-3.5 text-xs font-semibold text-espresso shadow-md backdrop-blur-sm transition hover:bg-white"
         >
-          <Search className="size-3.5 text-caramel" />
-          Search this area
+          <Search className="size-3.5 shrink-0 text-caramel" />
+          <span className="truncate">Search this area</span>
         </button>
       ) : (
         !hasPins &&
         !searchCenter && (
-          <div className="pointer-events-none absolute left-1/2 top-3 z-10 inline-flex h-8 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-espresso/10 bg-white/90 px-3 text-[11px] font-medium text-espresso/75 shadow-sm backdrop-blur-sm">
+          <div className="pointer-events-none absolute left-1/2 top-3 z-10 inline-flex h-8 max-w-[calc(100%-6.5rem)] -translate-x-1/2 items-center gap-1.5 truncate whitespace-nowrap rounded-full border border-espresso/10 bg-white/90 px-3 text-[11px] font-medium text-espresso/75 shadow-sm backdrop-blur-sm">
             Drag map to explore any area
           </div>
         )
@@ -399,9 +413,9 @@ export default function CafeMap({
               onClick={fitAllPins}
               aria-label="Fit all pins on map"
               title="Fit all pins"
-              className="grid size-[29px] place-items-center rounded-[10px] border border-espresso/10 bg-white text-espresso shadow-[0_4px_12px_rgba(35,26,18,0.12)] transition hover:bg-stone-50"
+              className="grid size-9 place-items-center rounded-[10px] border border-espresso/10 bg-white text-espresso shadow-[0_4px_12px_rgba(35,26,18,0.12)] transition hover:bg-stone-50 sm:size-[29px]"
             >
-              <Scan className="size-3.5" />
+              <Scan className="size-4 sm:size-3.5" />
             </button>
           )}
           {userLocation && (
@@ -416,9 +430,9 @@ export default function CafeMap({
               }
               aria-label="Center map on my location"
               title="Center on me"
-              className="grid size-[29px] place-items-center rounded-[10px] border border-espresso/10 bg-white text-blue-600 shadow-[0_4px_12px_rgba(35,26,18,0.12)] transition hover:bg-stone-50"
+              className="grid size-9 place-items-center rounded-[10px] border border-espresso/10 bg-white text-blue-600 shadow-[0_4px_12px_rgba(35,26,18,0.12)] transition hover:bg-stone-50 sm:size-[29px]"
             >
-              <LocateFixed className="size-3.5" />
+              <LocateFixed className="size-4 sm:size-3.5" />
             </button>
           )}
         </div>

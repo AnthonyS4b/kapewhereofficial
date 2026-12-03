@@ -74,8 +74,8 @@ export default function AboutPage() {
       <section className="relative overflow-hidden border-b border-espresso/15 bg-[#f6f1e8]/80">
         <DitherBackground variant="subtle" />
         <div className="relative mx-auto max-w-6xl px-4 py-10 sm:py-14">
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-center lg:gap-12">
-            <div>
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-center lg:gap-12">
+            <div className="min-w-0">
               <BrandLogo variant="mark" alt="" className="h-8 w-auto" />
               <h1 className="mt-4 font-display text-4xl font-bold leading-[1.05] tracking-[-0.025em] text-espresso sm:text-5xl">
                 Built so a coffee trip isn&apos;t a guessing game.
@@ -109,8 +109,8 @@ export default function AboutPage() {
 
       {/* 2. Work Score Rubric + How KapeWhere Works */}
       <section className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14">
-          <div>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14">
+          <div className="min-w-0">
             <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-espresso sm:text-3xl">
               How the 5-point Work Score is calculated
             </h2>

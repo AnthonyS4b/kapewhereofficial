@@ -298,7 +298,7 @@ export default function SiteHeader() {
                 aria-expanded={openMenu === "saved"}
                 aria-haspopup="dialog"
                 aria-label={`Saved cafes (${visibleSaved.length})`}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition ${openMenu === "saved"
+                className={`inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition sm:h-9 sm:px-2.5 ${openMenu === "saved"
                   ? "border-espresso/25 bg-white text-espresso"
                   : "border-espresso/14 bg-white/80 text-espresso/80 hover:border-espresso/30 hover:bg-white hover:text-espresso lg:border-transparent lg:bg-transparent lg:text-espresso/75 lg:hover:border-transparent lg:hover:bg-espresso/[0.05]"
                   }`}
@@ -321,7 +321,7 @@ export default function SiteHeader() {
                 <div
                   role="dialog"
                   aria-label="Saved cafes shortlist"
-                  className="pwa-saved-menu-top fixed inset-x-3 z-50 rounded-xl border border-espresso/18 bg-white p-3.5 shadow-[5px_5px_0_0_rgba(35,26,18,0.1)] sm:absolute sm:inset-x-auto sm:right-0 sm:mt-2 sm:w-80"
+                  className="pwa-saved-menu-top fixed inset-x-3 z-50 max-h-[calc(100dvh-96px)] overflow-y-auto rounded-xl border border-espresso/18 bg-white p-3.5 shadow-[5px_5px_0_0_rgba(35,26,18,0.1)] sm:absolute sm:inset-x-auto sm:right-0 sm:mt-2 sm:max-h-none sm:w-80 sm:overflow-visible"
                 >
                   <div className="flex items-center justify-between border-b border-espresso/12 pb-2.5">
                     <p className="font-display text-sm font-bold text-espresso">
@@ -617,7 +617,7 @@ export default function SiteHeader() {
                   ? "Close navigation menu"
                   : "Open navigation menu"
               }
-              className={`grid size-9 place-items-center rounded-lg border transition lg:hidden ${openMenu === "mobile"
+              className={`grid size-10 place-items-center rounded-lg border transition sm:size-9 lg:hidden ${openMenu === "mobile"
                 ? "border-espresso bg-espresso text-cream"
                 : "border-espresso/16 bg-white text-espresso hover:border-espresso/35"
                 }`}

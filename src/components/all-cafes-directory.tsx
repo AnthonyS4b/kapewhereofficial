@@ -225,7 +225,7 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
               Open now
             </button>
 
-            <div className="relative">
+            <div className="relative flex-1 sm:flex-initial">
               <label htmlFor="directory-sort" className="sr-only">
                 Sort district cafes
               </label>
@@ -236,7 +236,7 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
                 onChange={(event) =>
                   setSortBy(event.target.value as DirectorySort)
                 }
-                className="h-10 appearance-none rounded-lg border border-espresso/18 bg-white pl-8 pr-7 text-xs font-semibold text-espresso/80 outline-none transition focus:border-caramel focus:ring-3 focus:ring-caramel/15"
+                className="h-10 w-full appearance-none rounded-lg border border-espresso/18 bg-white pl-8 pr-7 text-xs font-semibold text-espresso/80 outline-none transition focus:border-caramel focus:ring-3 focus:ring-caramel/15 sm:w-auto"
               >
                 <option value="distance">Nearest to hub</option>
                 <option value="open">Open first</option>

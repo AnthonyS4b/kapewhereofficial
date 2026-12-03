@@ -104,8 +104,8 @@ export default function NearbyCafeDetail({
         </span>
       </div>
 
-      <div className="mt-4 grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
-        <div className="order-1 rounded-xl border border-espresso/18 bg-white p-4 shadow-[5px_5px_0_0_rgba(35,26,18,0.08)] sm:p-5 lg:order-2 lg:self-start">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
+        <div className="order-1 min-w-0 rounded-xl border border-espresso/18 bg-white p-4 shadow-[0_10px_24px_-12px_rgba(35,26,18,0.16)] sm:p-5 sm:shadow-[5px_5px_0_0_rgba(35,26,18,0.08)] lg:order-2 lg:self-start">
           <DirectionsPanel
             key={cafe.id}
             cafe={{
@@ -116,11 +116,11 @@ export default function NearbyCafeDetail({
             }}
             initialOrigin={userLocation}
             prioritizeMap
-            mapClassName="h-[340px] sm:h-[430px] lg:h-[480px]"
+            mapClassName="h-[280px] sm:h-[420px] lg:h-[480px]"
           />
         </div>
 
-        <aside className="order-2 space-y-4 lg:order-1 lg:self-start">
+        <aside className="order-2 min-w-0 space-y-4 lg:order-1 lg:self-start">
           <div className="rounded-xl border border-espresso/14 bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">

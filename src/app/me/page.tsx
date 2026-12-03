@@ -28,7 +28,7 @@ function AccountFallback() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
       <div className="h-32 animate-pulse rounded-xl border border-espresso/12 bg-white/80" />
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
         <div className="h-64 animate-pulse rounded-xl border border-espresso/12 bg-white/80" />
         <div className="h-64 animate-pulse rounded-xl border border-espresso/12 bg-white/80" />
       </div>

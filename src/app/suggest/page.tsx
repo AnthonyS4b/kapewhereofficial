@@ -59,14 +59,14 @@ export default function SuggestPage({
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-10">
-          <div>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-10">
+          <div className="min-w-0">
             <Suspense fallback={<SuggestLoadingCard />}>
               <SuggestionFormWithParams searchParams={searchParams} />
             </Suspense>
           </div>
 
-          <aside className="space-y-4 lg:sticky lg:top-20">
+          <aside className="min-w-0 space-y-4 lg:sticky lg:top-20">
             <div className="rounded-xl border border-espresso/15 bg-white p-5">
               <div className="flex items-center gap-2 text-sm font-bold text-espresso">
                 <ShieldCheck className="size-4 text-emerald-700" />

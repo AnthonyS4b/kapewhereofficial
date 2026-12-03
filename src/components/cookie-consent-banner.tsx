@@ -85,7 +85,7 @@ export default function CookieConsentBanner() {
         <aside
           role="region"
           aria-label="Cookie consent"
-          className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-2xl rounded-2xl border border-espresso/15 bg-white/95 p-4 shadow-xl shadow-espresso/10 backdrop-blur sm:inset-x-4 sm:bottom-4 sm:p-5"
+          className="pwa-bottom-safe fixed inset-x-3 z-40 mx-auto max-w-xl rounded-xl border border-espresso/18 bg-white/95 p-4 shadow-[4px_4px_0_0_rgba(35,26,18,0.1)] backdrop-blur sm:inset-x-auto sm:left-4 sm:mx-0 sm:p-5"
         >
           <div className="flex flex-col gap-3.5 sm:flex-row sm:items-end sm:justify-between sm:gap-5">
             <div className="min-w-0">

@@ -208,9 +208,27 @@ export default async function BlogArticlePage({
 
       {/* Main Reading Spread */}
       <div className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start lg:gap-12">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start lg:gap-12">
           {/* Article Body */}
           <div className="min-w-0">
+            <details className="mb-6 max-w-[66ch] rounded-xl border border-espresso/15 bg-white p-4 lg:hidden">
+              <summary className="cursor-pointer font-display text-sm font-bold text-espresso">
+                In this article ({post.sections.length} sections)
+              </summary>
+              <ol className="mt-3 space-y-2 border-l border-espresso/15 pl-3.5">
+                {post.sections.map((section) => (
+                  <li key={section.id}>
+                    <a
+                      href={`#${section.id}`}
+                      className="block py-0.5 text-xs leading-5 text-espresso/75 transition hover:text-caramel-ink"
+                    >
+                      {section.heading}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </details>
+
             <figure className="max-w-[66ch]">
               <div className="relative aspect-[16/9] overflow-hidden rounded-xl border border-espresso/15 bg-latte">
                 <Image

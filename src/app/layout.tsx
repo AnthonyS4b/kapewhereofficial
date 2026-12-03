@@ -6,6 +6,7 @@ import {
 } from "next/font/google";
 import "./globals.css";
 import CookieConsentBanner from "@/components/cookie-consent-banner";
+import MobileBottomNav from "@/components/mobile-bottom-nav";
 import OfflineBanner from "@/components/offline-banner";
 import PwaManager from "@/components/pwa-manager";
 import SiteFooter from "@/components/site-footer";
@@ -88,11 +89,12 @@ export default function RootLayout({
       lang="en"
       className={`${bricolage.variable} ${jakarta.variable} ${plexMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-cream text-espresso">
+      <body className="flex min-h-full flex-col bg-cream pb-[calc(3.75rem+env(safe-area-inset-bottom,0px))] text-espresso lg:pb-0">
         <SiteHeader />
         <OfflineBanner />
         <main className="flex-1">{children}</main>
         <SiteFooter />
+        <MobileBottomNav />
         <PwaManager />
         <CookieConsentBanner />
       </body>
