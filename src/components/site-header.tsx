@@ -55,6 +55,8 @@ export default function SiteHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const navRef = useRef<HTMLDivElement>(null);
+  const mobileDrawerRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
 
   const search = useSyncExternalStore(
     subscribeToUrl,
@@ -73,7 +75,23 @@ export default function SiteHeader() {
   const savedCafes = useSavedCafes();
   const auth = useAuthSession();
 
-  const [openMenu, setOpenMenu] = useState<HeaderMenu>(null);
+  const [menuState, setMenuState] = useState<{
+    menu: Exclude<HeaderMenu, null>;
+    pathname: string;
+  } | null>(null);
+  const openMenu: HeaderMenu =
+    menuState && menuState.pathname === pathname ? menuState.menu : null;
+
+  function setOpenMenu(
+    next: HeaderMenu | ((current: HeaderMenu) => HeaderMenu),
+  ) {
+    setMenuState((prev) => {
+      const current = prev && prev.pathname === pathname ? prev.menu : null;
+      const resolved = typeof next === "function" ? next(current) : next;
+      return resolved ? { menu: resolved, pathname } : null;
+    });
+  }
+
   const [authError, setAuthError] = useState<string | null>(null);
   const [confirmClearSaved, setConfirmClearSaved] = useState(false);
   const [now, setNow] = useState<Date | null>(null);
@@ -86,27 +104,39 @@ export default function SiteHeader() {
 
   useEffect(() => {
     if (openMenu !== "mobile") return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
     const media = window.matchMedia("(min-width: 1024px)");
     const onChange = (event: MediaQueryListEvent) => {
-      if (event.matches) setOpenMenu(null);
+      if (event.matches) setMenuState(null);
     };
     media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      media.removeEventListener("change", onChange);
+    };
   }, [openMenu]);
 
   useEffect(() => {
     if (!openMenu) return;
 
     const onPointerDown = (event: PointerEvent) => {
-      if (!navRef.current?.contains(event.target as Node)) {
-        setOpenMenu(null);
+      const target = event.target as Node | null;
+      if (
+        (target && navRef.current?.contains(target)) ||
+        (target && mobileDrawerRef.current?.contains(target)) ||
+        (target && backdropRef.current?.contains(target))
+      ) {
+        return;
       }
+      setMenuState(null);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopImmediatePropagation();
-        setOpenMenu(null);
+        setMenuState(null);
       }
     };
 
@@ -203,7 +233,29 @@ export default function SiteHeader() {
 
   return (
     <>
-      <header className="sticky pwa-safe-top z-40 border-b border-espresso/15 bg-cream/95 backdrop-blur-md">
+      {(openMenu === "mobile" || openMenu === "saved") && (
+        <div
+          ref={backdropRef}
+          aria-hidden="true"
+          onClick={(event) => {
+            event.stopPropagation();
+            setOpenMenu(null);
+          }}
+          className={
+            openMenu === "mobile"
+              ? "fixed inset-0 z-[55] bg-espresso/30 lg:hidden"
+              : "fixed inset-0 z-[55] bg-espresso/25 sm:hidden"
+          }
+        />
+      )}
+
+      <header
+        className={`sticky pwa-safe-top ${openMenu ? "z-[60]" : "z-40"}`}
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 border-b border-espresso/15 bg-cream/95 backdrop-blur-md"
+        />
         <div
           ref={navRef}
           className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4"
@@ -323,7 +375,7 @@ export default function SiteHeader() {
                 <div
                   role="dialog"
                   aria-label="Saved cafes shortlist"
-                  className="pwa-saved-menu-top fixed inset-x-3 z-50 max-h-[calc(100dvh-96px)] overflow-y-auto rounded-xl border border-espresso/18 bg-white p-3.5 shadow-[5px_5px_0_0_rgba(35,26,18,0.1)] sm:absolute sm:inset-x-auto sm:right-0 sm:mt-2 sm:max-h-none sm:w-80 sm:overflow-visible"
+                  className="pwa-saved-menu-top fixed inset-x-3 z-[60] max-h-[calc(100dvh-5.5rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] overflow-y-auto rounded-xl border border-espresso/18 bg-white p-3.5 shadow-[5px_5px_0_0_rgba(35,26,18,0.1)] sm:absolute sm:inset-x-auto sm:right-0 sm:mt-2 sm:max-h-none sm:w-80 sm:overflow-visible"
                 >
                   <div className="flex items-center justify-between border-b border-espresso/12 pb-2.5">
                     <p className="font-display text-sm font-bold text-espresso">
@@ -365,7 +417,7 @@ export default function SiteHeader() {
                         type="button"
                         onClick={() => setOpenMenu(null)}
                         aria-label="Close saved cafes"
-                        className="grid size-6 place-items-center rounded-md text-espresso/45 hover:bg-espresso/5 hover:text-espresso"
+                        className="grid size-8 place-items-center rounded-md text-espresso/45 hover:bg-espresso/5 hover:text-espresso sm:size-6"
                       >
                         <X className="size-3.5" />
                       </button>
@@ -440,7 +492,7 @@ export default function SiteHeader() {
                                 type="button"
                                 onClick={() => removeSavedCafe(item.id)}
                                 aria-label={`Remove ${item.name} from saved`}
-                                className="grid size-6 shrink-0 place-items-center rounded-md text-espresso/40 transition hover:bg-stone-200/60 hover:text-espresso"
+                                className="grid size-8 shrink-0 place-items-center rounded-md text-espresso/40 transition hover:bg-stone-200/60 hover:text-espresso sm:size-6"
                               >
                                 <X className="size-3.5" />
                               </button>
@@ -631,7 +683,10 @@ export default function SiteHeader() {
               )}
             </button>
           </div>
+        </div>
+      </header>
 
+<<<<<<< Updated upstream
           {/* Mobile & Tablet Navigation Drawer */}
           {openMenu === "mobile" && (
             <div
@@ -640,6 +695,18 @@ export default function SiteHeader() {
               aria-label="Mobile navigation menu"
               className="pwa-mobile-menu-top fixed inset-x-3 z-50 max-h-[calc(100dvh-152px)] overflow-y-auto rounded-xl border border-espresso/18 bg-white p-3.5 shadow-[5px_5px_0_0_rgba(35,26,18,0.1)] lg:hidden"
             >
+=======
+      {/* Mobile & Tablet Navigation Drawer (rendered outside <header> for reliable viewport fixed positioning) */}
+      {openMenu === "mobile" && (
+        <div
+          ref={mobileDrawerRef}
+          id="mobile-nav-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation menu"
+          className="pwa-mobile-menu-top fixed inset-x-3 z-[60] max-h-[calc(100dvh-5.5rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] overflow-y-auto overscroll-contain rounded-xl border border-espresso/18 bg-white p-3.5 shadow-[5px_5px_0_0_rgba(35,26,18,0.12)] lg:hidden"
+        >
+>>>>>>> Stashed changes
               <p className="px-2.5 pb-1.5 text-xs font-semibold text-espresso/55">
                 Explore KapeWhere
               </p>
@@ -875,9 +942,7 @@ export default function SiteHeader() {
                 )}
               </div>
             </div>
-          )}
-        </div>
-      </header>
+      )}
       <SignInPromptModal />
     </>
   );

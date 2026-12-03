@@ -7,12 +7,40 @@ export default function CopyLinkButton({ className = "" }: { className?: string 
   const [copied, setCopied] = useState(false);
 
   async function handleCopy() {
+    const url = window.location.href;
+    let ok = false;
+
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        ok = true;
+      }
+    } catch {
+      // Fall back to execCommand below when Clipboard API is unavailable or blocked.
+    }
+
+    if (!ok) {
+      try {
+        const textarea = document.createElement("textarea");
+        textarea.value = url;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        textarea.style.pointerEvents = "none";
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        textarea.setSelectionRange(0, url.length);
+        ok = document.execCommand("copy");
+        document.body.removeChild(textarea);
+      } catch {
+        // Ignore if copy is completely blocked in this context.
+      }
+    }
+
+    if (ok) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard access can be unavailable in restricted contexts.
     }
   }
 

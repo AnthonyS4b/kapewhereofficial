@@ -109,21 +109,21 @@ export default function CookieConsentBanner() {
               <button
                 type="button"
                 onClick={openCustomize}
-                className="h-9 rounded-lg px-2.5 text-xs font-semibold text-espresso/65 underline decoration-espresso/20 underline-offset-4 transition hover:text-espresso"
+                className="h-10 rounded-lg px-2.5 text-xs font-semibold text-espresso/65 underline decoration-espresso/20 underline-offset-4 transition hover:text-espresso sm:h-9"
               >
                 Customize
               </button>
               <button
                 type="button"
                 onClick={handleEssentialOnly}
-                className="inline-flex h-9 items-center justify-center rounded-lg border border-espresso/15 bg-white px-3.5 text-xs font-semibold text-espresso transition hover:border-espresso/30 hover:bg-stone-50"
+                className="inline-flex h-10 items-center justify-center rounded-lg border border-espresso/15 bg-white px-3.5 text-xs font-semibold text-espresso transition hover:border-espresso/30 hover:bg-stone-50 sm:h-9"
               >
                 Essential only
               </button>
               <button
                 type="button"
                 onClick={handleAcceptAll}
-                className="inline-flex h-9 items-center justify-center rounded-lg bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90"
+                className="inline-flex h-10 items-center justify-center rounded-lg bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90 sm:h-9"
               >
                 Accept all
               </button>
@@ -140,7 +140,7 @@ export default function CookieConsentBanner() {
           onClick={(event) => {
             if (event.target === event.currentTarget) setSettingsOpen(false);
           }}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-espresso/40 backdrop-blur-xs sm:items-center sm:p-4"
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-espresso/40 backdrop-blur-xs sm:items-center sm:p-4"
         >
           <div className="relative flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-espresso/12 bg-white shadow-2xl sm:rounded-2xl">
             <div className="flex items-start justify-between gap-4 border-b border-espresso/10 px-5 py-4 sm:px-6">
@@ -159,7 +159,7 @@ export default function CookieConsentBanner() {
                 type="button"
                 onClick={() => setSettingsOpen(false)}
                 aria-label="Close cookie settings"
-                className="-mr-1 -mt-1 grid size-8 shrink-0 place-items-center rounded-full text-espresso/45 transition hover:bg-espresso/5 hover:text-espresso"
+                className="-mr-1 -mt-1 grid size-10 shrink-0 place-items-center rounded-full text-espresso/45 transition hover:bg-espresso/5 hover:text-espresso sm:size-8"
               >
                 <X className="size-4" />
               </button>
@@ -242,19 +242,19 @@ export default function CookieConsentBanner() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-espresso/10 bg-stone-50/70 px-5 py-3.5 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-espresso/10 bg-stone-50/70 px-5 pt-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))] sm:px-6 sm:pb-3.5">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleEssentialOnly}
-                  className="inline-flex h-9 items-center rounded-lg border border-espresso/15 bg-white px-3 text-xs font-semibold text-espresso transition hover:border-espresso/30"
+                  className="inline-flex h-10 items-center rounded-lg border border-espresso/15 bg-white px-3 text-xs font-semibold text-espresso transition hover:border-espresso/30 sm:h-9"
                 >
                   Essential only
                 </button>
                 <button
                   type="button"
                   onClick={handleAcceptAll}
-                  className="inline-flex h-9 items-center rounded-lg border border-espresso/15 bg-white px-3 text-xs font-semibold text-espresso transition hover:border-espresso/30"
+                  className="inline-flex h-10 items-center rounded-lg border border-espresso/15 bg-white px-3 text-xs font-semibold text-espresso transition hover:border-espresso/30 sm:h-9"
                 >
                   Accept all
                 </button>
@@ -262,7 +262,7 @@ export default function CookieConsentBanner() {
               <button
                 type="button"
                 onClick={handleSavePreferences}
-                className="inline-flex h-9 items-center rounded-lg bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90"
+                className="inline-flex h-10 items-center rounded-lg bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90 sm:h-9"
               >
                 Save preferences
               </button>

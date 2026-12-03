@@ -114,7 +114,7 @@ export default function LocationPromptModal({
       onClick={(event) => {
         if (event.target === event.currentTarget) onDismiss();
       }}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-espresso/40 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-espresso/40 backdrop-blur-sm sm:items-center sm:p-4"
     >
       <div
         ref={dialogRef}
@@ -145,13 +145,13 @@ export default function LocationPromptModal({
             type="button"
             onClick={onDismiss}
             aria-label="Close location prompt"
-            className="-mr-1 -mt-1 grid size-8 shrink-0 place-items-center rounded-full text-espresso/45 transition hover:bg-espresso/5 hover:text-espresso"
+            className="-mr-1 -mt-1 grid size-10 shrink-0 place-items-center rounded-full text-espresso/45 transition hover:bg-espresso/5 hover:text-espresso sm:size-8"
           >
             <X className="size-4" />
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 pt-4 sm:px-6 sm:pb-6">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] pt-4 sm:px-6 sm:pb-6">
           {statusText && (
             <div
               role="alert"

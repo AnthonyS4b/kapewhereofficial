@@ -200,7 +200,7 @@ export function SamplePhotoGallery({
       aria-modal="true"
       aria-label={`${hasRealPhotos ? "Photos" : "Sample photos"} for ${cafeName}`}
       onClick={() => setLightboxOpen(false)}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-y-auto bg-espresso/95 p-4 backdrop-blur-sm sm:p-6"
+      className="fixed inset-0 z-[70] flex flex-col items-center justify-center overflow-y-auto bg-espresso/95 p-4 backdrop-blur-sm sm:p-6"
     >
       <div
         onClick={(event) => event.stopPropagation()}
@@ -313,7 +313,7 @@ export function SamplePhotoGallery({
           }
         >
           {renderPhotoMedia(active, "100vw", "object-cover", true)}
-          <div className="absolute inset-0 bg-gradient-to-t from-espresso/55 via-espresso/15 to-transparent" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-espresso/55 via-espresso/15 to-transparent" />
           <div className="mx-auto flex h-full max-w-5xl items-start justify-end px-4 pt-4">
             <button
               type="button"
@@ -376,23 +376,29 @@ export function SamplePhotoGallery({
             <>
               <button
                 type="button"
-                onClick={prev}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  prev();
+                }}
                 aria-label="Previous photo"
-                className="absolute left-2.5 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-espresso/70 text-cream opacity-90 shadow-sm backdrop-blur-sm transition hover:bg-espresso sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                className="absolute left-2.5 top-1/2 z-10 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-espresso/75 text-cream opacity-95 shadow-sm backdrop-blur-sm transition hover:bg-espresso sm:size-8 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:focus-visible:opacity-100"
               >
                 <ChevronLeft className="size-4" />
               </button>
               <button
                 type="button"
-                onClick={next}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  next();
+                }}
                 aria-label="Next photo"
-                className="absolute right-2.5 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-espresso/70 text-cream opacity-90 shadow-sm backdrop-blur-sm transition hover:bg-espresso sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                className="absolute right-2.5 top-1/2 z-10 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-espresso/75 text-cream opacity-95 shadow-sm backdrop-blur-sm transition hover:bg-espresso sm:size-8 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:focus-visible:opacity-100"
               >
                 <ChevronRight className="size-4" />
               </button>
 
               <div
-                className="absolute bottom-2.5 left-1/2 flex -translate-x-1/2 items-center gap-1.5"
+                className="absolute bottom-1.5 left-1/2 z-10 flex -translate-x-1/2 items-center"
                 role="tablist"
                 aria-label="Choose photo"
               >
@@ -405,13 +411,21 @@ export function SamplePhotoGallery({
                       role="tab"
                       aria-selected={selected}
                       aria-label={`Photo ${index + 1}: ${photo.caption}`}
-                      onClick={() => setActiveIndex(index)}
-                      className={`h-1.5 rounded-full transition-all ${
-                        selected
-                          ? "w-5 bg-white shadow-sm"
-                          : "w-1.5 bg-white/55 hover:bg-white/85"
-                      }`}
-                    />
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setActiveIndex(index);
+                      }}
+                      className="flex h-7 items-center justify-center px-1.5"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`block h-1.5 rounded-full transition-all ${
+                          selected
+                            ? "w-5 bg-white shadow-sm"
+                            : "w-1.5 bg-white/55 hover:bg-white/85"
+                        }`}
+                      />
+                    </button>
                   );
                 })}
               </div>

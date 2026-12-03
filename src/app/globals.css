@@ -19,6 +19,17 @@ html {
   overflow-x: clip;
 }
 
+button,
+a,
+select,
+summary,
+[role="button"],
+[role="tab"],
+[role="switch"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: rgba(180, 83, 9, 0.12);
+}
+
 /* ── Installed PWA safe areas ── */
 @media (display-mode: standalone) {
   body {
@@ -76,7 +87,6 @@ body {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Crect x='0' y='0' width='2' height='2' fill='%23d8cab5' fill-opacity='0.28'/%3E%3Crect x='8' y='8' width='2' height='2' fill='%23d8cab5' fill-opacity='0.28'/%3E%3Crect x='12' y='4' width='2' height='2' fill='%23b45309' fill-opacity='0.06'/%3E%3Crect x='4' y='12' width='2' height='2' fill='%23d8cab5' fill-opacity='0.22'/%3E%3C/svg%3E");
   color: var(--color-espresso);
   font-family: var(--font-sans);
-  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -100,6 +110,7 @@ body {
 }
 
 .cafe-pin {
+  position: relative;
   display: grid;
   place-items: center;
   width: 38px;
@@ -113,19 +124,21 @@ body {
   line-height: 1;
   box-shadow: 0 4px 14px rgba(35, 26, 18, 0.28);
   cursor: pointer;
+  touch-action: manipulation;
   transition:
-    transform 0.15s ease,
-    background 0.15s ease;
+    background 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
-.cafe-pin:hover {
-  transform: scale(1.1);
-  background: #b45309;
+.cafe-pin::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
 }
 
 .cafe-pin[data-selected="true"] {
   background: #b45309;
-  transform: scale(1.12);
   box-shadow:
     0 0 0 4px rgba(180, 83, 9, 0.2),
     0 6px 18px rgba(35, 26, 18, 0.3);
@@ -149,10 +162,11 @@ body {
 }
 
 .nearby-cafe-pin {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border: 2px solid #8a735c;
   border-radius: 999px;
   background: #faf7f2;
@@ -162,16 +176,22 @@ body {
   line-height: 1;
   box-shadow: 0 3px 10px rgba(35, 26, 18, 0.2);
   cursor: pointer;
+  touch-action: manipulation;
   transition:
-    transform 0.15s ease,
     border-color 0.15s ease,
     background 0.15s ease,
-    color 0.15s ease;
+    color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
-.nearby-cafe-pin:hover,
+.nearby-cafe-pin::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 999px;
+}
+
 .nearby-cafe-pin[data-selected="true"] {
-  transform: scale(1.2);
   border-color: #b45309;
   border-style: solid;
   background: #b45309;
@@ -181,9 +201,7 @@ body {
     0 5px 14px rgba(35, 26, 18, 0.3);
 }
 
-.cafe-pin[data-name]:hover::after,
 .cafe-pin[data-name][data-selected="true"]::after,
-.nearby-cafe-pin[data-name]:hover::after,
 .nearby-cafe-pin[data-name][data-selected="true"]::after {
   content: attr(data-name);
   position: absolute;
@@ -203,6 +221,46 @@ body {
   line-height: 1.25;
   box-shadow: 0 4px 12px rgba(35, 26, 18, 0.25);
   pointer-events: none;
+}
+
+/* Keep hover tooltips and hover fills on fine-pointer devices only so iOS
+   Safari never swallows the first tap on map pins. */
+@media (hover: hover) and (pointer: fine) {
+  .cafe-pin:hover {
+    background: #b45309;
+  }
+
+  .nearby-cafe-pin:hover {
+    border-color: #b45309;
+    border-style: solid;
+    background: #b45309;
+    color: #faf7f2;
+    box-shadow:
+      0 0 0 4px rgba(180, 83, 9, 0.22),
+      0 5px 14px rgba(35, 26, 18, 0.3);
+  }
+
+  .cafe-pin[data-name]:hover::after,
+  .nearby-cafe-pin[data-name]:hover::after {
+    content: attr(data-name);
+    position: absolute;
+    bottom: calc(100% + 7px);
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: #231a12;
+    color: #faf7f2;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.25;
+    box-shadow: 0 4px 12px rgba(35, 26, 18, 0.25);
+    pointer-events: none;
+  }
 }
 
 .user-location-dot {

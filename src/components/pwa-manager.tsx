@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, RefreshCw, Share2, X } from "lucide-react";
 import { useOffline } from "next/offline";
+import { useCookieConsent } from "@/lib/cookie-consent";
 import { useSavedCafes } from "@/lib/saved-cafes";
 
 const INSTALL_DISMISS_KEY = "kapewhere:pwa-install-dismissed";
@@ -25,6 +26,7 @@ type NavigatorWithStandalone = Navigator & { standalone?: boolean };
 export default function PwaManager() {
   const savedCafes = useSavedCafes();
   const isOffline = useOffline();
+  const cookieConsent = useCookieConsent();
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [showIosInstall, setShowIosInstall] = useState(false);
@@ -308,8 +310,11 @@ export default function PwaManager() {
     }, 4000);
   }, [waitingWorker]);
 
+  const cookieBannerVisible =
+    cookieConsent.ready && cookieConsent.consent === null;
   const canShowInstall =
     !isOffline &&
+    !cookieBannerVisible &&
     !isRunningStandalone() &&
     (Boolean(deferredPrompt) || showIosInstall);
 
@@ -318,7 +323,7 @@ export default function PwaManager() {
   return (
     <>
       {showUpdate && waitingWorker ? (
-        <div className="pwa-bottom-safe pointer-events-none fixed inset-x-3 z-50 flex justify-center sm:inset-x-auto sm:right-4 sm:justify-end">
+        <div className="pwa-bottom-safe pointer-events-none fixed inset-x-3 z-[45] flex justify-center sm:inset-x-auto sm:right-4 sm:justify-end">
           <div
             role="status"
             aria-live="polite"
@@ -360,7 +365,7 @@ export default function PwaManager() {
           </div>
         </div>
       ) : canShowInstall ? (
-        <div className="pwa-bottom-safe pointer-events-none fixed inset-x-3 z-50 flex justify-center sm:inset-x-auto sm:right-4 sm:justify-end">
+        <div className="pwa-bottom-safe pointer-events-none fixed inset-x-3 z-[45] flex justify-center sm:inset-x-auto sm:right-4 sm:justify-end">
           <div
             role="region"
             aria-label="Install KapeWhere"
