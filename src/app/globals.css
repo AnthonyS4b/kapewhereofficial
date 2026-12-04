@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-cream: #faf7f2;
   --color-espresso: #231a12;
@@ -72,10 +74,12 @@ summary,
     opacity: 1;
     transform: rotate(var(--tw-rotate, 0deg)) translateY(-2px) scale(0.5);
   }
+
   60% {
     opacity: 1;
     transform: rotate(var(--tw-rotate, 0deg)) translateY(-14px) scale(1);
   }
+
   100% {
     opacity: 0;
     transform: rotate(var(--tw-rotate, 0deg)) translateY(-20px) scale(0.6);
@@ -90,8 +94,18 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+html.dark body {
+  background-color: #14100d;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Crect x='0' y='0' width='2' height='2' fill='%233d3025' fill-opacity='0.42'/%3E%3Crect x='8' y='8' width='2' height='2' fill='%233d3025' fill-opacity='0.42'/%3E%3Crect x='12' y='4' width='2' height='2' fill='%23d97706' fill-opacity='0.14'/%3E%3Crect x='4' y='12' width='2' height='2' fill='%233d3025' fill-opacity='0.34'/%3E%3C/svg%3E");
+  color: #f5efe6;
+}
+
 ::selection {
   background: rgba(180, 83, 9, 0.18);
+}
+
+html.dark ::selection {
+  background: rgba(245, 158, 11, 0.28);
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -289,10 +303,12 @@ body {
     transform: scale(0.5);
     opacity: 0.9;
   }
+
   70% {
     transform: scale(1.1);
     opacity: 0;
   }
+
   100% {
     transform: scale(1.1);
     opacity: 0;
@@ -313,8 +329,19 @@ body {
   box-shadow: 0 12px 30px rgba(35, 26, 18, 0.15);
 }
 
+html.dark .maplibregl-popup-content {
+  border-color: rgba(245, 239, 230, 0.14);
+  background: #1c1612;
+  color: #f5efe6;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+}
+
 .maplibregl-popup-tip {
   border-top-color: #fff !important;
+}
+
+html.dark .maplibregl-popup-tip {
+  border-top-color: #1c1612 !important;
 }
 
 .maplibregl-ctrl-group {
@@ -325,4 +352,182 @@ body {
 
 .maplibregl-ctrl-attrib {
   font-size: 10px;
+}
+
+/* ── Purposeful Home scroll & tab continuity ── */
+@keyframes kw-scroll-scale {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.kw-scroll-progress {
+  display: none;
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+@supports (animation-timeline: scroll()) {
+  .kw-scroll-progress {
+    display: block;
+    animation: kw-scroll-scale linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+
+@keyframes kw-scroll-scale {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.kw-scroll-progress {
+  display: none;
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+@supports (animation-timeline: scroll()) {
+  .kw-scroll-progress {
+    display: block;
+    animation: kw-scroll-scale linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+
+.kw-reveal {
+  transition:
+    opacity 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.kw-reveal[data-state="hidden"] {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+}
+
+.kw-reveal[data-state="visible"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@keyframes kw-tab-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.kw-tab-enter {
+  animation: kw-tab-enter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes kw-route-draw {
+  from {
+    stroke-dashoffset: 240;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.kw-route-path {
+  stroke-dashoffset: 0;
+  animation: kw-route-draw 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ── Editorial FAQ collapse/expand ── */
+.kw-faq-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 200ms ease;
+}
+
+.kw-faq-panel[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.kw-faq-panel-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.kw-faq-answer {
+  transform: translate3d(0, -4px, 0);
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.kw-faq-panel[data-open="true"] .kw-faq-answer {
+  transform: translate3d(0, 0, 0);
+}
+
+/* ── Theme toggle View Transition & fallback crossfade ── */
+html[data-theme-transitioning="true"]::view-transition-old(root),
+html[data-theme-transitioning="true"]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-theme-transitioning="true"]::view-transition-old(root) {
+  z-index: 1;
+}
+
+html[data-theme-transitioning="true"]::view-transition-new(root) {
+  z-index: 2;
+}
+
+html[data-theme-fade="true"] body,
+html[data-theme-fade="true"] header,
+html[data-theme-fade="true"] section,
+html[data-theme-fade="true"] footer {
+  transition:
+    background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kw-reveal[data-state="hidden"],
+  .kw-reveal[data-state="visible"],
+  .kw-tab-enter {
+    opacity: 1;
+    transform: none !important;
+    animation: none !important;
+    transition: opacity 140ms ease;
+  }
+
+  .kw-route-path {
+    animation: none;
+  }
+
+  .kw-faq-panel,
+  .kw-faq-answer {
+    transition: none;
+    transform: none !important;
+  }
+
+  html[data-theme-fade="true"] body,
+  html[data-theme-fade="true"] header,
+  html[data-theme-fade="true"] section,
+  html[data-theme-fade="true"] footer {
+    transition: none;
+  }
 }

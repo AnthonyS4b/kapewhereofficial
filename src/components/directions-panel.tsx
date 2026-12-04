@@ -274,7 +274,7 @@ export default function DirectionsPanel({
       </div>
       <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[10px] text-espresso/50">
         <span>
-          {route ? `Routing by ${route.provider} · ` : ""}
+          {route ? `Routing by ${route.provider} ` : ""}
           <a
             href="https://openfreemap.org"
             target="_blank"
@@ -401,14 +401,13 @@ export default function DirectionsPanel({
               </div>
             ) : status === "error" ? (
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-700">
-                  Straight-line fallback
+                <p className="text-xs font-semibold text-amber-800">
+                  Straight-line estimate
                 </p>
                 <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                   {straightLineKm !== null && straightLineMinutes !== null ? (
                     <span className="font-display text-2xl font-bold tracking-tight tabular-nums text-espresso">
-                      ~{straightLineMinutes} min ·{" "}
-                      {formatDistance(straightLineKm)}
+                      ~{straightLineMinutes} min ({formatDistance(straightLineKm)})
                     </span>
                   ) : (
                     <span className="font-display text-lg font-semibold text-espresso">
@@ -590,16 +589,15 @@ export default function DirectionsPanel({
         <div className="mt-3 rounded-xl border border-espresso/10 bg-white p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-caramel">
+              <p className="text-xs font-semibold text-caramel-ink">
                 {mode === "walking" ? "Walking route" : "Driving route"}
               </p>
               <p className="mt-1 font-display text-3xl font-bold tabular-nums">
                 {formatDuration(route.durationSeconds)}
               </p>
               <p className="mt-0.5 text-xs text-espresso/60">
-                {formatDistance(route.distanceMeters / 1000)} ·{" "}
-                {route.steps.length}{" "}
-                {route.steps.length === 1 ? "step" : "steps"}
+                {formatDistance(route.distanceMeters / 1000)} ({route.steps.length}{" "}
+                {route.steps.length === 1 ? "step" : "steps"})
               </p>
             </div>
             <button
@@ -620,7 +618,7 @@ export default function DirectionsPanel({
         <div className="mt-3 rounded-xl border border-espresso/10 bg-white p-4">
           <div className="flex items-center justify-between gap-3">
             <h3 className="text-sm font-semibold">Step by step</h3>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-espresso/45">
+            <span className="font-mono text-xs text-espresso/55">
               {mode === "walking" ? "Walk" : "Drive"}
             </span>
           </div>
@@ -654,7 +652,7 @@ export default function DirectionsPanel({
         <div className="mt-3 flex gap-3 rounded-xl bg-[#eef3ea] p-4">
           <Navigation className="mt-0.5 size-5 shrink-0 text-emerald-700" />
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-emerald-900">
+            <p className="text-xs font-semibold text-emerald-900">
               Commute note
             </p>
             <p className="mt-1 text-sm leading-6 text-espresso/75">

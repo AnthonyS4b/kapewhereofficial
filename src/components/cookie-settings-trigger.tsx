@@ -57,13 +57,13 @@ export function CookiePreferencesSummary() {
       : null;
 
   return (
-    <div className="rounded-2xl border border-espresso/10 bg-white p-5 shadow-xs sm:p-6">
+    <div className="rounded-xl border border-espresso/15 bg-white p-5 sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-caramel">
+          <p className="text-xs font-semibold text-caramel-ink">
             Current choice on this device
           </p>
-          <p className="mt-1.5 text-sm font-semibold text-espresso">
+          <p className="mt-1 text-sm font-semibold text-espresso">
             {statusText}
           </p>
           {updatedLabel && (

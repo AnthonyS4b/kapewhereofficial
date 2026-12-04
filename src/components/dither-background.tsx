@@ -142,7 +142,7 @@ export default function DitherBackground({
     >
       <canvas
         ref={canvasRef}
-        className="block h-full w-full"
+        className="block h-full w-full dark:opacity-20"
         style={{ imageRendering: "pixelated" }}
       />
     </div>

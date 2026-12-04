@@ -6,6 +6,13 @@
       "skillPath": "skills/frontend-design/SKILL.md",
       "source": "anthropics/skills",
       "sourceType": "github"
+    },
+    "impeccable": {
+      "commit": "63469aab280ac4e0829ef97f85f7a224c85569ca",
+      "computedHash": "aa961604eb0ff06cbb77a93957b8cdf3d250a9effcd76ef034f8504ef668a340",
+      "skillPath": ".agents/skills/impeccable/SKILL.md",
+      "source": "pbakaus/impeccable",
+      "sourceType": "github"
     }
   },
   "version": 2

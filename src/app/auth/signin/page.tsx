@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Bookmark, Camera, Clock } from "lucide-react";
 import DitherBackground from "@/components/dither-background";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { safeNextPath } from "@/lib/auth";
@@ -19,19 +19,19 @@ interface SignInSearchParams {
 
 const BENEFITS = [
   {
-    step: "01",
+    icon: Bookmark,
     title: "Sync saved cafes everywhere",
     body: "Keep your bookmarked coffee spots across desktop and mobile automatically.",
   },
   {
-    step: "02",
+    icon: Clock,
     title: "Track your suggestions",
     body: "Follow review progress whenever you add a cafe or report updated hours.",
   },
   {
-    step: "03",
-    title: "Ready for reviews & photos",
-    body: "Unlock cafe photo uploads and reviews without creating passwords.",
+    icon: Camera,
+    title: "Contribute cafe photos & specs",
+    body: "Submit verified Wi-Fi speeds, outlets, and interior shots without passwords.",
   },
 ] as const;
 
@@ -81,20 +81,17 @@ function SignInShell({
       <div className="relative mx-auto max-w-md px-4">
         <Link
           href={nextPath}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-espresso/65 transition hover:text-espresso"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-espresso/65 transition hover:text-espresso dark:text-[#b8a998] dark:hover:text-[#f5efe6]"
         >
           <ArrowLeft className="size-3.5" />
           Back to browsing
         </Link>
 
-        <div className="mt-4 rounded-2xl border border-espresso/10 bg-white p-6 shadow-sm sm:p-7">
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-caramel">
-            KapeWhere account
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-bold leading-tight text-espresso">
+        <div className="mt-4 rounded-xl border border-espresso/18 bg-white p-6 shadow-[5px_5px_0_0_rgba(35,26,18,0.08)] dark:border-white/15 dark:bg-[#1c1612] dark:shadow-[0_14px_34px_rgba(0,0,0,0.45)] sm:p-7">
+          <h1 className="font-display text-3xl font-bold leading-tight text-espresso dark:text-[#f5efe6]">
             Sign in with Google
           </h1>
-          <p className="mt-2 text-sm leading-6 text-espresso/65">
+          <p className="mt-2 text-sm leading-6 text-espresso/65 dark:text-[#b8a998]">
             Browsing cafes and routes never requires an account. Sign in to
             sync saved spots and track your cafe edits.
           </p>
@@ -110,18 +107,18 @@ function SignInShell({
 
           <div className="mt-5">
             <GoogleSignInButton nextPath={nextPath} className="w-full" />
-            <p className="mt-2.5 text-center text-[11px] leading-4 text-espresso/60">
+            <p className="mt-2.5 text-center text-[11px] leading-4 text-espresso/60 dark:text-[#b8a998]">
               By signing in, you agree to our{" "}
               <Link
                 href="/terms"
-                className="font-medium text-caramel-ink underline-offset-2 hover:underline"
+                className="font-medium text-caramel-ink underline-offset-2 hover:underline dark:text-amber-400"
               >
                 Terms &amp; Conditions
               </Link>{" "}
               and{" "}
               <Link
                 href="/privacy"
-                className="font-medium text-caramel-ink underline-offset-2 hover:underline"
+                className="font-medium text-caramel-ink underline-offset-2 hover:underline dark:text-amber-400"
               >
                 Privacy Policy
               </Link>
@@ -129,22 +126,25 @@ function SignInShell({
             </p>
           </div>
 
-          <ul className="mt-6 space-y-3 border-t border-espresso/10 pt-5">
-            {BENEFITS.map((item) => (
-              <li key={item.title} className="flex items-start gap-3">
-                <span className="mt-0.5 font-mono text-[11px] font-bold text-caramel">
-                  {item.step}
-                </span>
-                <div>
-                  <p className="text-xs font-semibold text-espresso">
-                    {item.title}
-                  </p>
-                  <p className="mt-0.5 text-[11px] leading-4 text-espresso/60">
-                    {item.body}
-                  </p>
-                </div>
-              </li>
-            ))}
+          <ul className="mt-6 space-y-3 border-t border-espresso/10 pt-5 dark:border-white/10">
+            {BENEFITS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <li key={item.title} className="flex items-start gap-3">
+                  <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md bg-caramel/10 text-caramel-ink dark:bg-amber-400/15 dark:text-amber-400">
+                    <Icon className="size-3.5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="text-xs font-semibold text-espresso dark:text-[#f5efe6]">
+                      {item.title}
+                    </p>
+                    <p className="mt-0.5 text-[11px] leading-4 text-espresso/60 dark:text-[#b8a998]">
+                      {item.body}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </div>
       </div>

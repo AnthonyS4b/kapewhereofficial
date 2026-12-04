@@ -38,20 +38,20 @@ export function BusinessHoursCard({ schedule }: { schedule: BusinessSchedule }) 
   return (
     <section
       aria-labelledby="business-hours-heading"
-      className="rounded-xl border border-espresso/14 bg-white p-5"
+      className="rounded-xl border border-espresso/14 bg-white p-5 dark:border-white/14 dark:bg-[#1c1612]"
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-medium text-espresso/60">
+          <p className="text-xs font-medium text-espresso/60 dark:text-[#b8a998]">
             Manila schedule
           </p>
           <h2
             id="business-hours-heading"
-            className="mt-0.5 font-display text-2xl font-bold leading-tight text-espresso"
+            className="mt-0.5 font-display text-2xl font-bold leading-tight text-espresso dark:text-[#f5efe6]"
           >
             {schedule.status.label}
           </h2>
-          <p className="mt-1 text-xs text-espresso/65">
+          <p className="mt-1 text-xs text-espresso/65 dark:text-[#b8a998]">
             {schedule.todaySummary}
           </p>
         </div>
@@ -74,20 +74,20 @@ export function BusinessHoursCard({ schedule }: { schedule: BusinessSchedule }) 
       )}
 
       {schedule.days && schedule.days.length > 0 && (
-        <div className="mt-4 border-t border-espresso/10 pt-3">
+        <div className="mt-4 border-t border-espresso/10 pt-3 dark:border-white/10">
           <ul className="space-y-0.5 text-xs">
             {schedule.days.map((row) => (
               <li
                 key={row.dayIndex}
                 className={`flex items-center justify-between gap-3 rounded-lg px-3 py-2 ${
                   row.isToday
-                    ? "bg-[#f4efe6] font-semibold text-espresso"
-                    : "border-b border-espresso/6 last:border-b-0"
+                    ? "bg-[#f4efe6] font-semibold text-espresso dark:bg-[#251d17] dark:text-[#f5efe6]"
+                    : "border-b border-espresso/6 last:border-b-0 dark:border-white/6"
                 }`}
               >
                 <span
                   className={`flex items-center gap-2 ${
-                    row.isToday ? "text-espresso" : "text-espresso/60"
+                    row.isToday ? "text-espresso dark:text-[#f5efe6]" : "text-espresso/60 dark:text-[#b8a998]"
                   }`}
                 >
                   <span>{row.dayName}</span>
@@ -102,8 +102,8 @@ export function BusinessHoursCard({ schedule }: { schedule: BusinessSchedule }) 
                 <span
                   className={`text-right tabular-nums ${
                     row.isClosed
-                      ? "font-medium text-espresso/45"
-                      : "font-semibold text-espresso"
+                      ? "font-medium text-espresso/45 dark:text-[#b8a998]/60"
+                      : "font-semibold text-espresso dark:text-[#f5efe6]"
                   }`}
                 >
                   {row.hoursText}
@@ -113,7 +113,7 @@ export function BusinessHoursCard({ schedule }: { schedule: BusinessSchedule }) 
           </ul>
 
           {schedule.holidayNote && (
-            <p className="mt-2.5 text-[11px] text-espresso/55">
+            <p className="mt-2.5 text-[11px] text-espresso/55 dark:text-[#b8a998]">
               {schedule.holidayNote} (from OpenStreetMap).
             </p>
           )}

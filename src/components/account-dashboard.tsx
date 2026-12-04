@@ -63,22 +63,26 @@ function statusPill(status: string) {
     case "approved":
       return {
         label: "Approved",
-        classes: "border-emerald-200 bg-emerald-50 text-emerald-800",
+        classes:
+          "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/50 dark:bg-emerald-950/60 dark:text-emerald-300",
       };
     case "needs_info":
       return {
         label: "Needs info",
-        classes: "border-amber-200 bg-amber-50 text-amber-900",
+        classes:
+          "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-700/50 dark:bg-amber-950/60 dark:text-amber-300",
       };
     case "rejected":
       return {
         label: "Not accepted",
-        classes: "border-rose-200 bg-rose-50 text-rose-800",
+        classes:
+          "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800/50 dark:bg-rose-950/60 dark:text-rose-300",
       };
     default:
       return {
         label: "Pending review",
-        classes: "border-stone-200 bg-stone-100 text-espresso/75",
+        classes:
+          "border-stone-200 bg-stone-100 text-espresso/75 dark:border-white/14 dark:bg-[#251d17] dark:text-[#b8a998]",
       };
   }
 }
@@ -142,47 +146,47 @@ export default function AccountDashboard({
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:py-14">
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-8 rounded-xl border border-espresso/18 bg-white p-6 shadow-[0_10px_24px_-12px_rgba(35,26,18,0.14)] sm:p-10 sm:shadow-[5px_5px_0_0_rgba(35,26,18,0.06)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-8 rounded-xl border border-espresso/18 bg-white p-6 shadow-[0_10px_24px_-12px_rgba(35,26,18,0.14)] dark:border-white/14 dark:bg-[#1c1612] dark:shadow-[0_14px_34px_rgba(0,0,0,0.45)] sm:p-10 sm:shadow-[5px_5px_0_0_rgba(35,26,18,0.06)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center">
           <div className="min-w-0">
-            <h1 className="font-display text-3xl font-bold leading-tight tracking-[-0.02em] text-espresso sm:text-4xl">
+            <h1 className="font-display text-3xl font-bold leading-tight tracking-[-0.02em] text-espresso dark:text-[#f5efe6] sm:text-4xl">
               Sync your cafe shortlist and contributions
             </h1>
-            <p className="mt-3 max-w-[54ch] text-sm leading-6 text-espresso/70 sm:text-base">
+            <p className="mt-3 max-w-[54ch] text-sm leading-6 text-espresso/70 dark:text-[#b8a998] sm:text-base">
               You can browse, filter, and get walking directions on KapeWhere as
               a guest. Sign in with Google when you want your saved cafes synced
               across devices or want to track review status on cafe updates you
               submit.
             </p>
-            <ul className="mt-5 space-y-2 text-xs text-espresso/75 sm:text-sm">
+            <ul className="mt-5 space-y-2 text-xs text-espresso/75 dark:text-[#b8a998] sm:text-sm">
               <li className="flex items-center gap-2">
-                <Check className="size-4 shrink-0 text-caramel" />
+                <Check className="size-4 shrink-0 text-caramel dark:text-amber-400" />
                 Bookmark work-rated and OpenStreetMap cafes across devices
               </li>
               <li className="flex items-center gap-2">
-                <Check className="size-4 shrink-0 text-caramel" />
+                <Check className="size-4 shrink-0 text-caramel dark:text-amber-400" />
                 Submit missing hours, outlet counts, and new neighborhood spots
               </li>
               <li className="flex items-center gap-2">
-                <Check className="size-4 shrink-0 text-caramel" />
+                <Check className="size-4 shrink-0 text-caramel dark:text-amber-400" />
                 View moderator notes and approval updates in one place
               </li>
             </ul>
           </div>
 
-          <div className="rounded-xl border border-espresso/12 bg-[#faf7f2] p-6">
-            <h2 className="font-display text-lg font-bold text-espresso">
+          <div className="rounded-xl border border-espresso/12 bg-[#faf7f2] p-6 dark:border-white/12 dark:bg-[#251d17]">
+            <h2 className="font-display text-lg font-bold text-espresso dark:text-[#f5efe6]">
               Sign in with Google
             </h2>
-            <p className="mt-1 text-xs leading-5 text-espresso/65">
+            <p className="mt-1 text-xs leading-5 text-espresso/65 dark:text-[#b8a998]">
               One-tap sign-in. No separate password or extra profile forms.
             </p>
             <div className="mt-4 space-y-2.5">
               <GoogleSignInButton nextPath="/me" className="w-full" />
               <Link
                 href="/explore"
-                className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-espresso/18 bg-white px-4 text-xs font-semibold text-espresso transition hover:border-espresso/35"
+                className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-espresso/18 bg-white px-4 text-xs font-semibold text-espresso transition hover:border-espresso/35 dark:border-white/16 dark:bg-[#1c1612] dark:text-[#f5efe6] dark:hover:border-white/30"
               >
-                <Compass className="size-3.5 text-caramel" />
+                <Compass className="size-3.5 text-caramel dark:text-amber-400" />
                 Continue browsing as a guest
               </Link>
             </div>
@@ -195,7 +199,7 @@ export default function AccountDashboard({
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-7 sm:py-10">
       {/* Account Identity & Summary Header */}
-      <div className="rounded-xl border border-espresso/15 bg-white p-5 sm:p-6">
+      <div className="rounded-xl border border-espresso/15 bg-white p-5 dark:border-white/14 dark:bg-[#1c1612] sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-3.5">
             {user.avatarUrl ? (
@@ -204,27 +208,27 @@ export default function AccountDashboard({
                 alt={user.name}
                 width={52}
                 height={52}
-                className="size-12 shrink-0 rounded-full border border-espresso/15 object-cover sm:size-13"
+                className="size-12 shrink-0 rounded-full border border-espresso/15 object-cover dark:border-white/15 sm:size-13"
               />
             ) : (
-              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-espresso font-display text-lg font-bold text-cream sm:size-13">
+              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-espresso font-display text-lg font-bold text-cream dark:bg-amber-400 dark:text-[#14100d] sm:size-13">
                 {user.name.charAt(0).toUpperCase()}
               </span>
             )}
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="break-words font-display text-xl font-bold leading-tight text-espresso sm:text-2xl">
+                <h1 className="break-words font-display text-xl font-bold leading-tight text-espresso dark:text-[#f5efe6] sm:text-2xl">
                   {user.name}
                 </h1>
                 {profile?.role === "admin" && (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-caramel/30 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-caramel-ink">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-caramel/30 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-caramel-ink dark:border-amber-400/35 dark:bg-amber-950/60 dark:text-amber-300">
                     <Shield className="size-3" />
                     Admin
                   </span>
                 )}
               </div>
               {user.email && (
-                <p className="mt-0.5 truncate text-xs text-espresso/60">
+                <p className="mt-0.5 truncate text-xs text-espresso/60 dark:text-[#b8a998]">
                   {user.email}
                 </p>
               )}
@@ -235,35 +239,35 @@ export default function AccountDashboard({
             type="button"
             onClick={() => void handleSignOut()}
             disabled={signingOut}
-            className="inline-flex h-9 w-full shrink-0 items-center justify-center gap-1.5 rounded-lg border border-espresso/18 bg-white px-3.5 text-xs font-semibold text-espresso/80 transition hover:border-espresso/35 hover:text-espresso disabled:opacity-60 sm:w-auto"
+            className="inline-flex h-9 w-full shrink-0 items-center justify-center gap-1.5 rounded-lg border border-espresso/18 bg-white px-3.5 text-xs font-semibold text-espresso/80 transition hover:border-espresso/35 hover:text-espresso disabled:opacity-60 dark:border-white/16 dark:bg-[#251d17] dark:text-[#f5efe6] dark:hover:border-white/30 sm:w-auto"
           >
             <LogOut className="size-3.5" />
             {signingOut ? "Signing out…" : "Sign out"}
           </button>
         </div>
 
-        <dl className="mt-5 grid grid-cols-3 divide-x divide-espresso/12 border-t border-espresso/12 pt-4">
+        <dl className="mt-5 grid grid-cols-3 divide-x divide-espresso/12 border-t border-espresso/12 pt-4 dark:divide-white/12 dark:border-white/12">
           <div className="pr-3">
-            <dt className="text-xs font-medium text-espresso/60">
+            <dt className="text-xs font-medium text-espresso/60 dark:text-[#b8a998]">
               Saved cafes
             </dt>
-            <dd className="mt-0.5 font-mono text-lg font-bold text-espresso sm:text-xl">
+            <dd className="mt-0.5 font-mono text-lg font-bold text-espresso dark:text-[#f5efe6] sm:text-xl">
               {savedCafes.length}
             </dd>
           </div>
           <div className="px-3 sm:px-5">
-            <dt className="text-xs font-medium text-espresso/60">
+            <dt className="text-xs font-medium text-espresso/60 dark:text-[#b8a998]">
               Suggestions sent
             </dt>
-            <dd className="mt-0.5 font-mono text-lg font-bold text-espresso sm:text-xl">
+            <dd className="mt-0.5 font-mono text-lg font-bold text-espresso dark:text-[#f5efe6] sm:text-xl">
               {submissions.length}
             </dd>
           </div>
           <div className="pl-3 sm:pl-5">
-            <dt className="text-xs font-medium text-espresso/60">
+            <dt className="text-xs font-medium text-espresso/60 dark:text-[#b8a998]">
               Accepted edits
             </dt>
-            <dd className="mt-0.5 font-mono text-lg font-bold text-espresso sm:text-xl">
+            <dd className="mt-0.5 font-mono text-lg font-bold text-espresso dark:text-[#f5efe6] sm:text-xl">
               {profile?.acceptedEdits ?? 0}
             </dd>
           </div>
@@ -273,14 +277,14 @@ export default function AccountDashboard({
       {/* Main Two-Column Workspace */}
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-start">
         {/* Left: Saved Cafes Shortlist */}
-        <section className="min-w-0 rounded-xl border border-espresso/15 bg-white p-5 sm:p-6">
+        <section className="min-w-0 rounded-xl border border-espresso/15 bg-white p-5 dark:border-white/14 dark:bg-[#1c1612] sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
-              <h2 className="flex items-center gap-2 font-display text-lg font-bold text-espresso sm:text-xl">
-                <Bookmark className="size-4 shrink-0 text-caramel" />
+              <h2 className="flex items-center gap-2 font-display text-lg font-bold text-espresso dark:text-[#f5efe6] sm:text-xl">
+                <Bookmark className="size-4 shrink-0 text-caramel dark:text-amber-400" />
                 <span>Saved cafes ({savedCafes.length})</span>
               </h2>
-              <p className="mt-0.5 text-xs text-espresso/60">
+              <p className="mt-0.5 text-xs text-espresso/60 dark:text-[#b8a998]">
                 Synced across your signed-in sessions and devices.
               </p>
             </div>
@@ -345,31 +349,31 @@ export default function AccountDashboard({
           )}
 
           {savedCafes.length === 0 ? (
-            <div className="mt-4 rounded-xl border border-dashed border-espresso/18 bg-[#faf7f2]/80 p-6 text-center">
-              <p className="text-sm font-semibold text-espresso/80">
+            <div className="mt-4 rounded-xl border border-dashed border-espresso/18 bg-[#faf7f2]/80 p-6 text-center dark:border-white/16 dark:bg-[#251d17]">
+              <p className="text-sm font-semibold text-espresso/80 dark:text-[#f5efe6]">
                 You haven&apos;t saved any cafes yet
               </p>
-              <p className="mt-1 text-xs text-espresso/60">
+              <p className="mt-1 text-xs text-espresso/60 dark:text-[#b8a998]">
                 Tap the bookmark icon on any cafe card or map pin to build your
                 shortlist.
               </p>
               <Link
                 href="/explore"
-                className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90"
+                className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90 dark:bg-amber-400 dark:text-[#14100d] dark:hover:bg-amber-300"
               >
-                <Compass className="size-3.5 text-amber-300" />
+                <Compass className="size-3.5 text-amber-300 dark:text-[#14100d]" />
                 Explore cafes nearby
               </Link>
             </div>
           ) : filteredSaved.length === 0 ? (
-            <div className="mt-4 rounded-xl border border-dashed border-espresso/18 bg-[#faf7f2]/80 p-5 text-center">
-              <p className="text-xs font-medium text-espresso/75">
+            <div className="mt-4 rounded-xl border border-dashed border-espresso/18 bg-[#faf7f2]/80 p-5 text-center dark:border-white/16 dark:bg-[#251d17]">
+              <p className="text-xs font-medium text-espresso/75 dark:text-[#b8a998]">
                 No saved cafes match &ldquo;{savedQuery}&rdquo;.
               </p>
               <button
                 type="button"
                 onClick={() => setSavedQuery("")}
-                className="mt-2 text-xs font-semibold text-caramel-ink underline underline-offset-2"
+                className="mt-2 text-xs font-semibold text-caramel-ink underline underline-offset-2 dark:text-amber-400"
               >
                 Show all saved cafes
               </button>
@@ -389,7 +393,7 @@ export default function AccountDashboard({
                 return (
                   <article
                     key={item.id}
-                    className="flex min-w-0 flex-col justify-between rounded-xl border border-espresso/12 bg-[#faf7f2]/60 p-3.5 transition hover:border-espresso/25 hover:bg-white"
+                    className="flex min-w-0 flex-col justify-between rounded-xl border border-espresso/12 bg-[#faf7f2]/60 p-3.5 transition hover:border-espresso/25 hover:bg-white dark:border-white/12 dark:bg-[#251d17] dark:hover:border-white/25 dark:hover:bg-[#2c221b]"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <Link
@@ -399,11 +403,11 @@ export default function AccountDashboard({
                         }}
                         className="block min-w-0 flex-1"
                       >
-                        <h3 className="truncate font-display text-base font-bold text-espresso hover:text-caramel-ink">
+                        <h3 className="truncate font-display text-base font-bold text-espresso hover:text-caramel-ink dark:text-[#f5efe6] dark:hover:text-amber-400">
                           {item.name}
                         </h3>
-                        <p className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-espresso/65">
-                          <MapPin className="size-3 shrink-0 text-caramel" />
+                        <p className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-espresso/65 dark:text-[#b8a998]">
+                          <MapPin className="size-3 shrink-0 text-caramel dark:text-amber-400" />
                           <span className="truncate">
                             {item.address}
                             {item.city ? `, ${item.city}` : ""}
@@ -414,18 +418,18 @@ export default function AccountDashboard({
                         type="button"
                         onClick={() => removeSavedCafe(item.id)}
                         aria-label={`Remove ${item.name} from saved`}
-                        className="grid size-7 shrink-0 place-items-center rounded-md text-espresso/45 transition hover:bg-stone-200/70 hover:text-espresso"
+                        className="grid size-7 shrink-0 place-items-center rounded-md text-espresso/45 transition hover:bg-stone-200/70 hover:text-espresso dark:text-[#b8a998]/70 dark:hover:bg-white/10 dark:hover:text-[#f5efe6]"
                       >
                         <Trash2 className="size-3.5" />
                       </button>
                     </div>
 
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-espresso/10 pt-2.5">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-espresso/10 pt-2.5 dark:border-white/10">
                       <div className="flex items-center gap-1.5">
                         {osmStatus ? (
                           <OsmStatusBadge status={osmStatus} />
                         ) : (
-                          <span className="rounded-md border border-espresso/12 bg-white px-2 py-0.5 text-[11px] font-medium text-espresso/75">
+                          <span className="rounded-md border border-espresso/12 bg-white px-2 py-0.5 text-[11px] font-medium text-espresso/75 dark:border-white/14 dark:bg-[#1c1612] dark:text-[#f5efe6]">
                             Work-rated
                           </span>
                         )}
@@ -435,7 +439,7 @@ export default function AccountDashboard({
                         {suggestHref && (
                           <Link
                             href={suggestHref}
-                            className="font-medium text-espresso/65 transition hover:text-caramel-ink"
+                            className="font-medium text-espresso/65 transition hover:text-caramel-ink dark:text-[#b8a998] dark:hover:text-amber-400"
                           >
                             Add specs
                           </Link>
@@ -445,7 +449,7 @@ export default function AccountDashboard({
                           onClick={() => {
                             if (osmFallback) rememberFocusedNearbyCafe(osmFallback);
                           }}
-                          className="inline-flex items-center gap-1 font-semibold text-caramel-ink transition hover:text-espresso"
+                          className="inline-flex items-center gap-1 font-semibold text-caramel-ink transition hover:text-espresso dark:text-amber-400 dark:hover:text-amber-300"
                         >
                           Open
                           <ArrowUpRight className="size-3" />
@@ -460,45 +464,45 @@ export default function AccountDashboard({
         </section>
 
         {/* Right: Contribution History */}
-        <section className="rounded-xl border border-espresso/15 bg-white p-5 sm:p-6">
+        <section className="rounded-xl border border-espresso/15 bg-white p-5 dark:border-white/14 dark:bg-[#1c1612] sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="font-display text-lg font-bold text-espresso sm:text-xl">
+              <h2 className="font-display text-lg font-bold text-espresso dark:text-[#f5efe6] sm:text-xl">
                 My suggestions ({submissions.length})
               </h2>
-              <p className="mt-0.5 text-xs text-espresso/60">
+              <p className="mt-0.5 text-xs text-espresso/60 dark:text-[#b8a998]">
                 Cafes and schedule edits you submitted for review.
               </p>
             </div>
             <Link
               href="/suggest"
-              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-espresso/18 bg-white px-3 text-xs font-semibold text-espresso transition hover:border-espresso/35"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-espresso/18 bg-white px-3 text-xs font-semibold text-espresso transition hover:border-espresso/35 dark:border-white/16 dark:bg-[#251d17] dark:text-[#f5efe6] dark:hover:border-white/30"
             >
-              <Plus className="size-3.5 text-caramel" />
+              <Plus className="size-3.5 text-caramel dark:text-amber-400" />
               Suggest
             </Link>
           </div>
 
           {submissions.length === 0 ? (
-            <div className="mt-4 rounded-xl border border-dashed border-espresso/18 bg-[#faf7f2]/80 p-6 text-center">
-              <Clock className="mx-auto size-5 text-espresso/35" />
-              <p className="mt-2 text-sm font-semibold text-espresso/80">
+            <div className="mt-4 rounded-xl border border-dashed border-espresso/18 bg-[#faf7f2]/80 p-6 text-center dark:border-white/16 dark:bg-[#251d17]">
+              <Clock className="mx-auto size-5 text-espresso/35 dark:text-[#b8a998]/60" />
+              <p className="mt-2 text-sm font-semibold text-espresso/80 dark:text-[#f5efe6]">
                 No suggestions submitted yet
               </p>
-              <p className="mt-1 text-xs leading-5 text-espresso/60">
+              <p className="mt-1 text-xs leading-5 text-espresso/60 dark:text-[#b8a998]">
                 Spot outdated hours or a reliable study cafe? Send a tip to help
                 keep the map current.
               </p>
               <Link
                 href="/suggest"
-                className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90"
+                className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90 dark:bg-amber-400 dark:text-[#14100d] dark:hover:bg-amber-300"
               >
-                <Plus className="size-3.5 text-amber-300" />
+                <Plus className="size-3.5 text-amber-300 dark:text-[#14100d]" />
                 Suggest a cafe
               </Link>
             </div>
           ) : (
-            <ul className="mt-4 divide-y divide-espresso/10 border-t border-espresso/12">
+            <ul className="mt-4 divide-y divide-espresso/10 border-t border-espresso/12 dark:divide-white/10 dark:border-white/12">
               {submissions.map((item) => {
                 const badge = statusPill(item.status);
                 const typeLabel = item.type === "edit" ? "Edit" : "New cafe";
@@ -507,15 +511,15 @@ export default function AccountDashboard({
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <p className="break-words font-display text-sm font-bold text-espresso">
+                          <p className="break-words font-display text-sm font-bold text-espresso dark:text-[#f5efe6]">
                             {item.cafeName}
                           </p>
-                          <span className="rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-medium text-espresso/65">
+                          <span className="rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-medium text-espresso/65 dark:bg-[#251d17] dark:text-[#b8a998]">
                             {typeLabel}
                           </span>
                         </div>
                         {item.address && (
-                          <p className="mt-0.5 truncate text-xs text-espresso/60">
+                          <p className="mt-0.5 truncate text-xs text-espresso/60 dark:text-[#b8a998]">
                             {item.address}
                           </p>
                         )}
@@ -528,13 +532,13 @@ export default function AccountDashboard({
                     </div>
 
                     {item.adminNote && (
-                      <p className="mt-2 break-words rounded-lg bg-[#faf7f2] px-2.5 py-1.5 text-xs text-espresso/75">
+                      <p className="mt-2 break-words rounded-lg bg-[#faf7f2] px-2.5 py-1.5 text-xs text-espresso/75 dark:bg-[#251d17] dark:text-[#d8cdc0]">
                         Moderator note: {item.adminNote}
                       </p>
                     )}
 
                     {item.createdAt && (
-                      <p className="mt-1.5 font-mono text-[11px] text-espresso/50">
+                      <p className="mt-1.5 font-mono text-[11px] text-espresso/50 dark:text-[#b8a998]/70">
                         Submitted {formatDate(item.createdAt)}
                       </p>
                     )}

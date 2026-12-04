@@ -28,6 +28,7 @@ import BrandLogo from "@/components/brand-logo";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { OsmStatusBadge } from "@/components/osm-status-badge";
 import SignInPromptModal from "@/components/sign-in-prompt-modal";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { signOutUser, useAuthSession } from "@/lib/auth-client";
 import {
   FOCUS_SAVED_CAFE_EVENT,
@@ -227,8 +228,14 @@ export default function SiteHeader() {
 
   const navLinkClass = (active: boolean) =>
     `inline-flex h-9 items-center whitespace-nowrap rounded-lg px-2.5 text-sm transition xl:px-3 ${active
-      ? "bg-espresso/[0.08] font-semibold text-espresso"
-      : "font-medium text-espresso/70 hover:bg-espresso/[0.05] hover:text-espresso"
+      ? "bg-espresso/[0.08] font-semibold text-espresso dark:bg-white/12 dark:text-[#f5efe6]"
+      : "font-medium text-espresso/70 hover:bg-espresso/[0.05] hover:text-espresso dark:text-[#b8a998] dark:hover:bg-white/8 dark:hover:text-[#f5efe6]"
+    }`;
+
+  const drawerLinkClass = (active: boolean) =>
+    `flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${active
+      ? "bg-espresso/[0.08] font-semibold text-espresso dark:bg-white/12 dark:text-[#f5efe6]"
+      : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso dark:text-[#d8cdc0] dark:hover:bg-white/8 dark:hover:text-[#f5efe6]"
     }`;
 
   return (
@@ -254,7 +261,7 @@ export default function SiteHeader() {
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 border-b border-espresso/15 bg-cream/95 backdrop-blur-md"
+          className="pointer-events-none absolute inset-0 -z-10 border-b border-espresso/15 bg-cream/95 backdrop-blur-md dark:border-white/12 dark:bg-[#14100d]/92"
         />
         <div
           ref={navRef}
@@ -311,12 +318,12 @@ export default function SiteHeader() {
               onClick={handleOpenNowToggle}
               aria-pressed={isExploreRoute && openNowActive}
               className={`inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm transition xl:px-3 ${isExploreRoute && openNowActive
-                ? "bg-emerald-50 font-semibold text-emerald-900"
-                : "font-medium text-espresso/70 hover:bg-espresso/[0.05] hover:text-espresso"
+                ? "bg-emerald-50 font-semibold text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300"
+                : "font-medium text-espresso/70 hover:bg-espresso/[0.05] hover:text-espresso dark:text-[#b8a998] dark:hover:bg-white/8 dark:hover:text-[#f5efe6]"
                 }`}
             >
               {isExploreRoute && openNowActive && (
-                <span className="size-2 rounded-full bg-emerald-600" />
+                <span className="size-2 rounded-full bg-emerald-600 dark:bg-emerald-400" />
               )}
               <span>Open now</span>
             </button>
@@ -342,6 +349,8 @@ export default function SiteHeader() {
 
           {/* Right Zone: Utilities, Saved, Desktop CTA, Account, Mobile Drawer Toggle */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <ThemeToggle />
+
             {/* Saved Cafes Shortlist (all screens) */}
             <div className="relative">
               <button
@@ -353,19 +362,19 @@ export default function SiteHeader() {
                 aria-haspopup="dialog"
                 aria-label={`Saved cafes (${visibleSaved.length})`}
                 className={`inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition sm:h-9 sm:px-2.5 ${openMenu === "saved"
-                  ? "border-espresso/25 bg-white text-espresso"
-                  : "border-espresso/14 bg-white/80 text-espresso/80 hover:border-espresso/30 hover:bg-white hover:text-espresso lg:border-transparent lg:bg-transparent lg:text-espresso/75 lg:hover:border-transparent lg:hover:bg-espresso/[0.05]"
+                  ? "border-espresso/25 bg-white text-espresso dark:border-white/25 dark:bg-[#231b16] dark:text-[#f5efe6]"
+                  : "border-espresso/14 bg-white/80 text-espresso/80 hover:border-espresso/30 hover:bg-white hover:text-espresso lg:border-transparent lg:bg-transparent lg:text-espresso/75 lg:hover:border-transparent lg:hover:bg-espresso/[0.05] dark:border-white/14 dark:bg-[#231b16] dark:text-[#f5efe6]/80 dark:hover:border-white/25 dark:hover:bg-[#2b211b] dark:hover:text-[#f5efe6] dark:lg:border-transparent dark:lg:bg-transparent dark:lg:hover:bg-white/10"
                   }`}
               >
                 <Bookmark
                   className={`size-3.5 ${visibleSaved.length > 0
-                    ? "fill-caramel text-caramel"
-                    : "text-espresso/65"
+                    ? "fill-caramel text-caramel dark:fill-amber-400 dark:text-amber-400"
+                    : "text-espresso/65 dark:text-[#b8a998]"
                     }`}
                 />
                 <span className="hidden lg:inline">Saved</span>
                 {visibleSaved.length > 0 && (
-                  <span className="rounded-md bg-espresso px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-cream">
+                  <span className="rounded-md bg-espresso px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-cream dark:bg-amber-400 dark:text-[#14100d]">
                     {visibleSaved.length}
                   </span>
                 )}
@@ -375,10 +384,10 @@ export default function SiteHeader() {
                 <div
                   role="dialog"
                   aria-label="Saved cafes shortlist"
-                  className="pwa-saved-menu-top fixed inset-x-3 z-[60] max-h-[calc(100dvh-5.5rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] overflow-y-auto rounded-xl border border-espresso/18 bg-white p-3.5 shadow-[5px_5px_0_0_rgba(35,26,18,0.1)] sm:absolute sm:inset-x-auto sm:right-0 sm:mt-2 sm:max-h-none sm:w-80 sm:overflow-visible"
+                  className="pwa-saved-menu-top fixed inset-x-3 z-[60] max-h-[calc(100dvh-5.5rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] overflow-y-auto rounded-xl border border-espresso/18 bg-white p-3.5 shadow-[5px_5px_0_0_rgba(35,26,18,0.1)] dark:border-white/15 dark:bg-[#1c1612] dark:text-[#f5efe6] dark:shadow-[0_14px_34px_rgba(0,0,0,0.45)] sm:absolute sm:inset-x-auto sm:right-0 sm:mt-2 sm:max-h-none sm:w-80 sm:overflow-visible"
                 >
-                  <div className="flex items-center justify-between border-b border-espresso/12 pb-2.5">
-                    <p className="font-display text-sm font-bold text-espresso">
+                  <div className="flex items-center justify-between border-b border-espresso/12 pb-2.5 dark:border-white/12">
+                    <p className="font-display text-sm font-bold text-espresso dark:text-[#f5efe6]">
                       Saved cafes ({visibleSaved.length})
                     </p>
                     <div className="flex items-center gap-1.5">
@@ -398,7 +407,7 @@ export default function SiteHeader() {
                             <button
                               type="button"
                               onClick={() => setConfirmClearSaved(false)}
-                              className="rounded-md px-1.5 py-0.5 text-[11px] font-medium text-espresso/60 hover:text-espresso"
+                              className="rounded-md px-1.5 py-0.5 text-[11px] font-medium text-espresso/60 hover:text-espresso dark:text-[#b8a998] dark:hover:text-[#f5efe6]"
                             >
                               Cancel
                             </button>
@@ -407,7 +416,7 @@ export default function SiteHeader() {
                           <button
                             type="button"
                             onClick={() => setConfirmClearSaved(true)}
-                            className="text-[11px] font-semibold text-espresso/55 transition hover:text-espresso"
+                            className="text-[11px] font-semibold text-espresso/55 transition hover:text-espresso dark:text-[#b8a998] dark:hover:text-[#f5efe6]"
                           >
                             Clear all
                           </button>
@@ -417,7 +426,7 @@ export default function SiteHeader() {
                         type="button"
                         onClick={() => setOpenMenu(null)}
                         aria-label="Close saved cafes"
-                        className="grid size-8 place-items-center rounded-md text-espresso/45 hover:bg-espresso/5 hover:text-espresso sm:size-6"
+                        className="grid size-8 place-items-center rounded-md text-espresso/45 hover:bg-espresso/5 hover:text-espresso dark:text-[#b8a998] dark:hover:bg-white/10 dark:hover:text-[#f5efe6] sm:size-6"
                       >
                         <X className="size-3.5" />
                       </button>
@@ -426,17 +435,17 @@ export default function SiteHeader() {
 
                   {!auth.user ? (
                     <div className="px-2 py-5 text-center">
-                      <p className="text-xs font-semibold text-espresso">
+                      <p className="text-xs font-semibold text-espresso dark:text-[#f5efe6]">
                         Sign in to save cafes
                       </p>
-                      <p className="mt-1 text-[11px] leading-4 text-espresso/60">
+                      <p className="mt-1 text-[11px] leading-4 text-espresso/60 dark:text-[#b8a998]">
                         Bookmark cafes with your Google account so your
                         shortlist stays synced across devices.
                       </p>
                       {authError && (
                         <p
                           role="alert"
-                          className="mt-2.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-left text-[11px] text-amber-900"
+                          className="mt-2.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-left text-[11px] text-amber-900 dark:border-amber-700/50 dark:bg-amber-950/50 dark:text-amber-200"
                         >
                           {authError}
                         </p>
@@ -449,10 +458,10 @@ export default function SiteHeader() {
                     </div>
                   ) : visibleSaved.length === 0 ? (
                     <div className="px-2 py-6 text-center">
-                      <p className="text-xs font-medium text-espresso/75">
+                      <p className="text-xs font-medium text-espresso/75 dark:text-[#f5efe6]">
                         No saved cafes yet
                       </p>
-                      <p className="mt-1 text-[11px] text-espresso/55">
+                      <p className="mt-1 text-[11px] text-espresso/55 dark:text-[#b8a998]">
                         Tap the bookmark icon on any cafe to compare routes and
                         hours here.
                       </p>
@@ -468,17 +477,17 @@ export default function SiteHeader() {
                           return (
                             <li
                               key={item.id}
-                              className="flex items-start justify-between gap-2 rounded-lg border border-espresso/10 bg-[#faf7f2]/70 p-2 transition hover:border-espresso/25 hover:bg-white"
+                              className="flex items-start justify-between gap-2 rounded-lg border border-espresso/10 bg-[#faf7f2]/70 p-2 transition hover:border-espresso/25 hover:bg-white dark:border-white/12 dark:bg-[#251d17] dark:hover:border-white/25 dark:hover:bg-[#2c221b]"
                             >
                               <button
                                 type="button"
                                 onClick={() => handleOpenSavedCafe(item)}
                                 className="min-w-0 flex-1 text-left"
                               >
-                                <p className="truncate font-display text-xs font-bold text-espresso">
+                                <p className="truncate font-display text-xs font-bold text-espresso dark:text-[#f5efe6]">
                                   {item.name}
                                 </p>
-                                <p className="mt-0.5 truncate text-[11px] text-espresso/60">
+                                <p className="mt-0.5 truncate text-[11px] text-espresso/60 dark:text-[#b8a998]">
                                   {item.address}
                                   {item.city ? `, ${item.city}` : ""}
                                 </p>
@@ -492,7 +501,7 @@ export default function SiteHeader() {
                                 type="button"
                                 onClick={() => removeSavedCafe(item.id)}
                                 aria-label={`Remove ${item.name} from saved`}
-                                className="grid size-8 shrink-0 place-items-center rounded-md text-espresso/40 transition hover:bg-stone-200/60 hover:text-espresso sm:size-6"
+                                className="grid size-8 shrink-0 place-items-center rounded-md text-espresso/40 transition hover:bg-stone-200/60 hover:text-espresso dark:text-[#b8a998]/70 dark:hover:bg-white/10 dark:hover:text-[#f5efe6] sm:size-6"
                               >
                                 <X className="size-3.5" />
                               </button>
@@ -500,11 +509,11 @@ export default function SiteHeader() {
                           );
                         })}
                       </ul>
-                      <div className="mt-2.5 border-t border-espresso/10 pt-2 text-right">
+                      <div className="mt-2.5 border-t border-espresso/10 pt-2 text-right dark:border-white/10">
                         <Link
                           href="/me"
                           onClick={() => setOpenMenu(null)}
-                          className="text-[11px] font-semibold text-caramel-ink transition hover:text-espresso"
+                          className="text-[11px] font-semibold text-caramel-ink transition hover:text-espresso dark:text-amber-400 dark:hover:text-amber-300"
                         >
                           Manage all on My Account
                         </Link>
@@ -522,8 +531,8 @@ export default function SiteHeader() {
               aria-label="Suggest a cafe"
               aria-current={isSuggestRoute ? "page" : undefined}
               className={`hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3.5 text-xs font-semibold transition lg:inline-flex ${isSuggestRoute
-                ? "border-espresso bg-espresso text-cream"
-                : "border-espresso/18 bg-white text-espresso hover:border-espresso/35"
+                ? "border-espresso bg-espresso text-cream dark:border-amber-400 dark:bg-amber-400 dark:text-[#14100d]"
+                : "border-espresso/18 bg-white text-espresso hover:border-espresso/35 dark:border-white/16 dark:bg-[#1c1612] dark:text-[#f5efe6] dark:hover:border-white/30"
                 }`}
             >
               <span>Suggest a cafe</span>
@@ -546,8 +555,8 @@ export default function SiteHeader() {
                 }
                 aria-current={pathname === "/me" ? "page" : undefined}
                 className={`inline-flex h-9 items-center gap-1.5 rounded-lg text-xs font-semibold transition ${auth.user
-                  ? "border border-espresso/18 bg-white pl-1.5 pr-2.5 text-espresso hover:border-espresso/35"
-                  : "bg-espresso/[0.07] px-3 text-espresso hover:bg-espresso/[0.12]"
+                  ? "border border-espresso/18 bg-white pl-1.5 pr-2.5 text-espresso hover:border-espresso/35 dark:border-white/16 dark:bg-[#1c1612] dark:text-[#f5efe6] dark:hover:border-white/30"
+                  : "bg-espresso/[0.07] px-3 text-espresso hover:bg-espresso/[0.12] dark:bg-white/10 dark:text-[#f5efe6] dark:hover:bg-white/16"
                   }`}
               >
                 {auth.user?.avatarUrl ? (
@@ -580,16 +589,16 @@ export default function SiteHeader() {
                 <div
                   role="dialog"
                   aria-label="Account menu"
-                  className="absolute right-0 top-full z-50 mt-2 w-72 rounded-xl border border-espresso/18 bg-white p-3.5 shadow-[5px_5px_0_0_rgba(35,26,18,0.1)]"
+                  className="absolute right-0 top-full z-50 mt-2 w-72 rounded-xl border border-espresso/18 bg-white p-3.5 shadow-[5px_5px_0_0_rgba(35,26,18,0.1)] dark:border-white/15 dark:bg-[#1c1612] dark:text-[#f5efe6] dark:shadow-[0_14px_34px_rgba(0,0,0,0.45)]"
                 >
                   {auth.user ? (
                     <>
-                      <div className="border-b border-espresso/10 pb-2.5">
-                        <p className="truncate font-display text-sm font-bold text-espresso">
+                      <div className="border-b border-espresso/10 pb-2.5 dark:border-white/10">
+                        <p className="truncate font-display text-sm font-bold text-espresso dark:text-[#f5efe6]">
                           {auth.user.name}
                         </p>
                         {auth.user.email && (
-                          <p className="truncate text-[11px] text-espresso/60">
+                          <p className="truncate text-[11px] text-espresso/60 dark:text-[#b8a998]">
                             {auth.user.email}
                           </p>
                         )}
@@ -598,11 +607,11 @@ export default function SiteHeader() {
                         <Link
                           href="/me"
                           onClick={() => setOpenMenu(null)}
-                          className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-espresso transition hover:bg-stone-100"
+                          className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-espresso transition hover:bg-stone-100 dark:text-[#f5efe6] dark:hover:bg-white/8"
                         >
                           <span>My saved &amp; suggestions</span>
                           {savedCafes.length > 0 && (
-                            <span className="font-mono text-[11px] text-espresso/60">
+                            <span className="font-mono text-[11px] text-espresso/60 dark:text-[#b8a998]">
                               {savedCafes.length}
                             </span>
                           )}
@@ -613,7 +622,7 @@ export default function SiteHeader() {
                             setOpenMenu(null);
                             void signOutUser().then(() => router.refresh());
                           }}
-                          className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-espresso/70 transition hover:bg-stone-100 hover:text-espresso"
+                          className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-espresso/70 transition hover:bg-stone-100 hover:text-espresso dark:text-[#b8a998] dark:hover:bg-white/8 dark:hover:text-[#f5efe6]"
                         >
                           <LogOut className="size-3.5" />
                           Sign out
@@ -622,17 +631,17 @@ export default function SiteHeader() {
                     </>
                   ) : (
                     <>
-                      <p className="font-display text-sm font-bold text-espresso">
+                      <p className="font-display text-sm font-bold text-espresso dark:text-[#f5efe6]">
                         Sign in with Google
                       </p>
-                      <p className="mt-1 text-xs leading-5 text-espresso/65">
+                      <p className="mt-1 text-xs leading-5 text-espresso/65 dark:text-[#b8a998]">
                         Sync your saved spots across devices and track your cafe
                         suggestions.
                       </p>
                       {authError && (
                         <p
                           role="alert"
-                          className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] text-amber-900"
+                          className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] text-amber-900 dark:border-amber-700/50 dark:bg-amber-950/50 dark:text-amber-200"
                         >
                           {authError}
                         </p>
@@ -642,11 +651,11 @@ export default function SiteHeader() {
                         className="mt-3 h-10 w-full text-xs"
                         onError={(message) => setAuthError(message)}
                       />
-                      <div className="mt-2.5 flex items-center justify-between border-t border-espresso/10 pt-2.5">
+                      <div className="mt-2.5 flex items-center justify-between border-t border-espresso/10 pt-2.5 dark:border-white/10">
                         <Link
                           href="/me"
                           onClick={() => setOpenMenu(null)}
-                          className="text-[11px] font-semibold text-espresso/65 underline-offset-2 hover:text-espresso hover:underline"
+                          className="text-[11px] font-semibold text-espresso/65 underline-offset-2 hover:text-espresso hover:underline dark:text-[#b8a998] dark:hover:text-[#f5efe6]"
                         >
                           Saved shortlist
                         </Link>
@@ -672,8 +681,8 @@ export default function SiteHeader() {
                   : "Open navigation menu"
               }
               className={`grid size-10 place-items-center rounded-lg border transition sm:size-9 lg:hidden ${openMenu === "mobile"
-                ? "border-espresso bg-espresso text-cream"
-                : "border-espresso/16 bg-white text-espresso hover:border-espresso/35"
+                ? "border-espresso bg-espresso text-cream dark:border-amber-400 dark:bg-amber-400 dark:text-[#14100d]"
+                : "border-espresso/16 bg-white text-espresso hover:border-espresso/35 dark:border-white/16 dark:bg-[#1c1612] dark:text-[#f5efe6] dark:hover:border-white/30"
                 }`}
             >
               {openMenu === "mobile" ? (
@@ -694,9 +703,9 @@ export default function SiteHeader() {
           role="dialog"
           aria-modal="true"
           aria-label="Mobile navigation menu"
-          className="pwa-mobile-menu-top fixed inset-x-3 z-[60] max-h-[calc(100dvh-5.5rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] overflow-y-auto overscroll-contain rounded-xl border border-espresso/18 bg-white p-3.5 shadow-[5px_5px_0_0_rgba(35,26,18,0.12)] lg:hidden"
+          className="pwa-mobile-menu-top fixed inset-x-3 z-[60] max-h-[calc(100dvh-5.5rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] overflow-y-auto overscroll-contain rounded-xl border border-espresso/18 bg-white p-3.5 shadow-[5px_5px_0_0_rgba(35,26,18,0.12)] dark:border-white/15 dark:bg-[#1c1612] dark:text-[#f5efe6] dark:shadow-[0_14px_34px_rgba(0,0,0,0.5)] lg:hidden"
         >
-          <p className="px-2.5 pb-1.5 text-xs font-semibold text-espresso/55">
+          <p className="px-2.5 pb-1.5 text-xs font-semibold text-espresso/55 dark:text-[#b8a998]">
             Explore KapeWhere
           </p>
 
@@ -705,16 +714,13 @@ export default function SiteHeader() {
               href="/"
               onClick={handleBrandClick}
               aria-current={isHomeRoute ? "page" : undefined}
-              className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${isHomeRoute
-                ? "bg-espresso/[0.08] font-semibold text-espresso"
-                : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
-                }`}
+              className={drawerLinkClass(isHomeRoute)}
             >
               <span className="inline-flex items-center gap-2.5">
                 <BrandLogo variant="mark" alt="" className="h-4 w-auto" />
                 <span>Home</span>
               </span>
-              <span className="text-[11px] font-normal text-espresso/45">
+              <span className="text-[11px] font-normal text-espresso/45 dark:text-[#b8a998]/70">
                 Overview
               </span>
             </Link>
@@ -725,16 +731,13 @@ export default function SiteHeader() {
               aria-current={
                 isExploreRoute && !openNowActive ? "page" : undefined
               }
-              className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${isExploreRoute && !openNowActive
-                ? "bg-espresso/[0.08] font-semibold text-espresso"
-                : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
-                }`}
+              className={drawerLinkClass(isExploreRoute && !openNowActive)}
             >
               <span className="inline-flex items-center gap-2.5">
-                <Compass className="size-4 text-caramel" />
+                <Compass className="size-4 text-caramel dark:text-amber-400" />
                 <span>Explore</span>
               </span>
-              <span className="text-[11px] font-normal text-espresso/45">
+              <span className="text-[11px] font-normal text-espresso/45 dark:text-[#b8a998]/70">
                 Map &amp; routes
               </span>
             </Link>
@@ -743,16 +746,13 @@ export default function SiteHeader() {
               href="/cafes"
               onClick={() => setOpenMenu(null)}
               aria-current={isCafesRoute ? "page" : undefined}
-              className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${isCafesRoute
-                ? "bg-espresso/[0.08] font-semibold text-espresso"
-                : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
-                }`}
+              className={drawerLinkClass(isCafesRoute)}
             >
               <span className="inline-flex items-center gap-2.5">
-                <MapPin className="size-4 text-caramel" />
+                <MapPin className="size-4 text-caramel dark:text-amber-400" />
                 <span>All Cafés</span>
               </span>
-              <span className="text-[11px] font-normal text-espresso/45">
+              <span className="text-[11px] font-normal text-espresso/45 dark:text-[#b8a998]/70">
                 By district
               </span>
             </Link>
@@ -762,15 +762,15 @@ export default function SiteHeader() {
               onClick={handleOpenNowToggle}
               aria-pressed={isExploreRoute && openNowActive}
               className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm transition ${isExploreRoute && openNowActive
-                ? "bg-emerald-50 font-semibold text-emerald-900"
-                : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
+                ? "bg-emerald-50 font-semibold text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300"
+                : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso dark:text-[#d8cdc0] dark:hover:bg-white/8 dark:hover:text-[#f5efe6]"
                 }`}
             >
               <span>Open now</span>
               <span
                 className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${isExploreRoute && openNowActive
                   ? "bg-emerald-700 text-white"
-                  : "bg-stone-100 text-espresso/60"
+                  : "bg-stone-100 text-espresso/60 dark:bg-[#251d17] dark:text-[#b8a998]"
                   }`}
               >
                 {isExploreRoute && openNowActive ? "On" : "Off"}
@@ -781,16 +781,13 @@ export default function SiteHeader() {
               href="/suggest"
               onClick={() => setOpenMenu(null)}
               aria-current={isSuggestRoute ? "page" : undefined}
-              className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${isSuggestRoute
-                ? "bg-espresso/[0.08] font-semibold text-espresso"
-                : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
-                }`}
+              className={drawerLinkClass(isSuggestRoute)}
             >
               <span className="inline-flex items-center gap-2.5">
-                <Plus className="size-4 text-caramel" />
+                <Plus className="size-4 text-caramel dark:text-amber-400" />
                 <span>Suggest a cafe</span>
               </span>
-              <span className="text-[11px] font-normal text-espresso/45">
+              <span className="text-[11px] font-normal text-espresso/45 dark:text-[#b8a998]/70">
                 Add a spot
               </span>
             </Link>
@@ -799,16 +796,13 @@ export default function SiteHeader() {
               href="/blog"
               onClick={() => setOpenMenu(null)}
               aria-current={isBlogRoute ? "page" : undefined}
-              className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${isBlogRoute
-                ? "bg-espresso/[0.08] font-semibold text-espresso"
-                : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
-                }`}
+              className={drawerLinkClass(isBlogRoute)}
             >
               <span className="inline-flex items-center gap-2.5">
-                <BookOpen className="size-4 text-caramel" />
+                <BookOpen className="size-4 text-caramel dark:text-amber-400" />
                 <span>Blog</span>
               </span>
-              <span className="text-xs font-normal text-espresso/50">
+              <span className="text-xs font-normal text-espresso/50 dark:text-[#b8a998]/70">
                 Field notes
               </span>
             </Link>
@@ -817,16 +811,13 @@ export default function SiteHeader() {
               href="/about"
               onClick={() => setOpenMenu(null)}
               aria-current={isAboutRoute ? "page" : undefined}
-              className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${isAboutRoute
-                ? "bg-espresso/[0.08] font-semibold text-espresso"
-                : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
-                }`}
+              className={drawerLinkClass(isAboutRoute)}
             >
               <span className="inline-flex items-center gap-2.5">
-                <Info className="size-4 text-caramel" />
+                <Info className="size-4 text-caramel dark:text-amber-400" />
                 <span>About</span>
               </span>
-              <span className="text-[11px] font-normal text-espresso/45">
+              <span className="text-[11px] font-normal text-espresso/45 dark:text-[#b8a998]/70">
                 How it works
               </span>
             </Link>
@@ -835,29 +826,33 @@ export default function SiteHeader() {
               href="/faq"
               onClick={() => setOpenMenu(null)}
               aria-current={isFaqRoute ? "page" : undefined}
-              className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition ${isFaqRoute
-                ? "bg-espresso/[0.08] font-semibold text-espresso"
-                : "font-medium text-espresso/80 hover:bg-stone-100 hover:text-espresso"
-                }`}
+              className={drawerLinkClass(isFaqRoute)}
             >
               <span className="inline-flex items-center gap-2.5">
-                <HelpCircle className="size-4 text-caramel" />
+                <HelpCircle className="size-4 text-caramel dark:text-amber-400" />
                 <span>FAQ</span>
               </span>
-              <span className="text-[11px] font-normal text-espresso/45">
+              <span className="text-[11px] font-normal text-espresso/45 dark:text-[#b8a998]/70">
                 Answers
               </span>
             </Link>
           </nav>
 
-          <div className="mt-3 border-t border-espresso/12 pt-3">
-            <p className="px-2.5 pb-2 text-xs font-semibold text-espresso/55">
+          <div className="mt-3 border-t border-espresso/12 pt-3 dark:border-white/12">
+            <p className="px-2.5 pb-2 text-xs font-semibold text-espresso/55 dark:text-[#b8a998]">
+              Appearance
+            </p>
+            <ThemeToggle variant="menu-item" />
+          </div>
+
+          <div className="mt-3 border-t border-espresso/12 pt-3 dark:border-white/12">
+            <p className="px-2.5 pb-2 text-xs font-semibold text-espresso/55 dark:text-[#b8a998]">
               Account
             </p>
 
             {auth.user ? (
               <div className="space-y-1.5">
-                <div className="flex items-center gap-2.5 rounded-xl bg-stone-50 px-3 py-2">
+                <div className="flex items-center gap-2.5 rounded-xl bg-stone-50 px-3 py-2 dark:bg-[#251d17]">
                   {auth.user.avatarUrl ? (
                     <Image
                       src={auth.user.avatarUrl}
@@ -867,16 +862,16 @@ export default function SiteHeader() {
                       className="size-8 rounded-full object-cover"
                     />
                   ) : (
-                    <span className="grid size-8 place-items-center rounded-full bg-espresso text-xs font-bold text-cream">
+                    <span className="grid size-8 place-items-center rounded-full bg-espresso text-xs font-bold text-cream dark:bg-amber-400 dark:text-[#14100d]">
                       {auth.user.name.charAt(0).toUpperCase()}
                     </span>
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-display text-xs font-bold text-espresso">
+                    <p className="truncate font-display text-xs font-bold text-espresso dark:text-[#f5efe6]">
                       {auth.user.name}
                     </p>
                     {auth.user.email && (
-                      <p className="truncate text-[11px] text-espresso/60">
+                      <p className="truncate text-[11px] text-espresso/60 dark:text-[#b8a998]">
                         {auth.user.email}
                       </p>
                     )}
@@ -886,11 +881,11 @@ export default function SiteHeader() {
                 <Link
                   href="/me"
                   onClick={() => setOpenMenu(null)}
-                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-espresso transition hover:bg-stone-100"
+                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-espresso transition hover:bg-stone-100 dark:text-[#f5efe6] dark:hover:bg-white/8"
                 >
                   <span>My saved &amp; suggestions</span>
                   {savedCafes.length > 0 && (
-                    <span className="font-mono text-[11px] text-espresso/60">
+                    <span className="font-mono text-[11px] text-espresso/60 dark:text-[#b8a998]">
                       {savedCafes.length}
                     </span>
                   )}
@@ -902,7 +897,7 @@ export default function SiteHeader() {
                     setOpenMenu(null);
                     void signOutUser().then(() => router.refresh());
                   }}
-                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-espresso/70 transition hover:bg-stone-100 hover:text-espresso"
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-espresso/70 transition hover:bg-stone-100 hover:text-espresso dark:text-[#b8a998] dark:hover:bg-white/8 dark:hover:text-[#f5efe6]"
                 >
                   <LogOut className="size-3.5" />
                   Sign out
@@ -910,14 +905,14 @@ export default function SiteHeader() {
               </div>
             ) : (
               <div className="px-1">
-                <p className="px-1.5 text-xs leading-5 text-espresso/65">
+                <p className="px-1.5 text-xs leading-5 text-espresso/65 dark:text-[#b8a998]">
                   Sign in with Google to save cafes across devices and
                   suggest new spots.
                 </p>
                 {authError && (
                   <p
                     role="alert"
-                    className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] text-amber-900"
+                    className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] text-amber-900 dark:border-amber-700/50 dark:bg-amber-950/50 dark:text-amber-200"
                   >
                     {authError}
                   </p>

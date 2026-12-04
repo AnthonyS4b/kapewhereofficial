@@ -13,6 +13,8 @@ export interface AreaPreset {
   name: string;
   region: AreaRegion;
   tagline: string;
+  image: string;
+  imageAlt: string;
   aliases?: readonly string[];
   lat: number;
   lng: number;
@@ -23,6 +25,8 @@ export const PH_COFFEE_CORRIDORS: readonly AreaPreset[] = [
     name: "Makati CBD",
     region: "Metro Manila",
     tagline: "Salcedo, Legaspi, Ayala & Poblacion",
+    image: "/images/corridors/makati-cbd.jpg",
+    imageAlt: "Ayala Avenue and Makati Avenue financial district skyline",
     aliases: [
       "makati",
       "makati city",
@@ -41,6 +45,8 @@ export const PH_COFFEE_CORRIDORS: readonly AreaPreset[] = [
     name: "BGC, Taguig",
     region: "Metro Manila",
     tagline: "High Street, Burgos Circle & Uptown",
+    image: "/images/corridors/bgc-taguig.jpg",
+    imageAlt: "Bonifacio Global City modern towers in Taguig",
     aliases: [
       "bgc",
       "bonifacio",
@@ -58,6 +64,8 @@ export const PH_COFFEE_CORRIDORS: readonly AreaPreset[] = [
     name: "Katipunan / QC",
     region: "Metro Manila",
     tagline: "Katipunan, UP Diliman, Maginhawa & Morato",
+    image: "/images/corridors/katipunan-qc.jpg",
+    imageAlt: "Quezon City aerial view around Quezon Memorial Circle and Commonwealth",
     aliases: [
       "qc",
       "quezon city",
@@ -75,6 +83,8 @@ export const PH_COFFEE_CORRIDORS: readonly AreaPreset[] = [
     name: "Taft / Manila",
     region: "Metro Manila",
     tagline: "Taft Ave, Malate, Ermita & España",
+    image: "/images/corridors/taft-manila.jpg",
+    imageAlt: "Manila Bay and Roxas Boulevard skyline in Malate, Manila",
     aliases: [
       "manila",
       "manila city",
@@ -93,6 +103,8 @@ export const PH_COFFEE_CORRIDORS: readonly AreaPreset[] = [
     name: "Ortigas / Pasig",
     region: "Metro Manila",
     tagline: "Ortigas Center, Kapitolyo & Greenfield",
+    image: "/images/corridors/ortigas-pasig.jpg",
+    imageAlt: "Ortigas Center commercial skyline along EDSA and Ortigas Avenue",
     aliases: [
       "ortigas",
       "ortigas center",
@@ -109,6 +121,8 @@ export const PH_COFFEE_CORRIDORS: readonly AreaPreset[] = [
     name: "Alabang / South",
     region: "Metro Manila",
     tagline: "Filinvest City, Molito & BF Parañaque",
+    image: "/images/corridors/alabang-south.jpg",
+    imageAlt: "Filinvest City and Alabang corridor skyline in Muntinlupa",
     aliases: [
       "alabang",
       "muntinlupa",
@@ -125,6 +139,8 @@ export const PH_COFFEE_CORRIDORS: readonly AreaPreset[] = [
     name: "Dasmariñas",
     region: "Luzon Provinces",
     tagline: "Dasmariñas, Aguinaldo Hwy & Imus, Cavite",
+    image: "/images/corridors/dasmarinas-cavite.jpg",
+    imageAlt: "Historic civic landmark in Dasmariñas City, Cavite",
     aliases: [
       "dasmarinas",
       "dasmarinas city",
@@ -140,6 +156,8 @@ export const PH_COFFEE_CORRIDORS: readonly AreaPreset[] = [
     name: "Tagaytay, Cavite",
     region: "Luzon Provinces",
     tagline: "Tagaytay Ridge, Silang & Nuvali edge",
+    image: "/images/corridors/tagaytay-cavite.jpg",
+    imageAlt: "Taal Lake and Volcano viewed from Tagaytay Ridge, Cavite",
     aliases: [
       "tagaytay",
       "tagaytay city",
@@ -153,6 +171,8 @@ export const PH_COFFEE_CORRIDORS: readonly AreaPreset[] = [
     name: "Los Baños, Laguna",
     region: "Luzon Provinces",
     tagline: "UPLB Grove, Calamba & Sta. Rosa, Laguna",
+    image: "/images/corridors/los-banos-laguna.jpg",
+    imageAlt: "Mount Makiling rising behind Los Baños, Laguna",
     aliases: [
       "los banos",
       "uplb",
@@ -169,6 +189,8 @@ export const PH_COFFEE_CORRIDORS: readonly AreaPreset[] = [
     name: "Lipa, Batangas",
     region: "Luzon Provinces",
     tagline: "Lipa City, Batangas City & Sto. Tomas",
+    image: "/images/corridors/lipa-batangas.jpg",
+    imageAlt: "Lipa City urban corridor skyline in Batangas",
     aliases: [
       "lipa",
       "lipa city",
@@ -184,6 +206,8 @@ export const PH_COFFEE_CORRIDORS: readonly AreaPreset[] = [
     name: "Baguio City, Benguet",
     region: "Luzon Provinces",
     tagline: "Session Rd, Burnham, Camp John Hay & La Trinidad",
+    image: "/images/corridors/baguio-benguet.jpg",
+    imageAlt: "Pine-lined Burnham Park and Baguio City hills in Benguet",
     aliases: [
       "baguio",
       "baguio city",
@@ -198,6 +222,8 @@ export const PH_COFFEE_CORRIDORS: readonly AreaPreset[] = [
     name: "Angeles / Clark, Pampanga",
     region: "Luzon Provinces",
     tagline: "Nepo Quad, Clark Freeport & San Fernando",
+    image: "/images/corridors/angeles-pampanga.jpg",
+    imageAlt: "Historic civic architecture in Pampanga",
     aliases: [
       "angeles",
       "angeles city",
@@ -213,6 +239,8 @@ export const PH_COFFEE_CORRIDORS: readonly AreaPreset[] = [
     name: "Cebu IT Park",
     region: "Visayas & Mindanao",
     tagline: "Lahug, IT Park, Banilad & Cebu City",
+    image: "/images/corridors/cebu-it-park.jpg",
+    imageAlt: "Cebu IT Park towers at dusk in Lahug, Cebu City",
     aliases: [
       "cebu",
       "cebu city",
@@ -229,6 +257,8 @@ export const PH_COFFEE_CORRIDORS: readonly AreaPreset[] = [
     name: "Iloilo City",
     region: "Visayas & Mindanao",
     tagline: "Mandurriao, Festive Walk, Jaro & Iloilo",
+    image: "/images/corridors/iloilo-city.jpg",
+    imageAlt: "Iloilo River and Mandurriao business skyline in Iloilo City",
     aliases: [
       "iloilo",
       "iloilo city",
@@ -243,6 +273,8 @@ export const PH_COFFEE_CORRIDORS: readonly AreaPreset[] = [
     name: "Bacolod City",
     region: "Visayas & Mindanao",
     tagline: "Lacson St, Art District & Negros Occidental",
+    image: "/images/corridors/bacolod-city.jpg",
+    imageAlt: "San Sebastian Cathedral and downtown Bacolod City plaza",
     aliases: [
       "bacolod",
       "bacolod city",
@@ -256,6 +288,8 @@ export const PH_COFFEE_CORRIDORS: readonly AreaPreset[] = [
     name: "Davao City",
     region: "Visayas & Mindanao",
     tagline: "Poblacion, Torres St, Matina & Lanang",
+    image: "/images/corridors/davao-city.jpg",
+    imageAlt: "Poblacion District skyline in Davao City",
     aliases: [
       "davao",
       "davao city",
@@ -270,6 +304,8 @@ export const PH_COFFEE_CORRIDORS: readonly AreaPreset[] = [
     name: "Cagayan de Oro",
     region: "Visayas & Mindanao",
     tagline: "Divisoria, Uptown & Misamis Oriental",
+    image: "/images/corridors/cagayan-de-oro.jpg",
+    imageAlt: "Poblacion avenue and Cagayan de Oro cityscape",
     aliases: [
       "cdo",
       "cagayan de oro",
@@ -283,6 +319,8 @@ export const PH_COFFEE_CORRIDORS: readonly AreaPreset[] = [
     name: "Dumaguete, Negros Or.",
     region: "Visayas & Mindanao",
     tagline: "Rizal Blvd, Silliman & Valencia",
+    image: "/images/corridors/dumaguete-negros.jpg",
+    imageAlt: "Historic Dumaguete Belfry and downtown park in Negros Oriental",
     aliases: [
       "dumaguete",
       "dumaguete city",

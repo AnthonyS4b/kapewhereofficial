@@ -9,15 +9,19 @@ import {
   Car,
   Clock,
   Coffee,
+  Compass,
   Footprints,
+  Home,
   Loader2,
   LocateFixed,
   MapPin,
   Navigation,
   Plug,
+  User,
   Volume2,
   Wifi,
 } from "lucide-react";
+import BrandLogo from "@/components/brand-logo";
 import { OsmStatusBadge } from "@/components/osm-status-badge";
 import { WorkScoreBadge } from "@/components/work-score";
 import { STARTER_AREAS, type AreaPreset } from "@/lib/areas";
@@ -36,6 +40,7 @@ import {
   buildExploreFocusUrl,
   buildSuggestUrlFromNearby,
   getOsmOpenStatus,
+  getOsmSchedule,
   rememberFocusedNearbyCafe,
   type NearbyCafe,
 } from "@/lib/nearby";
@@ -86,7 +91,14 @@ function isSameSpot(curated: Cafe, nearby: NearbyCafe): boolean {
   return false;
 }
 
-export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
+export default function LandingProductPreview({
+  cafes,
+  variant = "card",
+}: {
+  cafes: Cafe[];
+  variant?: "card" | "phone";
+}) {
+  const isPhone = variant === "phone";
   const [tab, setTab] = useState<PreviewTab>("map");
   const [travelMode, setTravelMode] = useState<TravelMode>("walking");
   const [now, setNow] = useState<Date | null>(null);
@@ -430,75 +442,154 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
       : null;
 
   return (
-    <div className="w-full max-w-full min-w-0 overflow-hidden rounded-xl border border-espresso/18 bg-white shadow-[0_12px_28px_-14px_rgba(35,26,18,0.18)] sm:shadow-[6px_6px_0_0_rgba(35,26,18,0.08)]">
-      {/* Window Header + Live Location Badge + Tabs */}
-      <div className="flex flex-col gap-2.5 border-b border-espresso/12 bg-[#f5efe6] px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <button
-            type="button"
-            onClick={() => requestGps(true)}
-            title="Use my current GPS location"
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 text-[11px] font-semibold text-emerald-900 transition hover:border-emerald-300 hover:bg-emerald-100/70 sm:h-auto sm:py-0.5"
+    <div
+      className={
+        isPhone
+          ? "flex h-full w-full min-w-0 flex-col overflow-hidden bg-[#faf7f2]"
+          : "w-full max-w-full min-w-0 overflow-hidden rounded-xl border border-espresso/18 bg-white shadow-[0_12px_28px_-14px_rgba(35,26,18,0.18)] sm:shadow-[6px_6px_0_0_rgba(35,26,18,0.08)]"
+      }
+    >
+      {/* Unified Official App Header + Live Location + Tabs */}
+      {isPhone ? (
+        <div className="shrink-0 space-y-1.5 border-b border-espresso/12 bg-[#f5efe6] px-2.5 pb-1.5 pt-1">
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5">
+              <Link href="/" aria-label="KapeWhere home" className="shrink-0">
+                <BrandLogo variant="mark" className="h-4 w-auto" />
+              </Link>
+              <button
+                type="button"
+                onClick={() => requestGps(true)}
+                title="Use my current GPS location"
+                className="inline-flex h-5 min-w-0 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 text-[9.5px] font-semibold text-emerald-900 transition hover:border-emerald-300"
+              >
+                {locating ? (
+                  <Loader2 className="size-2.5 shrink-0 animate-spin text-emerald-700" />
+                ) : (
+                  <span
+                    className={`size-1.5 shrink-0 rounded-full ${isUsingGps ? "bg-emerald-600" : "bg-caramel"
+                      }`}
+                  />
+                )}
+                <span className="truncate font-mono">{displayAreaName}</span>
+              </button>
+            </div>
+            <Link
+              href="/explore"
+              className="inline-flex h-5 shrink-0 items-center gap-0.5 rounded-md bg-espresso px-2 text-[9.5px] font-semibold text-cream transition hover:bg-espresso/90"
+            >
+              Map
+              <ArrowUpRight className="size-2.5" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="KapeWhere live preview"
+            className="grid w-full grid-cols-3 rounded-lg border border-espresso/10 bg-stone-100/90 p-0.5"
           >
-            {locating ? (
-              <Loader2 className="size-3 animate-spin text-emerald-700" />
-            ) : (
-              <span
-                className={`size-1.5 rounded-full ${isUsingGps ? "bg-emerald-600" : "bg-caramel"
-                  }`}
-              />
-            )}
-            <span>{isUsingGps ? "Live GPS" : "Live map"}</span>
-          </button>
-
-          <span className="min-w-0 truncate font-mono text-[11px] font-medium text-espresso/70">
-            {displayAreaName}
-          </span>
-
-          {!locating && !isUsingGps && (
+            {(
+              [
+                { id: "map", label: "Live map" },
+                { id: "route", label: "Routes" },
+                { id: "specs", label: "Specs" },
+              ] as const
+            ).map((item) => {
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setTab(item.id)}
+                  className={`rounded-md px-1 py-0.5 text-[10px] font-semibold transition ${active
+                      ? "bg-white text-espresso shadow-2xs"
+                      : "text-espresso/60 hover:text-espresso"
+                    }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2.5 border-b border-espresso/12 bg-[#f5efe6] px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             <button
               type="button"
               onClick={() => requestGps(true)}
-              aria-label="Center on my GPS location"
-              title="Center on my GPS location"
-              className="grid size-8 shrink-0 place-items-center rounded-full border border-espresso/12 bg-white text-caramel transition hover:border-espresso/30 hover:text-espresso sm:size-6"
+              title="Use my current GPS location"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 text-[11px] font-semibold text-emerald-900 transition hover:border-emerald-300 hover:bg-emerald-100/70 sm:h-auto sm:py-0.5"
             >
-              <LocateFixed className="size-3.5 sm:size-3" />
+              {locating ? (
+                <Loader2 className="size-3 animate-spin text-emerald-700" />
+              ) : (
+                <span
+                  className={`size-1.5 rounded-full ${isUsingGps ? "bg-emerald-600" : "bg-caramel"
+                    }`}
+                />
+              )}
+              <span>{isUsingGps ? "Live GPS" : "Live map"}</span>
             </button>
-          )}
-        </div>
 
-        <div
-          role="tablist"
-          aria-label="KapeWhere live preview"
-          className="grid w-full grid-cols-3 rounded-xl border border-espresso/10 bg-stone-100/90 p-0.5 sm:inline-flex sm:w-auto"
-        >
-          {(
-            [
-              { id: "map", label: "Live map" },
-              { id: "route", label: "Routes" },
-              { id: "specs", label: "Specs" },
-            ] as const
-          ).map((item) => {
-            const active = tab === item.id;
-            return (
+            <span className="min-w-0 truncate font-mono text-[11px] font-medium text-espresso/70">
+              {displayAreaName}
+            </span>
+
+            {!locating && !isUsingGps && (
               <button
-                key={item.id}
                 type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setTab(item.id)}
-                className={`rounded-lg px-2.5 py-2 text-[11px] font-semibold transition sm:py-1 ${active
-                    ? "bg-white text-espresso shadow-2xs"
-                    : "text-espresso/60 hover:text-espresso"
-                  }`}
+                onClick={() => requestGps(true)}
+                aria-label="Center on my GPS location"
+                title="Center on my GPS location"
+                className="grid size-8 shrink-0 place-items-center rounded-full border border-espresso/12 bg-white text-caramel transition hover:border-espresso/30 hover:text-espresso sm:size-6"
               >
-                {item.label}
+                <LocateFixed className="size-3.5 sm:size-3" />
               </button>
-            );
-          })}
+            )}
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="KapeWhere live preview"
+            className="grid w-full grid-cols-3 rounded-xl border border-espresso/10 bg-stone-100/90 p-0.5 sm:inline-flex sm:w-auto"
+          >
+            {(
+              [
+                { id: "map", label: "Live map" },
+                { id: "route", label: "Routes" },
+                { id: "specs", label: "Specs" },
+              ] as const
+            ).map((item) => {
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setTab(item.id)}
+                  className={`rounded-lg px-2.5 py-2 text-[11px] font-semibold transition sm:py-1 ${active
+                      ? "bg-white text-espresso shadow-2xs"
+                      : "text-espresso/60 hover:text-espresso"
+                    }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* Scrollable Main App Body */}
+      <div
+        className={
+          isPhone ? "no-scrollbar min-h-0 flex-1 overflow-y-auto bg-white" : ""
+        }
+      >
 
       {geoNotice && activeCenter && (
         <div
@@ -554,7 +645,11 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
         </div>
       ) : tab === "map" ? (
         <div role="tabpanel" aria-label="Live map preview">
-          <div className="relative h-64 overflow-hidden bg-[#e9e3d8] sm:h-72">
+          <div
+            className={`relative overflow-hidden bg-[#e9e3d8] ${
+              isPhone ? "h-[168px]" : "h-64 sm:h-72"
+            }`}
+          >
             {activeCenter ? (
               <CafeMap
                 cafes={localCurated}
@@ -579,29 +674,38 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
             )}
 
             {/* Bottom Legend Overlay */}
-            <div className="pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 z-10 flex items-center justify-between gap-2 rounded-xl border border-espresso/10 bg-white/92 px-3 py-1.5 text-[11px] shadow-sm backdrop-blur">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-espresso/75">
-                {localCurated.length > 0 && (
+            {isPhone ? (
+              <div className="pointer-events-none absolute bottom-2 left-2 z-10 inline-flex items-center gap-1.5 rounded-full border border-espresso/12 bg-white/95 px-2 py-0.5 font-mono text-[9.5px] font-semibold text-espresso/80 shadow-xs backdrop-blur-sm">
+                <span className="size-1.5 rounded-full bg-caramel" />
+                {nearbyLoading
+                  ? "Scanning…"
+                  : `${totalSpots} ${totalSpots === 1 ? "spot" : "spots"}`}
+              </div>
+            ) : (
+              <div className="pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 z-10 flex items-center justify-between gap-2 rounded-xl border border-espresso/10 bg-white/92 px-3 py-1.5 text-[11px] shadow-sm backdrop-blur">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-espresso/75">
+                  {localCurated.length > 0 && (
+                    <span className="inline-flex items-center gap-1.5 font-medium">
+                      <span className="inline-block size-2.5 rounded-full bg-espresso" />
+                      Work-rated
+                    </span>
+                  )}
                   <span className="inline-flex items-center gap-1.5 font-medium">
-                    <span className="inline-block size-2.5 rounded-full bg-espresso" />
-                    Work-rated
+                    <span className="inline-block size-2.5 rounded-full border border-stone-500 bg-cream" />
+                    OpenStreetMap
                   </span>
-                )}
-                <span className="inline-flex items-center gap-1.5 font-medium">
-                  <span className="inline-block size-2.5 rounded-full border border-stone-500 bg-cream" />
-                  OpenStreetMap
+                </div>
+                <span className="font-mono text-[10px] font-semibold text-espresso/65">
+                  {nearbyLoading
+                    ? "Scanning nearby…"
+                    : `${totalSpots} ${totalSpots === 1 ? "spot" : "spots"} nearby`}
                 </span>
               </div>
-              <span className="font-mono text-[10px] font-semibold text-espresso/65">
-                {nearbyLoading
-                  ? "Scanning nearby…"
-                  : `${totalSpots} ${totalSpots === 1 ? "spot" : "spots"} nearby`}
-              </span>
-            </div>
+            )}
           </div>
 
           {/* Selected Real Cafe Card */}
-          <div className="p-4 sm:p-4.5">
+          <div className={isPhone ? "p-2.5" : "p-4 sm:p-4.5"}>
             {nearbyLoading && !selectedSpot ? (
               <div className="flex items-center gap-2.5 py-6 text-xs font-medium text-espresso/65">
                 <Loader2 className="size-4 animate-spin text-caramel" />
@@ -612,7 +716,73 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                 const cafe = selectedSpot.cafe;
                 const { score } = getWorkScore(cafe);
                 const open = now ? isOpenNow(cafe, now) : null;
-                return (
+                return isPhone ? (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[9.5px] font-semibold ${open === false
+                            ? "border-rose-200 bg-rose-50 text-rose-800"
+                            : "border-emerald-200 bg-emerald-50 text-emerald-800"
+                          }`}
+                      >
+                        {open === null
+                          ? hoursLabel(cafe)
+                          : open
+                            ? "Open now"
+                            : "Closed now"}
+                      </span>
+                      {spotDistance && (
+                        <span className="font-mono text-[9.5px] font-medium text-espresso/60">
+                          {spotDistance}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-start justify-between gap-1.5">
+                      <div className="min-w-0">
+                        <h3 className="truncate font-display text-sm font-bold leading-tight text-espresso">
+                          {cafe.name}
+                        </h3>
+                        <p className="truncate text-[10px] text-espresso/60">
+                          {cafe.address}, {cafe.city}
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-md bg-emerald-700 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                        {score.toFixed(1)}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1 pt-0.5 text-[9.5px] font-medium text-espresso/80">
+                      <span className="rounded bg-stone-100 px-1.5 py-0.5 font-mono">
+                        {cafe.wifiMbps ? `${cafe.wifiMbps} Mbps` : "No Wi-Fi"}
+                      </span>
+                      <span className="rounded bg-stone-100 px-1.5 py-0.5">
+                        {outletLabel(cafe.outletCoverage)}
+                      </span>
+                      <span className="rounded bg-stone-100 px-1.5 py-0.5 font-mono">
+                        ~₱{estimateStay(cafe)}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between border-t border-espresso/10 pt-1.5 text-[10px] font-semibold">
+                      <button
+                        type="button"
+                        onClick={() => setTab("route")}
+                        className="inline-flex items-center gap-1 text-espresso/80 hover:text-caramel-ink"
+                      >
+                        <Navigation className="size-3 text-caramel" />
+                        Route
+                      </button>
+                      <Link
+                        href={fullExplorerHref}
+                        className="inline-flex items-center gap-0.5 text-caramel-ink hover:text-espresso"
+                      >
+                        Full map
+                        <ArrowUpRight className="size-3" />
+                      </Link>
+                    </div>
+                  </div>
+                ) : (
                   <>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -700,7 +870,8 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
             ) : selectedSpot?.kind === "osm" ? (
               (() => {
                 const spot = selectedSpot.cafe;
-                const status = getOsmOpenStatus(spot.openingHours, now);
+                const schedule = getOsmSchedule(spot.openingHours, now);
+                const status = schedule.status;
                 const amenitySummary =
                   spot.wifiTag ||
                   (spot.aircon === true
@@ -708,7 +879,58 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                     : spot.outdoorSeating === true
                       ? "Outdoor seats"
                       : spot.cuisine[0] || "Coffee shop");
-                return (
+                return isPhone ? (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <OsmStatusBadge status={status} />
+                      {spotDistance && (
+                        <span className="font-mono text-[9.5px] font-medium text-espresso/60">
+                          {spotDistance}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="min-w-0">
+                      <h3 className="truncate font-display text-sm font-bold leading-tight text-espresso">
+                        {spot.name}
+                      </h3>
+                      <p className="truncate text-[10px] text-espresso/60">
+                        {spot.address}
+                        {spot.city ? `, ${spot.city}` : ""}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1 pt-0.5 text-[9.5px] font-medium text-espresso/80">
+                      <span className="rounded bg-stone-100 px-1.5 py-0.5">
+                        {amenitySummary}
+                      </span>
+                      {spot.openingHours && (
+                        <span className="truncate rounded bg-stone-100 px-1.5 py-0.5">
+                          {schedule.todaySummary}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between border-t border-espresso/10 pt-1.5 text-[10px] font-semibold">
+                      <button
+                        type="button"
+                        onClick={() => setTab("route")}
+                        className="inline-flex items-center gap-1 text-espresso/80 hover:text-caramel-ink"
+                      >
+                        <Navigation className="size-3 text-caramel" />
+                        Get route
+                      </button>
+                      <Link
+                        href={fullExplorerHref}
+                        onClick={() => rememberFocusedNearbyCafe(spot)}
+                        className="inline-flex items-center gap-0.5 text-caramel-ink hover:text-espresso"
+                      >
+                        Full map
+                        <ArrowUpRight className="size-3" />
+                      </Link>
+                    </div>
+                  </div>
+                ) : (
                   <>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -808,7 +1030,7 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
         <div
           role="tabpanel"
           aria-label="Turn-by-turn route preview"
-          className="p-4 sm:p-5"
+          className={isPhone ? "p-3" : "p-4 sm:p-5"}
         >
           {selectedSpot && routeOrigin ? (
             <>
@@ -868,7 +1090,7 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                 </div>
               </div>
 
-              <div className="mt-3.5 overflow-hidden rounded-xl border border-espresso/10">
+              <div className="mt-3 overflow-hidden rounded-xl border border-espresso/10">
                 <RouteMap
                   cafe={{
                     name: selectedSpot.cafe.name,
@@ -879,7 +1101,7 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
                   geometry={activeRoute?.geometry ?? null}
                   mode={travelMode}
                   steps={activeRoute?.steps ?? []}
-                  className="h-36 sm:h-40"
+                  className={isPhone ? "h-28" : "h-36 sm:h-40"}
                 />
               </div>
 
@@ -938,7 +1160,7 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
         <div
           role="tabpanel"
           aria-label="Cafe work specs preview"
-          className="p-4 sm:p-5"
+          className={isPhone ? "p-3" : "p-4 sm:p-5"}
         >
           {selectedSpot?.kind === "curated" ? (
             (() => {
@@ -1102,6 +1324,48 @@ export default function LandingProductPreview({ cafes }: { cafes: Cafe[] }) {
             </div>
           )}
         </div>
+      )}
+      </div>
+
+      {/* Official Mobile Bottom Nav Inside Phone Mockup */}
+      {isPhone && (
+        <nav
+          aria-label="In-phone KapeWhere navigation"
+          className="grid shrink-0 grid-cols-4 border-t border-espresso/12 bg-[#FAF7F2]/95 px-1 py-1"
+        >
+          <Link
+            href="/"
+            className="flex flex-col items-center justify-center gap-0.5 py-0.5 text-espresso/55 hover:text-espresso"
+          >
+            <Home className="size-3.5" aria-hidden="true" />
+            <span className="text-[9px] font-medium">Home</span>
+          </Link>
+          <Link
+            href="/explore"
+            className="flex flex-col items-center justify-center gap-0.5 py-0.5"
+          >
+            <span className="grid h-4 w-7 place-items-center rounded-full bg-espresso text-cream">
+              <Compass className="size-3" aria-hidden="true" />
+            </span>
+            <span className="text-[9px] font-semibold text-espresso">
+              Explore
+            </span>
+          </Link>
+          <Link
+            href="/cafes"
+            className="flex flex-col items-center justify-center gap-0.5 py-0.5 text-espresso/55 hover:text-espresso"
+          >
+            <Coffee className="size-3.5" aria-hidden="true" />
+            <span className="text-[9px] font-medium">Cafés</span>
+          </Link>
+          <Link
+            href="/me"
+            className="flex flex-col items-center justify-center gap-0.5 py-0.5 text-espresso/55 hover:text-espresso"
+          >
+            <User className="size-3.5" aria-hidden="true" />
+            <span className="text-[9px] font-medium">Account</span>
+          </Link>
+        </nav>
       )}
     </div>
   );

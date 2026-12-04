@@ -29,7 +29,7 @@ export function CafeCard({ cafe, openNow, distance }: CafeCardProps) {
   const leadPhoto = getSamplePhotosFor(cafe.slug)[0];
 
   return (
-    <div className="group relative flex flex-col overflow-hidden rounded-2xl border border-espresso/10 bg-white shadow-[0_1px_0_rgba(35,26,18,0.04)] transition duration-200 hover:-translate-y-0.5 hover:border-espresso/20 hover:shadow-lg hover:shadow-espresso/5">
+    <div className="group relative flex flex-col overflow-hidden rounded-xl border border-espresso/14 bg-white transition hover:border-espresso/30 hover:shadow-[4px_4px_0_0_rgba(35,26,18,0.06)] dark:border-white/12 dark:bg-[#1c1612] dark:hover:border-white/28 dark:hover:shadow-[0_12px_28px_rgba(0,0,0,0.4)]">
       <div className="absolute right-3 bottom-3 z-10">
         <SaveCafeButton cafe={toSavedFromCurated(cafe)} variant="icon" />
       </div>
@@ -76,17 +76,17 @@ export function CafeCard({ cafe, openNow, distance }: CafeCardProps) {
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="truncate font-display text-lg font-semibold leading-tight transition group-hover:text-caramel">
+            <h3 className="truncate font-display text-lg font-semibold leading-tight text-espresso transition group-hover:text-caramel dark:text-[#f5efe6] dark:group-hover:text-amber-400">
               {cafe.name}
             </h3>
-            <p className="mt-0.5 truncate text-xs text-espresso/65">
-              {cafe.neighborhood} · {priceBandLabel(cafe.priceBand)}
+            <p className="mt-0.5 truncate text-xs text-espresso/65 dark:text-[#b8a998]">
+              {cafe.neighborhood} ({priceBandLabel(cafe.priceBand)})
             </p>
           </div>
-          <ArrowUpRight className="mt-1 size-4 shrink-0 text-espresso/30 transition group-hover:text-caramel" />
+          <ArrowUpRight className="mt-1 size-4 shrink-0 text-espresso/30 transition group-hover:text-caramel dark:text-[#b8a998]/50 dark:group-hover:text-amber-400" />
         </div>
 
-        <p className="mt-2 line-clamp-2 text-sm leading-6 text-espresso/65">
+        <p className="mt-2 line-clamp-2 text-sm leading-6 text-espresso/65 dark:text-[#b8a998]">
           {cafe.description}
         </p>
 
@@ -105,12 +105,12 @@ export function CafeCard({ cafe, openNow, distance }: CafeCardProps) {
           />
         </div>
 
-        <div className="mt-auto flex items-center justify-between gap-2 border-t border-espresso/10 py-3 pl-0 pr-11">
-          <span className="whitespace-nowrap text-xs font-semibold text-espresso/70">
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-espresso/10 py-3 pl-0 pr-11 dark:border-white/10">
+          <span className="whitespace-nowrap text-xs font-semibold text-espresso/70 dark:text-[#f5efe6]/85">
             ~₱{budget} for 3 hrs
           </span>
-          <span className="truncate text-[11px] text-espresso/65">
-            {cafe.tags.slice(0, 2).join(" · ")}
+          <span className="truncate text-[11px] text-espresso/65 dark:text-[#b8a998]">
+            {cafe.tags.slice(0, 2).join(", ")}
           </span>
         </div>
       </div>
@@ -127,11 +127,11 @@ function Stat({
   value: string;
 }) {
   return (
-    <div className="rounded-lg bg-stone-50 px-2 py-1.5">
-      <p className="text-[9px] font-medium uppercase tracking-wider text-espresso/65">
+    <div className="rounded-lg bg-stone-50 px-2 py-1.5 dark:bg-[#251d17]">
+      <p className="text-[11px] font-medium text-espresso/60 dark:text-[#b8a998]">
         {label}
       </p>
-      <p className="mt-0.5 truncate text-[11px] font-semibold text-espresso/80">
+      <p className="mt-0.5 truncate text-[11px] font-semibold text-espresso/80 dark:text-[#f5efe6]">
         {value}
       </p>
     </div>

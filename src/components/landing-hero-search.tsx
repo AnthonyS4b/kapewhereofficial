@@ -68,14 +68,14 @@ export default function LandingHeroSearch() {
         className="flex flex-col gap-2.5 sm:flex-row"
       >
         <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-espresso/45 sm:left-4" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-espresso/45 dark:text-[#b8a998] sm:left-4" />
           <input
             type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="City, district, or cafe (e.g. Makati, Katipunan)"
             aria-label="Search city, district, or cafe"
-            className="h-12 w-full rounded-xl border border-espresso/20 bg-white pl-10 pr-20 text-sm text-espresso shadow-[0_1px_0_rgba(35,26,18,0.04)] outline-none transition placeholder:text-espresso/45 focus:border-caramel focus:ring-3 focus:ring-caramel/15 sm:pl-11"
+            className="h-12 w-full rounded-xl border border-espresso/20 bg-white pl-10 pr-20 text-sm text-espresso shadow-[0_1px_0_rgba(35,26,18,0.04)] outline-none transition placeholder:text-espresso/45 focus:border-caramel focus:ring-3 focus:ring-caramel/15 dark:border-white/16 dark:bg-[#1c1612] dark:text-[#f5efe6] dark:placeholder:text-[#b8a998]/70 dark:focus:border-amber-400 dark:focus:ring-amber-400/20 sm:pl-11"
           />
           <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">
             {query && (
@@ -91,7 +91,7 @@ export default function LandingHeroSearch() {
             <button
               type="submit"
               aria-label="Search on map"
-              className="inline-flex h-8 items-center gap-1 rounded-lg bg-espresso/8 px-2.5 text-xs font-semibold text-espresso transition hover:bg-espresso hover:text-cream touch-manipulation"
+              className="inline-flex h-8 items-center gap-1 rounded-lg bg-espresso/8 px-2.5 text-xs font-semibold text-espresso transition hover:bg-espresso hover:text-cream dark:bg-white/10 dark:text-[#f5efe6] dark:hover:bg-amber-400 dark:hover:text-[#14100d] touch-manipulation"
             >
               Go
               <ArrowRight className="size-3" />
@@ -101,9 +101,9 @@ export default function LandingHeroSearch() {
 
         <Link
           href="/explore?locate=1"
-          className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-espresso px-5 text-sm font-semibold text-cream transition hover:bg-espresso/90 touch-manipulation"
+          className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-espresso px-5 text-sm font-semibold text-cream transition hover:bg-espresso/90 dark:bg-amber-400 dark:text-[#14100d] dark:hover:bg-amber-300 touch-manipulation"
         >
-          <LocateFixed className="size-4 text-amber-300" aria-hidden="true" />
+          <LocateFixed className="size-4 text-amber-300 dark:text-[#14100d]" aria-hidden="true" />
           Near me
         </Link>
       </form>
@@ -115,9 +115,9 @@ export default function LandingHeroSearch() {
             <Link
               key={item.label}
               href={item.href}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-espresso/14 bg-white/85 px-3 text-xs font-medium text-espresso/85 transition hover:border-espresso/30 hover:bg-white hover:text-espresso sm:h-auto sm:px-2.5 sm:py-1.5 touch-manipulation"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-espresso/14 bg-white/85 px-3 text-xs font-medium text-espresso/85 transition hover:border-espresso/30 hover:bg-white hover:text-espresso dark:border-white/14 dark:bg-[#1c1612] dark:text-[#f5efe6]/85 dark:hover:border-white/30 dark:hover:bg-[#251d17] dark:hover:text-[#f5efe6] sm:h-auto sm:px-2.5 sm:py-1.5 touch-manipulation"
             >
-              <Icon className="size-3.5 text-caramel" />
+              <Icon className="size-3.5 text-caramel dark:text-amber-400" />
               {item.label}
             </Link>
           );

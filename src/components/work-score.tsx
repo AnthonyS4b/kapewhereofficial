@@ -9,9 +9,7 @@ export function WorkScoreBadge({ score }: { score: number }) {
       title={`Work score ${score.toFixed(1)} out of 5`}
     >
       {score.toFixed(1)}
-      <span className="text-[9px] font-semibold uppercase tracking-wider">
-        work
-      </span>
+      <span className="text-[10px] font-semibold">work</span>
     </span>
   );
 }
@@ -28,10 +26,8 @@ export function WorkScorePanel({ score }: { score: number }) {
           : "Better for a quick stop";
 
   return (
-    <div className={`rounded-2xl border p-5 ${tone.soft}`}>
-      <p className="text-[10px] font-semibold uppercase tracking-[0.18em]">
-        Work score
-      </p>
+    <div className={`rounded-xl border p-5 ${tone.soft}`}>
+      <p className="text-xs font-semibold">Work score</p>
       <p className="mt-1 font-display text-5xl font-semibold leading-none">
         {score.toFixed(1)}
         <span className="text-lg">/5</span>

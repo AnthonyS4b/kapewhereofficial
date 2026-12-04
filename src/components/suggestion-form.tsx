@@ -70,8 +70,8 @@ const initialForm = (
 });
 
 const inputClass =
-  "h-10 w-full rounded-lg border border-espresso/18 bg-white px-3 text-sm text-espresso outline-none transition placeholder:text-espresso/45 focus:border-caramel focus:ring-3 focus:ring-caramel/15";
-const labelClass = "mb-1.5 block text-xs font-semibold text-espresso/75";
+  "h-10 w-full rounded-lg border border-espresso/18 bg-white px-3 text-sm text-espresso outline-none transition placeholder:text-espresso/45 focus:border-caramel focus:ring-3 focus:ring-caramel/15 dark:border-white/16 dark:bg-[#251d17] dark:text-[#f5efe6] dark:placeholder:text-[#b8a998]/70 dark:focus:border-amber-400 dark:focus:ring-amber-400/20";
+const labelClass = "mb-1.5 block text-xs font-semibold text-espresso/75 dark:text-[#b8a998]";
 
 export default function SuggestionForm({
   defaultSpotKey = "",
@@ -250,22 +250,22 @@ export default function SuggestionForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-xl border border-espresso/15 bg-white p-5 sm:p-7"
+      className="rounded-xl border border-espresso/15 bg-white p-5 dark:border-white/14 dark:bg-[#1c1612] sm:p-7"
     >
       {isEdit && editCafe && (
-        <div className="mb-5 flex items-start gap-3 rounded-lg border border-caramel/25 bg-[#fdf6ec] p-4">
-          <PencilLine className="mt-0.5 size-4 shrink-0 text-caramel" />
+        <div className="mb-5 flex items-start gap-3 rounded-lg border border-caramel/25 bg-[#fdf6ec] p-4 dark:border-amber-400/30 dark:bg-amber-950/35">
+          <PencilLine className="mt-0.5 size-4 shrink-0 text-caramel dark:text-amber-400" />
           <div>
-            <p className="text-sm font-semibold text-espresso">
+            <p className="text-sm font-semibold text-espresso dark:text-[#f5efe6]">
               Suggesting an edit for {editCafe.name}
             </p>
-            <p className="mt-0.5 text-xs leading-5 text-espresso/70">
+            <p className="mt-0.5 text-xs leading-5 text-espresso/70 dark:text-[#b8a998]">
               Current details are prefilled below. Update what changed and add a
               short note for the reviewer.
             </p>
             <Link
               href={`/cafes/${editCafe.slug}`}
-              className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-caramel-ink underline decoration-caramel/30 underline-offset-2"
+              className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-caramel-ink underline decoration-caramel/30 underline-offset-2 dark:text-amber-400"
             >
               <ArrowLeft className="size-3" />
               Back to cafe page
@@ -275,12 +275,12 @@ export default function SuggestionForm({
       )}
 
       {hasPinnedCoords && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-espresso/12 bg-[#faf7f2] px-3.5 py-2.5 text-xs">
-          <span className="inline-flex items-center gap-1.5 font-medium text-espresso/80">
-            <MapPin className="size-3.5 text-caramel" />
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-espresso/12 bg-[#faf7f2] px-3.5 py-2.5 text-xs dark:border-white/12 dark:bg-[#251d17]">
+          <span className="inline-flex items-center gap-1.5 font-medium text-espresso/80 dark:text-[#f5efe6]">
+            <MapPin className="size-3.5 text-caramel dark:text-amber-400" />
             Map pin coordinates attached from OpenStreetMap
           </span>
-          <span className="font-mono text-[11px] text-espresso/60">
+          <span className="font-mono text-[11px] text-espresso/60 dark:text-[#b8a998]">
             {defaultLat.toFixed(4)}°N, {defaultLng.toFixed(4)}°E
           </span>
         </div>
@@ -288,7 +288,7 @@ export default function SuggestionForm({
 
       {/* Section 1: Location & Identity */}
       <fieldset>
-        <legend className="font-display text-lg font-bold text-espresso">
+        <legend className="font-display text-lg font-bold text-espresso dark:text-[#f5efe6]">
           Cafe details
         </legend>
         <div className="mt-3.5 grid gap-4 sm:grid-cols-2">
@@ -349,8 +349,8 @@ export default function SuggestionForm({
       </fieldset>
 
       {/* Section 2: Study & Remote-Work Specs */}
-      <fieldset className="mt-7 border-t border-espresso/12 pt-6">
-        <legend className="font-display text-lg font-bold text-espresso">
+      <fieldset className="mt-7 border-t border-espresso/12 pt-6 dark:border-white/12">
+        <legend className="font-display text-lg font-bold text-espresso dark:text-[#f5efe6]">
           Work and study specs
         </legend>
         <div className="mt-3.5 grid gap-4 sm:grid-cols-2">
@@ -503,14 +503,14 @@ export default function SuggestionForm({
         </p>
       )}
 
-      <div className="mt-6 flex flex-col gap-3 border-t border-espresso/12 pt-5 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-espresso/65">
+      <div className="mt-6 flex flex-col gap-3 border-t border-espresso/12 pt-5 dark:border-white/12 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-espresso/65 dark:text-[#b8a998]">
           {auth.user ? (
             <span>
               Submitting as <strong>{auth.user.name}</strong> (
               <Link
                 href="/me"
-                className="font-medium text-caramel-ink underline decoration-caramel/30 underline-offset-2 hover:text-espresso"
+                className="font-medium text-caramel-ink underline decoration-caramel/30 underline-offset-2 hover:text-espresso dark:text-amber-400 dark:hover:text-amber-300"
               >
                 track on My Account
               </Link>
@@ -521,7 +521,7 @@ export default function SuggestionForm({
               Google sign-in required.{" "}
               <Link
                 href={`/auth/signin?next=${encodeURIComponent(signInNextPath)}`}
-                className="font-semibold text-caramel-ink underline underline-offset-2"
+                className="font-semibold text-caramel-ink underline underline-offset-2 dark:text-amber-400"
               >
                 Sign in with Google
               </Link>
@@ -531,7 +531,7 @@ export default function SuggestionForm({
         <button
           type="submit"
           disabled={status === "submitting"}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-espresso px-5 text-sm font-semibold text-cream transition hover:bg-espresso/90 disabled:cursor-wait disabled:opacity-70"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-espresso px-5 text-sm font-semibold text-cream transition hover:bg-espresso/90 disabled:cursor-wait disabled:opacity-70 dark:bg-amber-400 dark:text-[#14100d] dark:hover:bg-amber-300"
         >
           {status === "submitting" ? (
             <Loader2 className="size-4 animate-spin" />

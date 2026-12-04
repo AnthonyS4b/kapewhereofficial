@@ -50,16 +50,13 @@ const STORAGE_ROWS = [
 export default function CookiesPage() {
   return (
     <>
-      <section className="relative overflow-hidden border-b border-espresso/10">
+      <section className="relative overflow-hidden border-b border-espresso/15 bg-[#f6f1e8]/80 dark:border-white/12 dark:bg-[#191410]/85">
         <DitherBackground variant="subtle" />
-        <div className="relative mx-auto max-w-4xl px-4 pb-10 pt-10 sm:pb-12 sm:pt-14">
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-caramel">
-            Privacy &amp; cookies
-          </p>
-          <h1 className="mt-2 font-display text-4xl font-bold leading-tight tracking-tight text-espresso sm:text-5xl">
+        <div className="relative mx-auto max-w-6xl px-4 pb-8 pt-8 sm:pb-10 sm:pt-12">
+          <h1 className="font-display text-3xl font-bold leading-[1.06] tracking-[-0.025em] text-espresso dark:text-[#f5efe6] sm:text-5xl">
             How KapeWhere uses cookies.
           </h1>
-          <p className="mt-3 max-w-2xl text-base leading-7 text-espresso/70">
+          <p className="mt-2.5 max-w-[58ch] text-sm leading-6 text-espresso/75 dark:text-[#b8a998] sm:text-base sm:leading-7">
             Browsing cafes, opening hours, and walking routes works without an
             account. We keep cookies minimal and let you change your preferences
             at any time.
@@ -67,17 +64,14 @@ export default function CookiesPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:py-10">
+      <section className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:py-10">
         <CookiePreferencesSummary />
 
-        <div className="rounded-2xl border border-espresso/10 bg-white p-5 shadow-xs sm:p-6">
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-caramel">
-            Cookies we use
-          </p>
-          <h2 className="mt-1 font-display text-xl font-semibold text-espresso">
+        <div className="rounded-xl border border-espresso/15 bg-white p-5 dark:border-white/14 dark:bg-[#1c1612] sm:p-6">
+          <h2 className="font-display text-xl font-bold text-espresso dark:text-[#f5efe6]">
             First-party cookies
           </h2>
-          <div className="mt-4 divide-y divide-espresso/10">
+          <div className="mt-4 divide-y divide-espresso/10 dark:divide-white/10">
             {COOKIE_ROWS.map((row) => (
               <div
                 key={row.name}
@@ -85,18 +79,18 @@ export default function CookiesPage() {
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <code className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-espresso">
+                    <code className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-espresso dark:bg-[#251d17] dark:text-[#f5efe6]">
                       {row.name}
                     </code>
-                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
+                    <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
                       {row.category}
                     </span>
                   </div>
-                  <p className="mt-1.5 text-xs leading-5 text-espresso/70">
+                  <p className="mt-1.5 text-xs leading-5 text-espresso/70 dark:text-[#b8a998]">
                     {row.purpose}
                   </p>
                 </div>
-                <span className="shrink-0 font-mono text-[11px] text-espresso/55">
+                <span className="shrink-0 font-mono text-[11px] text-espresso/55 dark:text-[#b8a998]">
                   {row.duration}
                 </span>
               </div>
@@ -104,33 +98,30 @@ export default function CookiesPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-espresso/10 bg-white p-5 shadow-xs sm:p-6">
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-caramel">
-            Local browser storage
-          </p>
-          <h2 className="mt-1 font-display text-xl font-semibold text-espresso">
+        <div className="rounded-xl border border-espresso/15 bg-white p-5 dark:border-white/14 dark:bg-[#1c1612] sm:p-6">
+          <h2 className="font-display text-xl font-bold text-espresso dark:text-[#f5efe6]">
             Other browser storage
           </h2>
-          <p className="mt-1.5 text-xs leading-5 text-espresso/65">
+          <p className="mt-1.5 text-xs leading-5 text-espresso/65 dark:text-[#b8a998]">
             For convenience, KapeWhere also stores a few lightweight keys
             directly in your browser. Clearing your browser site data removes
             all of them immediately.
           </p>
-          <div className="mt-4 divide-y divide-espresso/10">
+          <div className="mt-4 divide-y divide-espresso/10 dark:divide-white/10">
             {STORAGE_ROWS.map((row) => (
               <div
                 key={row.key}
                 className="flex flex-col gap-1.5 py-3.5 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between sm:gap-6"
               >
                 <div className="min-w-0">
-                  <code className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-espresso">
+                  <code className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-espresso dark:bg-[#251d17] dark:text-[#f5efe6]">
                     {row.key}
                   </code>
-                  <p className="mt-1.5 text-xs leading-5 text-espresso/70">
+                  <p className="mt-1.5 text-xs leading-5 text-espresso/70 dark:text-[#b8a998]">
                     {row.purpose}
                   </p>
                 </div>
-                <span className="shrink-0 font-mono text-[11px] text-espresso/55">
+                <span className="shrink-0 font-mono text-[11px] text-espresso/55 dark:text-[#b8a998]">
                   {row.storage}
                 </span>
               </div>
@@ -138,11 +129,11 @@ export default function CookiesPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-espresso/10 bg-[#f4efe6] p-5 sm:p-6">
-          <h2 className="font-display text-lg font-semibold text-espresso">
+        <div className="rounded-xl border border-espresso/15 bg-[#f4efe6] p-5 dark:border-white/14 dark:bg-[#191410] sm:p-6">
+          <h2 className="font-display text-lg font-semibold text-espresso dark:text-[#f5efe6]">
             Third-party map &amp; routing services
           </h2>
-          <p className="mt-1.5 text-xs leading-6 text-espresso/70">
+          <p className="mt-1.5 text-xs leading-6 text-espresso/70 dark:text-[#b8a998]">
             Map tiles load from OpenFreeMap, live cafe points from
             OpenStreetMap, and turn-by-turn routes from Valhalla / OSRM. When
             you choose &ldquo;Open in Google Maps instead&rdquo;, you leave
@@ -151,25 +142,25 @@ export default function CookiesPage() {
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <Link
               href="/explore"
-              className="inline-flex h-10 items-center rounded-xl bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90"
+              className="inline-flex h-10 items-center rounded-xl bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90 dark:bg-amber-400 dark:text-[#14100d] dark:hover:bg-amber-300"
             >
               Back to map
             </Link>
             <Link
               href="/privacy"
-              className="inline-flex h-10 items-center rounded-xl border border-espresso/15 bg-white px-4 text-xs font-semibold text-espresso transition hover:border-espresso/30"
+              className="inline-flex h-10 items-center rounded-xl border border-espresso/15 bg-white px-4 text-xs font-semibold text-espresso transition hover:border-espresso/30 dark:border-white/16 dark:bg-[#251d17] dark:text-[#f5efe6] dark:hover:border-white/30"
             >
               Privacy Policy
             </Link>
             <Link
               href="/terms"
-              className="inline-flex h-10 items-center rounded-xl border border-espresso/15 bg-white px-4 text-xs font-semibold text-espresso transition hover:border-espresso/30"
+              className="inline-flex h-10 items-center rounded-xl border border-espresso/15 bg-white px-4 text-xs font-semibold text-espresso transition hover:border-espresso/30 dark:border-white/16 dark:bg-[#251d17] dark:text-[#f5efe6] dark:hover:border-white/30"
             >
               Terms &amp; Conditions
             </Link>
             <Link
               href="/about"
-              className="inline-flex h-10 items-center rounded-xl border border-espresso/15 bg-white px-4 text-xs font-semibold text-espresso transition hover:border-espresso/30"
+              className="inline-flex h-10 items-center rounded-xl border border-espresso/15 bg-white px-4 text-xs font-semibold text-espresso transition hover:border-espresso/30 dark:border-white/16 dark:bg-[#251d17] dark:text-[#f5efe6] dark:hover:border-white/30"
             >
               About KapeWhere
             </Link>

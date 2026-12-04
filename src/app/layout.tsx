@@ -11,6 +11,7 @@ import OfflineBanner from "@/components/offline-banner";
 import PwaManager from "@/components/pwa-manager";
 import SiteFooter from "@/components/site-footer";
 import SiteHeader from "@/components/site-header";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
 const bricolage = Bricolage_Grotesque({
   variable: "--font-bricolage",
@@ -87,9 +88,13 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${bricolage.variable} ${jakarta.variable} ${plexMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-cream pb-[calc(4.25rem+env(safe-area-inset-bottom,0px))] text-espresso lg:pb-0">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="flex min-h-full flex-col bg-cream pb-[calc(4.25rem+env(safe-area-inset-bottom,0px))] text-espresso dark:bg-[#14100d] dark:text-[#f5efe6] lg:pb-0">
         <SiteHeader />
         <OfflineBanner />
         <main className="flex-1">{children}</main>

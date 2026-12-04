@@ -71,16 +71,16 @@ export default function AboutPage() {
   return (
     <>
       {/* 1. Editorial Header + Coffee Bar Context */}
-      <section className="relative overflow-hidden border-b border-espresso/15 bg-[#f6f1e8]/80">
+      <section className="relative overflow-hidden border-b border-espresso/15 bg-[#f6f1e8]/80 dark:border-white/12 dark:bg-[#191410]/85">
         <DitherBackground variant="subtle" />
         <div className="relative mx-auto max-w-6xl px-4 py-10 sm:py-14">
           <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-center lg:gap-12">
             <div className="min-w-0">
               <BrandLogo variant="mark" alt="" className="h-8 w-auto" />
-              <h1 className="mt-4 font-display text-4xl font-bold leading-[1.05] tracking-[-0.025em] text-espresso sm:text-5xl">
+              <h1 className="mt-4 font-display text-4xl font-bold leading-[1.05] tracking-[-0.025em] text-espresso dark:text-[#f5efe6] sm:text-5xl">
                 Built so a coffee trip isn&apos;t a guessing game.
               </h1>
-              <p className="mt-3.5 max-w-[56ch] text-base leading-7 text-espresso/75">
+              <p className="mt-3.5 max-w-[56ch] text-base leading-7 text-espresso/75 dark:text-[#b8a998]">
                 KapeWhere is a student-built Philippine cafe finder focused on
                 the practical details general map apps leave out: whether a
                 shop is actually open right now, how far the walk is, and
@@ -89,7 +89,7 @@ export default function AboutPage() {
             </div>
 
             <figure>
-              <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-espresso/15 bg-latte">
+              <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-espresso/15 bg-latte dark:border-white/14 dark:bg-[#251d17]">
                 <Image
                   src="/images/cafes/espresso-bar.jpg"
                   alt="Independent coffee shop espresso counter with pour-over equipment and warm lighting"
@@ -98,7 +98,7 @@ export default function AboutPage() {
                   className="object-cover"
                 />
               </div>
-              <figcaption className="mt-2 text-xs text-espresso/60">
+              <figcaption className="mt-2 text-xs text-espresso/60 dark:text-[#b8a998]">
                 Built for Philippine students, remote workers, and anyone
                 looking for a dependable neighborhood seat.
               </figcaption>
@@ -111,28 +111,28 @@ export default function AboutPage() {
       <section className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
         <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14">
           <div className="min-w-0">
-            <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-espresso sm:text-3xl">
+            <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-espresso dark:text-[#f5efe6] sm:text-3xl">
               How the 5-point Work Score is calculated
             </h2>
-            <p className="mt-2 max-w-[54ch] text-sm leading-6 text-espresso/70">
+            <p className="mt-2 max-w-[54ch] text-sm leading-6 text-espresso/70 dark:text-[#b8a998]">
               Curated listings are scored out of 100 points across six study and
               remote-work factors, then divided by 20 so you can compare spots
               at a glance.
             </p>
 
-            <dl className="mt-6 divide-y divide-espresso/12 border-y border-espresso/15 bg-white/70">
+            <dl className="mt-6 divide-y divide-espresso/12 border-y border-espresso/15 bg-white/70 dark:divide-white/12 dark:border-white/15 dark:bg-[#1c1612]">
               {WORK_SCORE_WEIGHTS.map((item) => (
                 <div
                   key={item.factor}
                   className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 px-4 py-3.5"
                 >
-                  <dt className="font-display text-sm font-bold text-espresso sm:text-base">
+                  <dt className="font-display text-sm font-bold text-espresso dark:text-[#f5efe6] sm:text-base">
                     {item.factor}
                   </dt>
-                  <dd className="font-mono text-xs font-semibold text-caramel-ink">
+                  <dd className="font-mono text-xs font-semibold text-caramel-ink dark:text-amber-400">
                     {item.points}
                   </dd>
-                  <dd className="col-span-2 text-xs leading-5 text-espresso/65">
+                  <dd className="col-span-2 text-xs leading-5 text-espresso/65 dark:text-[#b8a998]">
                     {item.note}
                   </dd>
                 </div>
@@ -141,21 +141,21 @@ export default function AboutPage() {
           </div>
 
           <div>
-            <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-espresso sm:text-3xl">
+            <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-espresso dark:text-[#f5efe6] sm:text-3xl">
               What KapeWhere checks for you
             </h2>
-            <p className="mt-2 max-w-[54ch] text-sm leading-6 text-espresso/70">
+            <p className="mt-2 max-w-[54ch] text-sm leading-6 text-espresso/70 dark:text-[#b8a998]">
               Every page shares the same live schedule checks, routing engine,
               and local saved shortlist.
             </p>
 
-            <dl className="mt-6 divide-y divide-espresso/12 border-y border-espresso/15">
+            <dl className="mt-6 divide-y divide-espresso/12 border-y border-espresso/15 dark:divide-white/12 dark:border-white/15">
               {PLATFORM_PRINCIPLES.map((item) => (
                 <div key={item.title} className="py-4">
-                  <dt className="font-display text-base font-bold text-espresso">
+                  <dt className="font-display text-base font-bold text-espresso dark:text-[#f5efe6]">
                     {item.title}
                   </dt>
-                  <dd className="mt-1 text-sm leading-6 text-espresso/70">
+                  <dd className="mt-1 text-sm leading-6 text-espresso/70 dark:text-[#b8a998]">
                     {item.detail}
                   </dd>
                 </div>
@@ -166,19 +166,19 @@ export default function AboutPage() {
       </section>
 
       {/* 3. Open Geography Credits + Closing Actions */}
-      <section className="border-t border-espresso/15 bg-white/75">
+      <section className="border-t border-espresso/15 bg-white/75 dark:border-white/12 dark:bg-[#1c1612]/80">
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:py-12 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl">
-            <h2 className="font-display text-xl font-bold tracking-[-0.015em] text-espresso sm:text-2xl">
+            <h2 className="font-display text-xl font-bold tracking-[-0.015em] text-espresso dark:text-[#f5efe6] sm:text-2xl">
               Powered by open community geography
             </h2>
-            <p className="mt-2 text-sm leading-6 text-espresso/70">
+            <p className="mt-2 text-sm leading-6 text-espresso/70 dark:text-[#b8a998]">
               Map tiles come from{" "}
               <a
                 href="https://openfreemap.org"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-medium text-espresso underline decoration-espresso/25 underline-offset-2 hover:text-caramel-ink"
+                className="font-medium text-espresso underline decoration-espresso/25 underline-offset-2 hover:text-caramel-ink dark:text-[#f5efe6] dark:decoration-white/25 dark:hover:text-amber-400"
               >
                 OpenFreeMap
               </a>{" "}
@@ -187,7 +187,7 @@ export default function AboutPage() {
                 href="https://www.openmaptiles.org"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-medium text-espresso underline decoration-espresso/25 underline-offset-2 hover:text-caramel-ink"
+                className="font-medium text-espresso underline decoration-espresso/25 underline-offset-2 hover:text-caramel-ink dark:text-[#f5efe6] dark:decoration-white/25 dark:hover:text-amber-400"
               >
                 OpenMapTiles
               </a>
@@ -196,7 +196,7 @@ export default function AboutPage() {
                 href="https://www.openstreetmap.org/copyright"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-medium text-espresso underline decoration-espresso/25 underline-offset-2 hover:text-caramel-ink"
+                className="font-medium text-espresso underline decoration-espresso/25 underline-offset-2 hover:text-caramel-ink dark:text-[#f5efe6] dark:decoration-white/25 dark:hover:text-amber-400"
               >
                 OpenStreetMap
               </a>
@@ -209,30 +209,30 @@ export default function AboutPage() {
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href="/explore"
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90 dark:bg-amber-400 dark:text-[#14100d] dark:hover:bg-amber-300"
             >
-              <Compass className="size-3.5 text-amber-300" />
+              <Compass className="size-3.5 text-amber-300 dark:text-[#14100d]" />
               Open live map
             </Link>
             <Link
               href="/cafes"
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-espresso/20 bg-white px-4 text-xs font-semibold text-espresso transition hover:border-espresso/40"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-espresso/20 bg-white px-4 text-xs font-semibold text-espresso transition hover:border-espresso/40 dark:border-white/16 dark:bg-[#251d17] dark:text-[#f5efe6] dark:hover:border-white/30"
             >
-              <MapPin className="size-3.5 text-caramel" />
+              <MapPin className="size-3.5 text-caramel dark:text-amber-400" />
               Browse cafes
             </Link>
             <Link
               href="/suggest"
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-espresso/20 bg-white px-4 text-xs font-semibold text-espresso transition hover:border-espresso/40"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-espresso/20 bg-white px-4 text-xs font-semibold text-espresso transition hover:border-espresso/40 dark:border-white/16 dark:bg-[#251d17] dark:text-[#f5efe6] dark:hover:border-white/30"
             >
-              <Plus className="size-3.5 text-caramel" />
+              <Plus className="size-3.5 text-caramel dark:text-amber-400" />
               Suggest a cafe
             </Link>
             <Link
               href="/faq"
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-espresso/20 bg-white px-4 text-xs font-semibold text-espresso transition hover:border-espresso/40"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-espresso/20 bg-white px-4 text-xs font-semibold text-espresso transition hover:border-espresso/40 dark:border-white/16 dark:bg-[#251d17] dark:text-[#f5efe6] dark:hover:border-white/30"
             >
-              <HelpCircle className="size-3.5 text-caramel" />
+              <HelpCircle className="size-3.5 text-caramel dark:text-amber-400" />
               Read FAQ
             </Link>
           </div>

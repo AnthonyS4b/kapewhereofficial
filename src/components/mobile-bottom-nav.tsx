@@ -70,7 +70,7 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile app navigation"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-espresso/12 bg-[#FAF7F2]/92 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-8px_24px_-12px_rgba(35,26,18,0.14)] backdrop-blur-xl supports-[backdrop-filter]:bg-[#FAF7F2]/85 lg:hidden print:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-espresso/12 bg-[#FAF7F2]/92 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-8px_24px_-12px_rgba(35,26,18,0.14)] backdrop-blur-xl supports-[backdrop-filter]:bg-[#FAF7F2]/85 dark:border-white/12 dark:bg-[#14100d]/92 dark:supports-[backdrop-filter]:bg-[#14100d]/85 lg:hidden print:hidden"
     >
       <ul className="mx-auto grid h-16 max-w-lg grid-cols-5 items-center px-1.5">
         {TABS.map((tab) => {
@@ -97,8 +97,8 @@ export default function MobileBottomNav() {
                 <span
                   className={`relative grid h-7 w-12 place-items-center rounded-full transition-all duration-150 group-active:scale-92 ${
                     active
-                      ? "bg-espresso text-cream shadow-[0_2px_8px_rgba(35,26,18,0.22)]"
-                      : "bg-transparent text-espresso/60 group-hover:bg-espresso/[0.06] group-hover:text-espresso"
+                      ? "bg-espresso text-cream shadow-[0_2px_8px_rgba(35,26,18,0.22)] dark:bg-amber-400 dark:text-[#14100d]"
+                      : "bg-transparent text-espresso/60 group-hover:bg-espresso/[0.06] group-hover:text-espresso dark:text-[#b8a998] dark:group-hover:bg-white/10 dark:group-hover:text-[#f5efe6]"
                   }`}
                 >
                   {isAccount && auth.user ? (
@@ -156,8 +156,8 @@ export default function MobileBottomNav() {
                 <span
                   className={`max-w-full truncate text-[11px] leading-none tracking-[-0.01em] transition-colors ${
                     active
-                      ? "font-semibold text-espresso"
-                      : "font-medium text-espresso/65 group-hover:text-espresso"
+                      ? "font-semibold text-espresso dark:text-[#f5efe6]"
+                      : "font-medium text-espresso/65 group-hover:text-espresso dark:text-[#b8a998] dark:group-hover:text-[#f5efe6]"
                   }`}
                 >
                   {tab.label}

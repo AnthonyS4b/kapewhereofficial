@@ -16,7 +16,7 @@ const FOOTER_DISTRICTS = [
 
 export default function SiteFooter() {
   return (
-    <footer className="relative mt-auto overflow-hidden border-t border-espresso/15 bg-[#f4efe6]/85">
+    <footer className="relative mt-auto overflow-hidden border-t border-espresso/15 bg-[#f4efe6]/85 dark:border-white/12 dark:bg-[#191410]/95">
       <DitherBackground variant="subtle" />
       <div className="relative mx-auto max-w-6xl px-4 py-10 sm:py-12">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_repeat(3,minmax(0,0.6fr))]">
@@ -24,7 +24,7 @@ export default function SiteFooter() {
             <Link href="/" aria-label="KapeWhere home" className="inline-flex">
               <BrandLogo className="h-7 w-auto" />
             </Link>
-            <p className="mt-3 max-w-[38ch] text-xs leading-5 text-espresso/70">
+            <p className="mt-3 max-w-[38ch] text-xs leading-5 text-espresso/70 dark:text-[#b8a998]">
               A Philippine coffee finder for checking Manila opening hours,
               walking routes, Wi-Fi speeds, and power outlets before you head
               out.
@@ -32,10 +32,10 @@ export default function SiteFooter() {
           </div>
 
           <nav aria-label="Footer browse links">
-            <h2 className="font-display text-xs font-bold text-espresso">
+            <h2 className="font-display text-xs font-bold text-espresso dark:text-[#f5efe6]">
               Browse
             </h2>
-            <ul className="mt-3 space-y-2 text-xs text-espresso/70">
+            <ul className="mt-3 space-y-2 text-xs text-espresso/70 dark:text-[#b8a998]">
               <li>
                 <Link href="/" className="transition hover:text-espresso">
                   Home
@@ -66,10 +66,10 @@ export default function SiteFooter() {
           </nav>
 
           <nav aria-label="Footer coffee corridors">
-            <h2 className="font-display text-xs font-bold text-espresso">
+            <h2 className="font-display text-xs font-bold text-espresso dark:text-[#f5efe6]">
               Districts
             </h2>
-            <ul className="mt-3 space-y-2 text-xs text-espresso/70">
+            <ul className="mt-3 space-y-2 text-xs text-espresso/70 dark:text-[#b8a998]">
               {FOOTER_DISTRICTS.map((area) => (
                 <li key={area.name}>
                   <Link
@@ -84,10 +84,10 @@ export default function SiteFooter() {
           </nav>
 
           <nav aria-label="Footer community and info">
-            <h2 className="font-display text-xs font-bold text-espresso">
+            <h2 className="font-display text-xs font-bold text-espresso dark:text-[#f5efe6]">
               Community
             </h2>
-            <ul className="mt-3 space-y-2 text-xs text-espresso/70">
+            <ul className="mt-3 space-y-2 text-xs text-espresso/70 dark:text-[#b8a998]">
               <li>
                 <Link
                   href="/suggest"
@@ -138,7 +138,7 @@ export default function SiteFooter() {
           </nav>
         </div>
 
-        <div className="mt-8 flex flex-col gap-2 border-t border-espresso/12 pt-5 text-[11px] text-espresso/60 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-8 flex flex-col gap-2 border-t border-espresso/12 pt-5 text-[11px] text-espresso/60 dark:border-white/10 dark:text-[#b8a998]/85 sm:flex-row sm:items-center sm:justify-between">
           <p>Live schedule checks in Asia/Manila time</p>
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <a

@@ -85,19 +85,19 @@ export default function CookieConsentBanner() {
         <aside
           role="region"
           aria-label="Cookie consent"
-          className="pwa-bottom-safe fixed inset-x-3 z-40 mx-auto max-w-xl rounded-xl border border-espresso/18 bg-white/95 p-4 shadow-[4px_4px_0_0_rgba(35,26,18,0.1)] backdrop-blur sm:inset-x-auto sm:left-4 sm:mx-0 sm:p-5"
+          className="pwa-bottom-safe fixed inset-x-3 z-40 mx-auto max-w-xl rounded-xl border border-espresso/18 bg-white/95 p-4 shadow-[4px_4px_0_0_rgba(35,26,18,0.1)] backdrop-blur dark:border-white/15 dark:bg-[#1c1612]/95 dark:shadow-[0_14px_34px_rgba(0,0,0,0.5)] sm:inset-x-auto sm:left-4 sm:mx-0 sm:p-5"
         >
           <div className="flex flex-col gap-3.5 sm:flex-row sm:items-end sm:justify-between sm:gap-5">
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-caramel">
+              <p className="text-xs font-bold text-espresso dark:text-[#f5efe6]">
                 Cookies &amp; privacy
               </p>
-              <p className="mt-1 text-xs leading-5 text-espresso/75 sm:text-[13px]">
+              <p className="mt-1 text-xs leading-5 text-espresso/75 dark:text-[#b8a998] sm:text-[13px]">
                 KapeWhere uses essential cookies for Google sign-in sessions and
                 asks before enabling optional preference or analytics cookies.{" "}
                 <Link
                   href="/cookies"
-                  className="font-semibold text-espresso underline decoration-espresso/25 underline-offset-2 transition hover:decoration-espresso"
+                  className="font-semibold text-espresso underline decoration-espresso/25 underline-offset-2 transition hover:decoration-espresso dark:text-[#f5efe6] dark:decoration-white/30 dark:hover:decoration-white"
                 >
                   Read our cookie policy
                 </Link>
@@ -109,21 +109,21 @@ export default function CookieConsentBanner() {
               <button
                 type="button"
                 onClick={openCustomize}
-                className="h-10 rounded-lg px-2.5 text-xs font-semibold text-espresso/65 underline decoration-espresso/20 underline-offset-4 transition hover:text-espresso sm:h-9"
+                className="h-10 rounded-lg px-2.5 text-xs font-semibold text-espresso/65 underline decoration-espresso/20 underline-offset-4 transition hover:text-espresso dark:text-[#b8a998] dark:decoration-white/25 dark:hover:text-[#f5efe6] sm:h-9"
               >
                 Customize
               </button>
               <button
                 type="button"
                 onClick={handleEssentialOnly}
-                className="inline-flex h-10 items-center justify-center rounded-lg border border-espresso/15 bg-white px-3.5 text-xs font-semibold text-espresso transition hover:border-espresso/30 hover:bg-stone-50 sm:h-9"
+                className="inline-flex h-10 items-center justify-center rounded-lg border border-espresso/15 bg-white px-3.5 text-xs font-semibold text-espresso transition hover:border-espresso/30 hover:bg-stone-50 dark:border-white/16 dark:bg-[#251d17] dark:text-[#f5efe6] dark:hover:border-white/30 sm:h-9"
               >
                 Essential only
               </button>
               <button
                 type="button"
                 onClick={handleAcceptAll}
-                className="inline-flex h-10 items-center justify-center rounded-lg bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90 sm:h-9"
+                className="inline-flex h-10 items-center justify-center rounded-lg bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90 dark:bg-amber-400 dark:text-[#14100d] dark:hover:bg-amber-300 sm:h-9"
               >
                 Accept all
               </button>
@@ -142,15 +142,12 @@ export default function CookieConsentBanner() {
           }}
           className="fixed inset-0 z-[70] flex items-end justify-center bg-espresso/40 backdrop-blur-xs sm:items-center sm:p-4"
         >
-          <div className="relative flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-espresso/12 bg-white shadow-2xl sm:rounded-2xl">
-            <div className="flex items-start justify-between gap-4 border-b border-espresso/10 px-5 py-4 sm:px-6">
+          <div className="relative flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-espresso/12 bg-white shadow-2xl dark:border-white/14 dark:bg-[#1c1612] sm:rounded-2xl">
+            <div className="flex items-start justify-between gap-4 border-b border-espresso/10 px-5 py-4 dark:border-white/10 sm:px-6">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-caramel">
-                  Cookie settings
-                </p>
                 <h2
                   id="cookie-settings-heading"
-                  className="mt-1 font-display text-xl font-bold text-espresso"
+                  className="font-display text-xl font-bold text-espresso dark:text-[#f5efe6]"
                 >
                   Manage cookie preferences
                 </h2>
@@ -159,21 +156,21 @@ export default function CookieConsentBanner() {
                 type="button"
                 onClick={() => setSettingsOpen(false)}
                 aria-label="Close cookie settings"
-                className="-mr-1 -mt-1 grid size-10 shrink-0 place-items-center rounded-full text-espresso/45 transition hover:bg-espresso/5 hover:text-espresso sm:size-8"
+                className="-mr-1 -mt-1 grid size-10 shrink-0 place-items-center rounded-full text-espresso/45 transition hover:bg-espresso/5 hover:text-espresso dark:text-[#b8a998] dark:hover:bg-white/10 dark:hover:text-[#f5efe6] sm:size-8"
               >
                 <X className="size-4" />
               </button>
             </div>
 
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4 sm:px-6">
-              <p className="text-xs leading-5 text-espresso/70">
+              <p className="text-xs leading-5 text-espresso/70 dark:text-[#b8a998]">
                 Choose which optional cookies KapeWhere can use. Essential
                 cookies stay on so sign-in sessions and your privacy choice work
                 properly.{" "}
                 <Link
                   href="/cookies"
                   onClick={() => setSettingsOpen(false)}
-                  className="font-semibold text-caramel-ink underline decoration-caramel/30 underline-offset-2 hover:text-espresso"
+                  className="font-semibold text-caramel-ink underline decoration-caramel/30 underline-offset-2 hover:text-espresso dark:text-amber-400 dark:hover:text-amber-300"
                 >
                   View full cookie policy
                 </Link>
@@ -181,27 +178,27 @@ export default function CookieConsentBanner() {
               </p>
 
               {/* Essential */}
-              <div className="rounded-xl border border-espresso/10 bg-stone-50/75 p-4">
+              <div className="rounded-xl border border-espresso/10 bg-stone-50/75 p-4 dark:border-white/12 dark:bg-[#251d17]">
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm font-semibold text-espresso">
+                  <p className="text-sm font-semibold text-espresso dark:text-[#f5efe6]">
                     Essential cookies
                   </p>
-                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-900">
+                  <span className="rounded-md bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300">
                     Always on
                   </span>
                 </div>
-                <p className="mt-1 text-xs leading-5 text-espresso/65">
+                <p className="mt-1 text-xs leading-5 text-espresso/65 dark:text-[#b8a998]">
                   Required for Google sign-in authentication (Supabase session
                   cookies) and saving your cookie consent choice.
                 </p>
               </div>
 
               {/* Preferences */}
-              <div className="rounded-xl border border-espresso/10 bg-white p-4">
+              <div className="rounded-xl border border-espresso/10 bg-white p-4 dark:border-white/12 dark:bg-[#251d17]">
                 <div className="flex items-center justify-between gap-3">
                   <label
                     htmlFor="cookie-toggle-preferences"
-                    className="cursor-pointer text-sm font-semibold text-espresso"
+                    className="cursor-pointer text-sm font-semibold text-espresso dark:text-[#f5efe6]"
                   >
                     Preference cookies
                   </label>
@@ -212,18 +209,18 @@ export default function CookieConsentBanner() {
                     label="Preference cookies"
                   />
                 </div>
-                <p className="mt-1 text-xs leading-5 text-espresso/65">
+                <p className="mt-1 text-xs leading-5 text-espresso/65 dark:text-[#b8a998]">
                   Remembers optional map and browsing preferences such as your
                   preferred coffee corridor, radius, or travel mode.
                 </p>
               </div>
 
               {/* Analytics */}
-              <div className="rounded-xl border border-espresso/10 bg-white p-4">
+              <div className="rounded-xl border border-espresso/10 bg-white p-4 dark:border-white/12 dark:bg-[#251d17]">
                 <div className="flex items-center justify-between gap-3">
                   <label
                     htmlFor="cookie-toggle-analytics"
-                    className="cursor-pointer text-sm font-semibold text-espresso"
+                    className="cursor-pointer text-sm font-semibold text-espresso dark:text-[#f5efe6]"
                   >
                     Analytics cookies
                   </label>
