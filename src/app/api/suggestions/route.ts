@@ -22,6 +22,19 @@ export async function POST(request: Request) {
     );
   }
 
+  const { data: submitterProfile } = await authSupabase
+    .from("profiles")
+    .select("account_status")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (submitterProfile?.account_status === "suspended") {
+    return NextResponse.json(
+      { error: "Your account is currently suspended from submitting updates." },
+      { status: 403 },
+    );
+  }
+
   let body: unknown;
 
   try {

@@ -326,3 +326,25 @@ body {
 .maplibregl-ctrl-attrib {
   font-size: 10px;
 }
+
+/* Hide public chrome cleanly whenever the verified developer admin shell mounts. */
+body:has([data-admin-shell]) [data-public-chrome] {
+  display: none !important;
+}
+
+body:has([data-admin-shell]) {
+  padding-bottom: 0 !important;
+  background-image: none;
+}
+
+@media print {
+  [data-public-chrome],
+  [data-admin-no-print] {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+}

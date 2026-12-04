@@ -34,6 +34,7 @@ import NearbyCafeDetail, {
 } from "@/components/nearby-cafe-detail";
 import { OsmStatusBadge } from "@/components/osm-status-badge";
 import { SaveCafeButton } from "@/components/save-cafe-button";
+import { trackAnalyticsEvent } from "@/lib/analytics-client";
 import { findPresetArea, STARTER_AREAS, type AreaPreset } from "@/lib/areas";
 import {
   distanceKm,
@@ -759,6 +760,13 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
       setAreaSearchError(null);
       setLocationPromptOpen(false);
       if (coords) setSort("distance");
+      trackAnalyticsEvent({
+        eventType: "location_search",
+        searchQuery: preset.name,
+        locationLabel: preset.name,
+        lat: preset.lat,
+        lng: preset.lng,
+      });
     },
     [coords],
   );

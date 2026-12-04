@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { CafeHoursCard } from "@/components/cafe-hours-card";
+import { CafeViewTracker } from "@/components/cafe-view-tracker";
 import { DirectionsButton } from "@/components/directions-button";
 import DirectionsPanel from "@/components/directions-panel";
 import { SamplePhotoGallery } from "@/components/sample-photo-gallery";
@@ -135,6 +136,13 @@ export default async function CafePage({
 
   return (
     <div className="pb-16">
+      <CafeViewTracker
+        cafeId={cafe.id}
+        cafeName={cafe.name}
+        city={cafe.city}
+        lat={cafe.lat}
+        lng={cafe.lng}
+      />
       <SamplePhotoGallery
         key={cafe.id}
         seed={cafe.slug}

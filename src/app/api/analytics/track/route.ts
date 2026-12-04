@@ -1,0 +1,94 @@
+import crypto from "node:crypto";
+import { NextResponse } from "next/server";
+import { analyticsTrackSchema } from "@/lib/admin-validation";
+import { getAdminClient } from "@/lib/supabase/admin";
+import { getServerClient } from "@/lib/supabase/server";
+
+const RATE_WINDOW_MS = 60_000;
+const RATE_MAX_EVENTS = 45;
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function checkRateLimit(key: string): boolean {
+  const now = Date.now();
+  if (rateBuckets.size > 2000) {
+    for (const [k, v] of rateBuckets.entries()) {
+      if (v.resetAt <= now) rateBuckets.delete(k);
+    }
+  }
+  const current = rateBuckets.get(key);
+  if (!current || current.resetAt <= now) {
+    rateBuckets.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
+    return true;
+  }
+  if (current.count >= RATE_MAX_EVENTS) return false;
+  current.count += 1;
+  return true;
+}
+
+export async function POST(request: Request) {
+  const adminClient = getAdminClient();
+  if (!adminClient) {
+    return NextResponse.json({ ok: false }, { status: 202 });
+  }
+
+  const ip =
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip") ||
+    "local";
+  const ua = request.headers.get("user-agent") || "";
+  const sessionHash = crypto
+    .createHash("sha256")
+    .update(`${ip}:${ua.slice(0, 80)}`)
+    .digest("hex")
+    .slice(0, 24);
+
+  if (!checkRateLimit(sessionHash)) {
+    return NextResponse.json({ ok: true }, { status: 202 });
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid payload." }, { status: 400 });
+  }
+
+  const parsed = analyticsTrackSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid event." }, { status: 400 });
+  }
+
+  let userId: string | null = null;
+  try {
+    const authClient = await getServerClient();
+    if (authClient) {
+      const {
+        data: { user },
+      } = await authClient.auth.getUser();
+      userId = user?.id ?? null;
+    }
+  } catch {
+    // Anonymous telemetry is fine.
+  }
+
+  const ev = parsed.data;
+
+  // Non-blocking best-effort insert; ignores missing table if migration 0005 isn't applied yet.
+  await adminClient
+    .from("analytics_events")
+    .insert({
+      event_type: ev.eventType,
+      cafe_id: ev.cafeId ?? null,
+      spot_key: ev.spotKey ?? null,
+      cafe_name: ev.cafeName ?? null,
+      search_query: ev.searchQuery ?? null,
+      location_label: ev.locationLabel ?? null,
+      lat: ev.lat ?? null,
+      lng: ev.lng ?? null,
+      user_id: userId,
+      session_hash: sessionHash,
+    })
+    .then(() => null, () => null);
+
+  return NextResponse.json({ ok: true }, { status: 202 });
+}

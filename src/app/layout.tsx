@@ -90,13 +90,17 @@ export default function RootLayout({
       className={`${bricolage.variable} ${jakarta.variable} ${plexMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-cream pb-[calc(4.25rem+env(safe-area-inset-bottom,0px))] text-espresso lg:pb-0">
-        <SiteHeader />
-        <OfflineBanner />
+        <div data-public-chrome="" className="contents">
+          <SiteHeader />
+          <OfflineBanner />
+        </div>
         <main className="flex-1">{children}</main>
-        <SiteFooter />
-        <MobileBottomNav />
-        <PwaManager />
-        <CookieConsentBanner />
+        <div data-public-chrome="" className="contents">
+          <SiteFooter />
+          <MobileBottomNav />
+          <PwaManager />
+          <CookieConsentBanner />
+        </div>
       </body>
     </html>
   );
