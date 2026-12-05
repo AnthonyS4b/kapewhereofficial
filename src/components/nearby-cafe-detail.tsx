@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -13,6 +14,7 @@ import DirectionsPanel from "@/components/directions-panel";
 import { OsmStatusBadge } from "@/components/osm-status-badge";
 import { SamplePhotoGallery } from "@/components/sample-photo-gallery";
 import { SaveCafeButton } from "@/components/save-cafe-button";
+import { trackAnalyticsEvent } from "@/lib/analytics-client";
 import { distanceKm, formatDistance } from "@/lib/cafes";
 import {
   buildExploreFocusUrl,
@@ -73,6 +75,17 @@ export default function NearbyCafeDetail({
   onClose,
   onSelectAlternative,
 }: NearbyCafeDetailProps) {
+  useEffect(() => {
+    trackAnalyticsEvent({
+      eventType: "cafe_view",
+      spotKey: cafe.id,
+      cafeName: cafe.name,
+      locationLabel: cafe.city || null,
+      lat: cafe.lat,
+      lng: cafe.lng,
+    });
+  }, [cafe.city, cafe.id, cafe.lat, cafe.lng, cafe.name]);
+
   const distance = distanceOrigin
     ? formatDistance(distanceKm(distanceOrigin, cafe))
     : null;

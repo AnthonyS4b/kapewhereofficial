@@ -1,4 +1,20 @@
 import { NextResponse } from "next/server";
+import { getAdminClient } from "@/lib/supabase/admin";
+
+function recordSearchEvent(query: string, hit: GeocodeHit) {
+  const admin = getAdminClient();
+  if (!admin) return;
+  void admin
+    .from("analytics_events")
+    .insert({
+      event_type: "location_search",
+      search_query: query.slice(0, 120),
+      location_label: hit.label.slice(0, 120),
+      lat: hit.lat,
+      lng: hit.lng,
+    })
+    .then(() => null, () => null);
+}
 
 const NOMINATIM_SEARCH_URL = (
   process.env.NOMINATIM_BASE_URL ?? "https://nominatim.openstreetmap.org/search"
@@ -323,6 +339,7 @@ export async function GET(request: Request) {
         { status: 404 },
       );
     }
+    recordSearchEvent(rawQuery, cached.value);
     return NextResponse.json(cached.value);
   }
 
@@ -362,5 +379,6 @@ export async function GET(request: Request) {
   }
 
   remember(key, resolved);
+  recordSearchEvent(rawQuery, resolved);
   return NextResponse.json(resolved);
 }

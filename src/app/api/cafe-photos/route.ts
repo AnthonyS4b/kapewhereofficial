@@ -243,6 +243,9 @@ async function resolveWikidataPhotos(
   }
 }
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 async function loadCommunitySpotPhotos(
   spotKey: string,
 ): Promise<PhotoLookupResult> {
@@ -251,17 +254,50 @@ async function loadCommunitySpotPhotos(
   if (!supabase) return EMPTY_LOOKUP;
 
   try {
-    const { data, error } = await supabase
-      .from("spot_photos")
-      .select("id, storage_path, caption")
-      .eq("spot_key", spotKey)
-      .eq("status", "approved")
-      .order("created_at", { ascending: false })
-      .limit(8);
+    const [spotRes, curatedRes] = await Promise.all([
+      supabase
+        .from("spot_photos")
+        .select("id, storage_path, caption")
+        .eq("spot_key", spotKey)
+        .eq("status", "approved")
+        .order("created_at", { ascending: false })
+        .limit(8),
+      UUID_RE.test(spotKey)
+        ? supabase
+            .from("cafe_photos")
+            .select("id, storage_path, alt, credit")
+            .eq("cafe_id", spotKey)
+            .order("sort_order", { ascending: true })
+            .limit(8)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
 
-    if (error || !data) return { photos: [], failed: Boolean(error) };
+    if (spotRes.error && curatedRes.error) {
+      return { photos: [], failed: true };
+    }
 
-    const photos = data.flatMap((row) => {
+    const curatedPhotos = (curatedRes.data ?? []).flatMap((row) => {
+      const url = buildStoragePhotoUrl(String(row.storage_path ?? ""));
+      if (!url) return [];
+      return [
+        {
+          id: `curated:${row.id}`,
+          url,
+          caption:
+            typeof row.alt === "string" && row.alt.trim()
+              ? row.alt.trim()
+              : "Verified cafe photo",
+          attribution:
+            typeof row.credit === "string" && row.credit.trim()
+              ? row.credit.trim()
+              : "KapeWhere verified photo",
+          sourceUrl: null,
+          sourceType: "community" as const,
+        },
+      ];
+    });
+
+    const spotPhotos = (spotRes.data ?? []).flatMap((row) => {
       const url = buildStoragePhotoUrl(String(row.storage_path ?? ""));
       if (!url) return [];
       return [
@@ -278,7 +314,11 @@ async function loadCommunitySpotPhotos(
         },
       ];
     });
-    return { photos, failed: false };
+
+    return {
+      photos: [...curatedPhotos, ...spotPhotos],
+      failed: Boolean(spotRes.error || curatedRes.error),
+    };
   } catch {
     return { photos: [], failed: true };
   }

@@ -21,6 +21,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 
+import { trackAnalyticsEvent } from "@/lib/analytics-client";
 import { distanceKm, formatDistance } from "@/lib/cafes";
 import {
   START_DIRECTIONS_EVENT,
@@ -211,6 +212,12 @@ export default function DirectionsPanel({
 
         setActiveStepIndex(null);
         setRouteState({ key: targetKey, route: data, error: null });
+        trackAnalyticsEvent({
+          eventType: "directions_request",
+          cafeName: cafe.name,
+          lat: cafe.lat,
+          lng: cafe.lng,
+        });
       })
       .catch((requestError: unknown) => {
         if (controller.signal.aborted || requestId !== requestIdRef.current) {
@@ -228,7 +235,7 @@ export default function DirectionsPanel({
       });
 
     return () => controller.abort();
-  }, [origin, routeKey, mode, cafe.lat, cafe.lng]);
+  }, [origin, routeKey, mode, cafe.lat, cafe.lng, cafe.name]);
 
   function changeMode(next: TravelMode) {
     if (next === mode) return;
