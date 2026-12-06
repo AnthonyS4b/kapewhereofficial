@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Link2 } from "lucide-react";
+import { showToast } from "@/lib/toast";
 
 export default function CopyLinkButton({ className = "" }: { className?: string }) {
   const [copied, setCopied] = useState(false);
@@ -40,6 +41,13 @@ export default function CopyLinkButton({ className = "" }: { className?: string 
 
     if (ok) {
       setCopied(true);
+      showToast({
+        id: "clipboard",
+        tone: "success",
+        title: "Link copied",
+        description: "Ready to paste and share",
+        durationMs: 2600,
+      });
       window.setTimeout(() => setCopied(false), 2000);
     }
   }

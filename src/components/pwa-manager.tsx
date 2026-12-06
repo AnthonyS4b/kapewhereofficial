@@ -327,17 +327,17 @@ export default function PwaManager() {
           <div
             role="status"
             aria-live="polite"
-            className="pointer-events-auto w-full max-w-sm rounded-2xl border border-white/10 bg-espresso p-4 text-cream shadow-2xl"
+            className="kw-sheet-enter pointer-events-auto w-full max-w-sm rounded-2xl border border-white/10 bg-espresso p-4 text-cream shadow-2xl dark:border-white/15 dark:bg-[#1c1612]"
           >
             <div className="flex items-start gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/10 text-amber-300">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/10 text-amber-300 dark:bg-amber-400/15 dark:text-amber-400">
                 <RefreshCw className="size-4" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="font-display text-sm font-bold">
                   A new KapeWhere is ready
                 </p>
-                <p className="mt-1 text-xs leading-5 text-cream/70">
+                <p className="mt-1 text-xs leading-5 text-cream/70 dark:text-[#b8a998]">
                   Refresh once to load the latest cafe pages and fixes. The
                   update won&apos;t interrupt you until you tap refresh.
                 </p>
@@ -355,7 +355,7 @@ export default function PwaManager() {
               type="button"
               onClick={reloadForUpdate}
               disabled={isRefreshing}
-              className="mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-cream text-xs font-bold text-espresso transition hover:bg-white disabled:cursor-wait disabled:opacity-70"
+              className="mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-cream text-xs font-bold text-espresso transition hover:bg-white disabled:cursor-wait disabled:opacity-70 dark:bg-amber-400 dark:text-[#14100d] dark:hover:bg-amber-300"
             >
               <RefreshCw
                 className={`size-3.5 ${isRefreshing ? "animate-spin" : ""}`}
@@ -369,10 +369,10 @@ export default function PwaManager() {
           <div
             role="region"
             aria-label="Install KapeWhere"
-            className="pointer-events-auto w-full max-w-sm rounded-2xl border border-espresso/12 bg-white p-4 shadow-2xl"
+            className="kw-sheet-enter pointer-events-auto w-full max-w-sm rounded-2xl border border-espresso/12 bg-white p-4 shadow-2xl dark:border-white/15 dark:bg-[#1c1612]"
           >
             <div className="flex items-start gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-amber-100/80 text-caramel">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-amber-100/80 text-caramel dark:bg-amber-400/15 dark:text-amber-400">
                 {showIosInstall ? (
                   <Share2 className="size-4" />
                 ) : (
@@ -380,10 +380,10 @@ export default function PwaManager() {
                 )}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="font-display text-sm font-bold text-espresso">
+                <p className="font-display text-sm font-bold text-espresso dark:text-[#f5efe6]">
                   Keep KapeWhere one tap away
                 </p>
-                <p className="mt-1 text-xs leading-5 text-espresso/65">
+                <p className="mt-1 text-xs leading-5 text-espresso/65 dark:text-[#b8a998]">
                   Install for a full-screen app, faster launches, and your saved
                   curated cafes offline.
                 </p>
@@ -392,15 +392,15 @@ export default function PwaManager() {
                 type="button"
                 onClick={dismissInstallPrompt}
                 aria-label="Dismiss install prompt"
-                className="-mr-1 -mt-1 grid size-7 shrink-0 place-items-center rounded-lg text-espresso/40 transition hover:bg-espresso/5 hover:text-espresso"
+                className="-mr-1 -mt-1 grid size-7 shrink-0 place-items-center rounded-lg text-espresso/40 transition hover:bg-espresso/5 hover:text-espresso dark:text-[#b8a998] dark:hover:bg-white/10 dark:hover:text-[#f5efe6]"
               >
                 <X className="size-3.5" />
               </button>
             </div>
 
             {showIosInstall ? (
-              <p className="mt-3 flex items-start gap-2 rounded-xl bg-stone-50 px-3 py-2.5 text-xs leading-5 text-espresso/70">
-                <Share2 className="mt-0.5 size-3.5 shrink-0 text-caramel" />
+              <p className="mt-3 flex items-start gap-2 rounded-xl bg-stone-50 px-3 py-2.5 text-xs leading-5 text-espresso/70 dark:bg-[#251d17] dark:text-[#b8a998]">
+                <Share2 className="mt-0.5 size-3.5 shrink-0 text-caramel dark:text-amber-400" />
                 <span>
                   In Safari, tap <strong>Share</strong>, then{" "}
                   <strong>Add to Home Screen</strong>.
@@ -410,9 +410,9 @@ export default function PwaManager() {
               <button
                 type="button"
                 onClick={() => void installApp()}
-                className="mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-espresso text-xs font-bold text-cream transition hover:bg-espresso/90"
+                className="mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-espresso text-xs font-bold text-cream transition active:scale-[0.98] hover:bg-espresso/90 dark:bg-amber-400 dark:text-[#14100d] dark:hover:bg-amber-300"
               >
-                <Download className="size-3.5 text-amber-300" />
+                <Download className="size-3.5 text-amber-300 dark:text-[#14100d]" />
                 Install app
               </button>
             )}

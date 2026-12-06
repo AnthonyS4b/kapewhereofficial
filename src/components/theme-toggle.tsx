@@ -2,31 +2,46 @@
 
 import { useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
-import { Moon, Sun } from "lucide-react";
+import { Moon, Smartphone, Sun } from "lucide-react";
 import {
+  animateThemePreference,
   animateThemeToggle,
   getResolvedThemeSnapshot,
+  getServerThemePreferenceSnapshot,
   getServerThemeSnapshot,
+  getThemePreferenceSnapshot,
   subscribeTheme,
 } from "@/lib/theme";
+
+const APPEARANCE_OPTIONS = [
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
+  { value: "system", label: "System", icon: Smartphone },
+] as const;
 
 interface ThemeToggleProps {
   variant?: "icon" | "menu-item";
   className?: string;
 }
 
-function MorphThemeGlyph({ isDark }: { isDark: boolean }) {
+function MorphThemeGlyph({
+  isDark,
+  className = "size-4",
+}: {
+  isDark: boolean;
+  className?: string;
+}) {
   return (
-    <span className="relative block size-4" aria-hidden="true">
+    <span className={`relative block ${className}`} aria-hidden="true">
       <Sun
-        className={`absolute inset-0 size-4 text-amber-400 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+        className={`absolute inset-0 size-full text-amber-400 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
           isDark
             ? "scale-100 rotate-0 opacity-100"
             : "scale-50 -rotate-90 opacity-0"
         }`}
       />
       <Moon
-        className={`absolute inset-0 size-4 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+        className={`absolute inset-0 size-full transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
           isDark
             ? "scale-50 rotate-90 opacity-0"
             : "scale-100 rotate-0 opacity-100"
@@ -45,25 +60,49 @@ export function ThemeToggle({
     getResolvedThemeSnapshot,
     getServerThemeSnapshot,
   );
+  const preference = useSyncExternalStore(
+    subscribeTheme,
+    getThemePreferenceSnapshot,
+    getServerThemePreferenceSnapshot,
+  );
   const isDark = theme === "dark";
   const nextLabel = isDark ? "Switch to light mode" : "Switch to dark mode";
 
   if (variant === "menu-item") {
     return (
-      <button
-        type="button"
-        onClick={(event) => animateThemeToggle(event.currentTarget, flushSync)}
-        aria-label={nextLabel}
-        className={`flex h-11 w-full items-center justify-between rounded-lg border border-espresso/14 bg-white/80 px-3 text-sm font-medium text-espresso transition active:scale-[0.99] hover:border-espresso/30 dark:border-white/14 dark:bg-[#231b16] dark:text-[#f5efe6] dark:hover:border-white/25 ${className}`.trim()}
+      <div
+        role="radiogroup"
+        aria-label="Theme appearance"
+        className={`grid grid-cols-3 gap-1 rounded-2xl bg-[#f4efe6] p-1 dark:bg-[#251d17] ${className}`.trim()}
       >
-        <span className="flex items-center gap-2.5">
-          <MorphThemeGlyph isDark={isDark} />
-          <span>{isDark ? "Light mode" : "Dark mode"}</span>
-        </span>
-        <span className="font-mono text-[11px] text-espresso/55 dark:text-[#b8a998]">
-          {isDark ? "Dark" : "Light"}
-        </span>
-      </button>
+        {APPEARANCE_OPTIONS.map((option) => {
+          const Icon = option.icon;
+          const active = preference === option.value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={(event) =>
+                animateThemePreference(
+                  option.value,
+                  event.currentTarget,
+                  flushSync,
+                )
+              }
+              className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-semibold transition active:scale-[0.98] touch-manipulation ${
+                active
+                  ? "bg-espresso text-cream shadow-sm dark:bg-amber-400 dark:text-[#14100d]"
+                  : "text-espresso/70 hover:text-espresso dark:text-[#b8a998] dark:hover:text-[#f5efe6]"
+              }`}
+            >
+              <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>{option.label}</span>
+            </button>
+          );
+        })}
+      </div>
     );
   }
 
@@ -73,9 +112,9 @@ export function ThemeToggle({
       onClick={(event) => animateThemeToggle(event.currentTarget, flushSync)}
       aria-label={nextLabel}
       title={nextLabel}
-      className={`inline-flex size-10 items-center justify-center rounded-lg border border-espresso/14 bg-white/80 text-espresso/75 transition active:scale-92 hover:border-espresso/30 hover:bg-white hover:text-espresso sm:size-9 lg:border-transparent lg:bg-transparent lg:hover:border-transparent lg:hover:bg-espresso/[0.05] dark:border-white/14 dark:bg-[#231b16] dark:text-[#f5efe6]/80 dark:hover:border-white/25 dark:hover:bg-[#2b211b] dark:hover:text-[#f5efe6] dark:lg:border-transparent dark:lg:bg-transparent dark:lg:hover:bg-white/10 ${className}`.trim()}
+      className={`inline-flex size-11 items-center justify-center rounded-full bg-transparent text-espresso/75 transition hover:bg-espresso/[0.06] hover:text-espresso active:scale-92 active:bg-espresso/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel touch-manipulation dark:text-[#f5efe6]/80 dark:hover:bg-white/10 dark:hover:text-[#f5efe6] dark:active:bg-white/16 ${className}`.trim()}
     >
-      <MorphThemeGlyph isDark={isDark} />
+      <MorphThemeGlyph isDark={isDark} className="size-5" />
     </button>
   );
 }

@@ -9,6 +9,7 @@ import {
   useSavedCafes,
   type SaveableCafe,
 } from "@/lib/saved-cafes";
+import { showToast } from "@/lib/toast";
 
 interface SaveCafeButtonProps {
   cafe: SaveableCafe;
@@ -60,14 +61,41 @@ export function SaveCafeButton({
         openSignInPrompt({ reason: "save", cafe });
         return;
       }
+      const nowSaved = toggleSavedCafe(cafe);
       // Trigger burst only when saving (not un-saving)
-      if (!saved) {
+      if (nowSaved) {
         setBursting(true);
         setTimeout(() => setBursting(false), 700);
+        showToast({
+          id: `save:${cafe.id}`,
+          tone: "save",
+          title: `Saved ${cafe.name}`,
+          description: cafe.city
+            ? `${cafe.city} · Synced to shortlist`
+            : "Added to your shortlist",
+          action: {
+            label: "Undo",
+            onClick: () => {
+              toggleSavedCafe(cafe);
+            },
+          },
+        });
+      } else {
+        showToast({
+          id: `save:${cafe.id}`,
+          tone: "info",
+          title: `Removed ${cafe.name}`,
+          description: "Taken off your saved cafés",
+          action: {
+            label: "Undo",
+            onClick: () => {
+              toggleSavedCafe(cafe);
+            },
+          },
+        });
       }
-      toggleSavedCafe(cafe);
     },
-    [auth.user, cafe, saved],
+    [auth.user, cafe],
   );
 
   if (variant === "pill") {
@@ -79,14 +107,14 @@ export function SaveCafeButton({
         aria-label={label}
         className={`relative inline-flex h-8 items-center gap-1.5 overflow-visible rounded-full border px-3 text-xs font-semibold transition ${
           saved
-            ? "border-caramel/40 bg-amber-50 text-caramel-ink"
-            : "border-espresso/15 bg-white text-espresso/75 hover:border-espresso/30 hover:text-espresso"
+            ? "border-caramel/40 bg-amber-50 text-caramel-ink dark:border-amber-400/40 dark:bg-amber-400/15 dark:text-amber-300"
+            : "border-espresso/15 bg-white text-espresso/75 hover:border-espresso/30 hover:text-espresso dark:border-white/14 dark:bg-[#231c16] dark:text-[#d8cdc0] dark:hover:border-white/28 dark:hover:text-[#f5efe6]"
         } ${className}`}
       >
         <span className="relative flex items-center justify-center">
           {bursting && [0, 1, 2, 3, 4, 5].map((i) => <BurstParticle key={i} index={i} />)}
           <Bookmark
-            className={`size-3.5 transition-transform duration-150 ${bursting ? "scale-125" : "scale-100"} ${saved ? "fill-caramel text-caramel" : "text-espresso/55"}`}
+            className={`size-3.5 transition-transform duration-150 ${bursting ? "scale-125" : "scale-100"} ${saved ? "fill-caramel text-caramel dark:fill-amber-400 dark:text-amber-400" : "text-espresso/55 dark:text-[#b8a998]"}`}
           />
         </span>
         {saved ? "Saved" : "Save"}
@@ -103,14 +131,14 @@ export function SaveCafeButton({
         aria-label={label}
         className={`relative inline-flex h-11 items-center justify-center gap-2 overflow-visible rounded-lg border px-5 text-sm font-semibold transition ${
           saved
-            ? "border-caramel/40 bg-amber-50 text-caramel-ink"
-            : "border-espresso/15 bg-white text-espresso/75 hover:border-espresso/30 hover:text-espresso"
+            ? "border-caramel/40 bg-amber-50 text-caramel-ink dark:border-amber-400/40 dark:bg-amber-400/15 dark:text-amber-300"
+            : "border-espresso/15 bg-white text-espresso/75 hover:border-espresso/30 hover:text-espresso dark:border-white/14 dark:bg-[#231c16] dark:text-[#d8cdc0] dark:hover:border-white/28 dark:hover:text-[#f5efe6]"
         } ${className}`}
       >
         <span className="relative flex items-center justify-center">
           {bursting && [0, 1, 2, 3, 4, 5].map((i) => <BurstParticle key={i} index={i} />)}
           <Bookmark
-            className={`size-4 transition-transform duration-150 ${bursting ? "scale-125" : "scale-100"} ${saved ? "fill-caramel text-caramel" : "text-caramel"}`}
+            className={`size-4 transition-transform duration-150 ${bursting ? "scale-125" : "scale-100"} ${saved ? "fill-caramel text-caramel dark:fill-amber-400 dark:text-amber-400" : "text-caramel dark:text-amber-400"}`}
           />
         </span>
         {saved ? "Saved" : "Save cafe"}
@@ -127,13 +155,13 @@ export function SaveCafeButton({
       title={saved ? "Saved" : "Save cafe"}
       className={`relative inline-flex size-9 shrink-0 items-center justify-center overflow-visible rounded-xl border transition ${
         saved
-          ? "border-caramel/40 bg-amber-50 text-caramel"
-          : "border-espresso/15 bg-white text-espresso/55 hover:border-espresso/30 hover:text-espresso"
+          ? "border-caramel/40 bg-amber-50 text-caramel dark:border-amber-400/40 dark:bg-amber-400/15 dark:text-amber-400"
+          : "border-espresso/15 bg-white text-espresso/55 hover:border-espresso/30 hover:text-espresso dark:border-white/14 dark:bg-white/[0.08] dark:text-[#d8cdc0] dark:hover:border-white/28 dark:hover:text-[#f5efe6]"
       } ${className}`}
     >
       {bursting && [0, 1, 2, 3, 4, 5].map((i) => <BurstParticle key={i} index={i} />)}
       <Bookmark
-        className={`size-4 transition-transform duration-150 ${bursting ? "scale-125" : "scale-100"} ${saved ? "fill-caramel text-caramel" : ""}`}
+        className={`size-4 transition-transform duration-150 ${bursting ? "scale-125" : "scale-100"} ${saved ? "fill-caramel text-caramel dark:fill-amber-400 dark:text-amber-400" : ""}`}
       />
     </button>
   );

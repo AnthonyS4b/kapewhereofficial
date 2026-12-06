@@ -14,16 +14,35 @@ export default function HeroPhoneDemo() {
             height: "63.60%",
             borderRadius: "12.74% / 5.83%",
           }}
-          className="absolute z-10 overflow-hidden bg-[#faf7f2]"
+          className="absolute z-10 overflow-hidden bg-[#faf7f2] dark:bg-[#14100d]"
         >
-          <Image
-            src="/images/hero-app-screen.png"
-            alt="KapeWhere app live map showing open cafes and work-friendly details in Makati"
-            fill
-            priority
-            sizes="(max-width: 640px) 166px, (max-width: 1024px) 205px, 223px"
-            className="object-cover"
-          />
+          {/* Crop out outer bezel of mock-phone-light/dark so screen fits flush inside the hand's frame */}
+          <div
+            style={{
+              left: "-5.49%",
+              top: "-2.35%",
+              width: "110.99%",
+              height: "104.71%",
+            }}
+            className="relative"
+          >
+            <Image
+              src="/images/mock-phone-light.png"
+              alt="KapeWhere mobile app live map and cafe preview in light mode"
+              fill
+              priority
+              sizes="(max-width: 640px) 184px, (max-width: 1024px) 228px, 248px"
+              className="block object-cover dark:hidden"
+            />
+            <Image
+              src="/images/mock-phone-dark.png"
+              alt="KapeWhere mobile app live map and cafe preview in dark mode"
+              fill
+              priority
+              sizes="(max-width: 640px) 184px, (max-width: 1024px) 228px, 248px"
+              className="hidden object-cover dark:block"
+            />
+          </div>
         </div>
 
         <Image

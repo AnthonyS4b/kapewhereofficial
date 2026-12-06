@@ -47,10 +47,10 @@ export function GoogleSignInButton({
 
   const baseStyle =
     variant === "compact"
-      ? "inline-flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-lg border border-espresso/15 bg-white px-2.5 sm:px-3 text-xs font-semibold text-espresso shadow-xs transition hover:border-espresso/30 hover:bg-white disabled:opacity-60"
+      ? "inline-flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-lg border border-espresso/15 bg-white px-2.5 sm:px-3 text-xs font-semibold text-espresso shadow-xs transition active:scale-[0.985] hover:border-espresso/30 hover:bg-white disabled:opacity-60 dark:border-white/18 dark:bg-[#251d17] dark:text-[#f5efe6] dark:hover:border-white/32 dark:hover:bg-[#2f251e]"
       : variant === "outline"
-        ? "inline-flex h-11 items-center justify-center gap-2.5 rounded-xl border border-espresso/15 bg-white px-4 text-sm font-semibold text-espresso shadow-xs transition hover:border-espresso/30 hover:bg-stone-50 disabled:opacity-60"
-        : "inline-flex h-12 items-center justify-center gap-2.5 rounded-xl bg-espresso px-5 text-sm font-semibold text-cream shadow-sm transition hover:bg-espresso/90 disabled:opacity-60";
+        ? "inline-flex h-11 items-center justify-center gap-2.5 rounded-xl border border-espresso/15 bg-white px-4 text-sm font-semibold text-espresso shadow-xs transition active:scale-[0.985] hover:border-espresso/30 hover:bg-stone-50 disabled:opacity-60 dark:border-white/18 dark:bg-[#251d17] dark:text-[#f5efe6] dark:hover:border-white/32 dark:hover:bg-[#2f251e]"
+        : "inline-flex h-11 items-center justify-center gap-2.5 rounded-xl bg-espresso px-5 text-sm font-semibold text-cream shadow-sm transition active:scale-[0.985] hover:bg-espresso/90 disabled:opacity-60 dark:bg-[#faf7f2] dark:text-[#14100d] dark:shadow-[0_6px_20px_rgba(0,0,0,0.4)] dark:hover:bg-white dark:active:bg-[#ece4d8]";
 
   return (
     <>
@@ -70,7 +70,7 @@ export function GoogleSignInButton({
       {localError && (
         <p
           role="alert"
-          className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+          className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-700/50 dark:bg-amber-950/50 dark:text-amber-200"
         >
           {localError}
         </p>

@@ -102,7 +102,7 @@ src/
     queries.ts                Supabase cafe reads with seed fallback
     types.ts                  Shared TypeScript types
     validation.ts             Zod schemas
-    supabase/admin.ts         Server-only service-role client
+    supabase/.ts         Server-only service-role client
     supabase/public.ts        Server-side anon client for public reads
 supabase/
   migrations/0001_init.sql    Initial schema + RLS

@@ -420,6 +420,46 @@ export function clearSavedCafes() {
   }
 }
 
+/**
+ * Restores previously removed saved cafes back to the local shortlist and
+ * cloud store (used for undo actions).
+ */
+export function restoreSavedCafes(
+  entries: ReadonlyArray<{ cafe: SavedCafe; index?: number }>,
+) {
+  if (entries.length === 0) return;
+  const current = [...readSnapshot()];
+  const userId = activeCloudUserId;
+  const supabase = userId ? getBrowserClient() : null;
+
+  clearedDuringSync = false;
+  const sorted = [...entries].sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+  const inserted: SavedCafe[] = [];
+
+  for (const { cafe, index } of sorted) {
+    pendingLocalDeletes.delete(cafe.id);
+    if (current.some((existing) => existing.id === cafe.id)) continue;
+    const pos =
+      typeof index === "number" && index >= 0
+        ? Math.min(index, current.length)
+        : 0;
+    current.splice(pos, 0, cafe);
+    inserted.push(cafe);
+  }
+
+  if (inserted.length === 0) return;
+  writeList(current, userId);
+
+  if (supabase && userId) {
+    void supabase
+      .from("saved_spots")
+      .upsert(
+        inserted.map((cafe) => toCloudRow(userId, cafe)),
+        { onConflict: "user_id,spot_key" },
+      );
+  }
+}
+
 export function findSavedCafeById(id: string): SavedCafe | null {
   return readSnapshot().find((item) => item.id === id) ?? null;
 }

@@ -70,25 +70,24 @@ type DocumentWithViewTransition = Document & {
 
 let fadeTimerId: number | null = null;
 
-/**
- * Toggles light/dark mode with a radial View Transition sweep radiating from
- * the trigger's coordinates, falling back cleanly under reduced motion or
- * browsers without View Transitions support.
- */
-export function animateThemeToggle(
+export function animateThemePreference(
+  pref: ThemePreference,
   originElement?: HTMLElement | null,
   commitUpdate: (fn: () => void) => void = (fn) => fn(),
 ) {
   if (typeof window === "undefined" || typeof document === "undefined") {
-    toggleResolvedTheme();
+    setThemePreference(pref);
     return;
   }
 
+  const resolvedBefore = getResolvedThemeSnapshot();
+  const resolvedNext = resolveTheme(pref);
   const reducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)",
   ).matches;
-  if (reducedMotion) {
-    commitUpdate(toggleResolvedTheme);
+
+  if (reducedMotion || resolvedNext === resolvedBefore) {
+    commitUpdate(() => setThemePreference(pref));
     return;
   }
 
@@ -109,11 +108,11 @@ export function animateThemeToggle(
     let transition: ViewTransitionHandle;
     try {
       transition = doc.startViewTransition(() => {
-        commitUpdate(toggleResolvedTheme);
+        commitUpdate(() => setThemePreference(pref));
       });
     } catch {
       delete root.dataset.themeTransitioning;
-      commitUpdate(toggleResolvedTheme);
+      commitUpdate(() => setThemePreference(pref));
       return;
     }
 
@@ -148,11 +147,33 @@ export function animateThemeToggle(
     window.clearTimeout(fadeTimerId);
   }
   root.dataset.themeFade = "true";
-  toggleResolvedTheme();
+  setThemePreference(pref);
   fadeTimerId = window.setTimeout(() => {
     delete root.dataset.themeFade;
     fadeTimerId = null;
   }, 240);
+}
+
+/**
+ * Toggles light/dark mode with a radial View Transition sweep radiating from
+ * the trigger's coordinates, falling back cleanly under reduced motion or
+ * browsers without View Transitions support.
+ */
+export function animateThemeToggle(
+  originElement?: HTMLElement | null,
+  commitUpdate: (fn: () => void) => void = (fn) => fn(),
+) {
+  const nextPref: ThemePreference =
+    getResolvedThemeSnapshot() === "dark" ? "light" : "dark";
+  animateThemePreference(nextPref, originElement, commitUpdate);
+}
+
+export function getThemePreferenceSnapshot(): ThemePreference {
+  return getThemePreference();
+}
+
+export function getServerThemePreferenceSnapshot(): ThemePreference {
+  return "system";
 }
 
 export function getResolvedThemeSnapshot(): ResolvedTheme {
