@@ -702,10 +702,24 @@ security definer
 set search_path = ''
 as $$
 declare
-  jwt_role text := coalesce(current_setting('request.jwt.claim.role', true), '');
+  claims_raw text := nullif(current_setting('request.jwt.claims', true), '');
+  jwt_role text := coalesce(
+    case
+      when claims_raw is not null then (claims_raw::jsonb ->> 'role')
+      else null
+    end,
+    nullif(current_setting('request.jwt.claim.role', true), ''),
+    ''
+  );
+  pg_role text := coalesce(nullif(current_setting('role', true), ''), session_user);
 begin
-  -- Allow direct Postgres/SQL Editor administration and server-side service_role writes.
-  if jwt_role = '' or jwt_role = 'service_role' then
+  -- Allow server-side service_role writes and direct Postgres/SQL Editor administration.
+  if jwt_role = 'service_role'
+     or (
+       jwt_role = ''
+       and pg_role in ('none', 'postgres', 'supabase_admin', 'supabase_auth_admin')
+       and session_user in ('postgres', 'supabase_admin', 'supabase_auth_admin')
+     ) then
     return new;
   end if;
 

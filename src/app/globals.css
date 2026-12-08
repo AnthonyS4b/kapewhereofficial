@@ -597,14 +597,17 @@ html[data-theme-fade="true"] footer {
   }
 }
 
-/* Hide public chrome cleanly whenever the verified developer admin shell mounts. */
-body:has([data-admin-shell]) [data-public-chrome] {
+/* Hide public chrome cleanly only while the verified developer admin shell is active. */
+html[data-admin-active="true"] [data-public-chrome] {
   display: none !important;
 }
 
-body:has([data-admin-shell]) {
+html[data-admin-active="true"] body,
+html.dark[data-admin-active="true"] body {
   padding-bottom: 0 !important;
   background-image: none;
+  background-color: var(--color-cream);
+  color: var(--color-espresso);
 }
 
 @media print {

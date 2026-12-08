@@ -75,7 +75,12 @@ export function ActivityChart({
   const yFor = (val: number) => padTop + chartH - (val / yMax) * chartH;
 
   const labelStep = Math.max(1, Math.ceil(data.length / 7));
-  const hoveredRow = hoveredIndex !== null ? data[hoveredIndex] : null;
+  const activeHoveredIndex =
+    hoveredIndex !== null && hoveredIndex >= 0 && hoveredIndex < data.length
+      ? hoveredIndex
+      : null;
+  const hoveredRow =
+    activeHoveredIndex !== null ? data[activeHoveredIndex] : null;
 
   return (
     <div>
@@ -198,11 +203,11 @@ export function ActivityChart({
             })}
 
             {/* Active hover indicator */}
-            {hoveredIndex !== null && (
+            {activeHoveredIndex !== null && hoveredRow !== null && (
               <g>
                 <line
-                  x1={xFor(hoveredIndex)}
-                  x2={xFor(hoveredIndex)}
+                  x1={xFor(activeHoveredIndex)}
+                  x2={xFor(activeHoveredIndex)}
                   y1={padTop}
                   y2={padTop + chartH}
                   stroke="rgba(35,26,18,0.22)"
@@ -211,8 +216,8 @@ export function ActivityChart({
                 {visibleSeries.map((s) => (
                   <circle
                     key={s.key}
-                    cx={xFor(hoveredIndex)}
-                    cy={yFor(data[hoveredIndex][s.key])}
+                    cx={xFor(activeHoveredIndex)}
+                    cy={yFor(hoveredRow[s.key])}
                     r={4}
                     fill="#ffffff"
                     stroke={s.color}
@@ -258,7 +263,9 @@ export function ActivityChart({
                   height={chartH}
                   fill="transparent"
                   onMouseEnter={() => setHoveredIndex(idx)}
-                  onClick={() => setHoveredIndex(idx)}
+                  onClick={() =>
+                    setHoveredIndex((prev) => (prev === idx ? null : idx))
+                  }
                 />
               );
             })}

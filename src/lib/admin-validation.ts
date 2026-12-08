@@ -10,38 +10,58 @@ export const CAFE_STATUSES = [
 
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 
+export const SPOT_KEY_RE = /^[a-zA-Z0-9:_-]{1,160}$/;
+
+export function safeHttpUrl(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 2048) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (
+      (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+      parsed.hostname.length > 0
+    ) {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 const optionalHttpUrl = z
   .string()
   .trim()
   .max(2048, "URL is too long.")
-  .refine(
-    (value) => {
-      if (!value) return true;
-      try {
-        const parsed = new URL(value);
-        return (
-          (parsed.protocol === "http:" || parsed.protocol === "https:") &&
-          parsed.hostname.length > 0
-        );
-      } catch {
-        return false;
-      }
-    },
-    { message: "Use a valid http:// or https:// URL." },
-  )
+  .refine((value) => !value || safeHttpUrl(value) !== null, {
+    message: "Use a valid http:// or https:// URL.",
+  })
   .nullable()
   .optional()
-  .transform((value) => (value && value.trim() ? value.trim() : null));
+  .transform((value) => {
+    if (value === undefined) return undefined;
+    if (value === null) return null;
+    const trimmed = value.trim();
+    return trimmed ? trimmed : null;
+  });
 
 const optionalTime = z
   .string()
   .trim()
-  .refine((val) => !val || /^\d{2}:\d{2}(:\d{2})?$/.test(val), {
-    message: "Use HH:MM 24-hour time format.",
-  })
+  .refine(
+    (val) => !val || /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(val),
+    {
+      message: "Use HH:MM 24-hour time format (00:00 to 23:59).",
+    },
+  )
   .nullable()
   .optional()
-  .transform((val) => (val ? val.slice(0, 5) : null));
+  .transform((val) => {
+    if (val === undefined) return undefined;
+    if (val === null) return null;
+    return val ? val.slice(0, 5) : null;
+  });
 
 export const adminCafeSchema = z.object({
   name: z.string().trim().min(2, "Cafe name is required.").max(140),

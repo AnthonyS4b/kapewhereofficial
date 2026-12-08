@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import {
   BarChart3,
   Coffee,
@@ -76,11 +76,25 @@ const PAGE_TITLES: Record<string, { title: string; subtitle: string }> = {
   },
 };
 
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 export default function AdminShell({ actor, badges, children }: AdminShellProps) {
   const pathname = usePathname() ?? "/admin";
   const router = useRouter();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+
+  // Use a layout effect (whose cleanup runs immediately when Next.js 16 hides
+  // this route inside <Activity mode="hidden">) instead of CSS `:has()`, so
+  // public header/footer/nav reliably reappear upon navigating back to `/`.
+  useIsomorphicLayoutEffect(() => {
+    const root = document.documentElement;
+    root.dataset.adminActive = "true";
+    return () => {
+      delete root.dataset.adminActive;
+    };
+  }, []);
 
   const meta = PAGE_TITLES[pathname] ?? PAGE_TITLES["/admin"];
 
@@ -91,6 +105,7 @@ export default function AdminShell({ actor, badges, children }: AdminShellProps)
   }
 
   async function handleSignOut() {
+    delete document.documentElement.dataset.adminActive;
     await signOutUser();
     router.push("/");
     router.refresh();

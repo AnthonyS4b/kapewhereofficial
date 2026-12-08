@@ -302,6 +302,7 @@ export default function AdminAnalyticsView({
             </p>
           </div>
           <ActivityChart
+            key={`activity-${data.granularity}`}
             data={data.series}
             series={ACTIVITY_SERIES}
             height={230}
@@ -320,6 +321,7 @@ export default function AdminAnalyticsView({
             </p>
           </div>
           <ActivityChart
+            key={`growth-${data.granularity}`}
             data={data.series}
             series={GROWTH_SERIES}
             height={230}

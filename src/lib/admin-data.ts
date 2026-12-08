@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { safeHttpUrl } from "@/lib/admin-validation";
 import { buildStoragePhotoUrl } from "@/lib/cafe-photos";
 import {
   findDuplicateMatches,
@@ -90,6 +91,26 @@ export interface AdminAnalyticsData {
   schemaWarnings: string[];
 }
 
+export interface AdminSuggestionTargetCafe {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  addressLine: string;
+  barangay: string;
+  city: string;
+  lat: number;
+  lng: number;
+  priceBand: number;
+  opensAt: string | null;
+  closesAt: string | null;
+  is24h: boolean;
+  facebookUrl: string | null;
+  wifiMbps: number | null;
+  outletCoverage: "none" | "some" | "most";
+  noiseLevel: "quiet" | "moderate" | "lively";
+}
+
 export interface AdminSuggestionItem {
   id: string;
   type: "new_cafe" | "edit" | "closed" | "duplicate";
@@ -97,6 +118,7 @@ export interface AdminSuggestionItem {
   cafeId: string | null;
   targetCafeSlug: string | null;
   targetCafeName: string | null;
+  targetCafe: AdminSuggestionTargetCafe | null;
   name: string;
   address: string;
   city: string;
@@ -373,30 +395,112 @@ function buildEmptyBuckets(granularity: AnalyticsGranularity): {
   return { buckets, sinceIso: since.toISOString() };
 }
 
-async function safeSelectProfiles(adminClient: SupabaseClient) {
-  const full = await adminClient
-    .from("profiles")
-    .select(
-      "id, display_name, email, avatar_url, role, account_status, suspended_at, suspended_reason, trust_level, accepted_edits, created_at",
-    )
-    .order("created_at", { ascending: false });
+const POSTGREST_PAGE_SIZE = 1000;
+
+async function fetchAllRows<T>(
+  fetchPage: (
+    from: number,
+    to: number,
+  ) => PromiseLike<{
+    data: T[] | null;
+    error: { code?: string; message?: string } | null;
+  }>,
+  maxRows = 25000,
+): Promise<{
+  data: T[];
+  error: { code?: string; message?: string } | null;
+}> {
+  const all: T[] = [];
+  for (let offset = 0; offset < maxRows; offset += POSTGREST_PAGE_SIZE) {
+    const end = Math.min(offset + POSTGREST_PAGE_SIZE - 1, maxRows - 1);
+    const { data, error } = await fetchPage(offset, end);
+    if (error) {
+      return { data: all, error };
+    }
+    const batch = data ?? [];
+    all.push(...batch);
+    if (batch.length < POSTGREST_PAGE_SIZE) {
+      break;
+    }
+  }
+  return { data: all, error: null };
+}
+
+async function fetchAllAuthUsers(adminClient: SupabaseClient) {
+  const users: Array<{
+    id: string;
+    email?: string;
+    last_sign_in_at?: string;
+    banned_until?: string | null;
+  }> = [];
+  for (let page = 1; page <= 50; page += 1) {
+    try {
+      const res = await adminClient.auth.admin.listUsers({
+        page,
+        perPage: POSTGREST_PAGE_SIZE,
+      });
+      if (res.error) break;
+      const batch = res.data?.users ?? [];
+      users.push(...batch);
+      if (batch.length < POSTGREST_PAGE_SIZE) break;
+    } catch {
+      break;
+    }
+  }
+  return users;
+}
+
+interface ProfileRow {
+  id: string;
+  display_name: string | null;
+  email: string | null;
+  avatar_url: string | null;
+  role: string | null;
+  account_status: string;
+  suspended_at: string | null;
+  suspended_reason: string | null;
+  trust_level: number | null;
+  accepted_edits: number | null;
+  created_at: string;
+}
+
+async function safeSelectProfiles(adminClient: SupabaseClient): Promise<{
+  rows: ProfileRow[];
+  missingMigration: boolean;
+}> {
+  const full = await fetchAllRows<ProfileRow>((from, to) =>
+    adminClient
+      .from("profiles")
+      .select(
+        "id, display_name, email, avatar_url, role, account_status, suspended_at, suspended_reason, trust_level, accepted_edits, created_at",
+      )
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
 
   if (!full.error) {
-    return { rows: full.data ?? [], missingMigration: false };
+    return { rows: full.data, missingMigration: false };
   }
 
   if (isMissingRelationOrColumn(full.error)) {
-    const fallback = await adminClient
-      .from("profiles")
-      .select("id, display_name, avatar_url, role, trust_level, accepted_edits, created_at")
-      .order("created_at", { ascending: false });
+    const fallback = await fetchAllRows<
+      Omit<ProfileRow, "email" | "account_status" | "suspended_at" | "suspended_reason">
+    >((from, to) =>
+      adminClient
+        .from("profiles")
+        .select("id, display_name, avatar_url, role, trust_level, accepted_edits, created_at")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(from, to),
+    );
     return {
-      rows: (fallback.data ?? []).map((row) => ({
+      rows: fallback.data.map((row) => ({
         ...row,
-        email: null as string | null,
+        email: null,
         account_status: "active",
-        suspended_at: null as string | null,
-        suspended_reason: null as string | null,
+        suspended_at: null,
+        suspended_reason: null,
       })),
       missingMigration: true,
     };
@@ -428,27 +532,76 @@ export async function loadAdminAnalyticsData(
 
   const [eventsRes, profilesRes, suggestionsRes, savedRes, cafesRes] =
     await Promise.all([
-      adminClient
-        .from("analytics_events")
-        .select(
-          "event_type, cafe_id, spot_key, cafe_name, search_query, location_label, created_at",
-        )
-        .gte("created_at", sinceIso)
-        .order("created_at", { ascending: false })
-        .limit(15000),
-      adminClient
-        .from("profiles")
-        .select("id, created_at")
-        .gte("created_at", sinceIso),
-      adminClient
-        .from("suggestions")
-        .select("id, created_at")
-        .gte("created_at", sinceIso),
-      adminClient
-        .from("saved_spots")
-        .select("spot_key, kind, slug, name, city, saved_at")
-        .limit(15000),
-      adminClient.from("cafes").select("id, slug, name, city, status"),
+      fetchAllRows<{
+        event_type: string;
+        cafe_id: string | null;
+        spot_key: string | null;
+        cafe_name: string | null;
+        search_query: string | null;
+        location_label: string | null;
+        created_at: string;
+      }>(
+        (from, to) =>
+          adminClient
+            .from("analytics_events")
+            .select(
+              "event_type, cafe_id, spot_key, cafe_name, search_query, location_label, created_at",
+            )
+            .gte("created_at", sinceIso)
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: true })
+            .range(from, to),
+        50000,
+      ),
+      fetchAllRows<{ id: string; created_at: string }>((from, to) =>
+        adminClient
+          .from("profiles")
+          .select("id, created_at")
+          .gte("created_at", sinceIso)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: true })
+          .range(from, to),
+      ),
+      fetchAllRows<{ id: string; created_at: string }>((from, to) =>
+        adminClient
+          .from("suggestions")
+          .select("id, created_at")
+          .gte("created_at", sinceIso)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: true })
+          .range(from, to),
+      ),
+      fetchAllRows<{
+        spot_key: string;
+        kind: string;
+        slug: string | null;
+        name: string | null;
+        city: string | null;
+        saved_at: string;
+      }>(
+        (from, to) =>
+          adminClient
+            .from("saved_spots")
+            .select("spot_key, kind, slug, name, city, saved_at")
+            .order("saved_at", { ascending: false })
+            .order("user_id", { ascending: true })
+            .order("spot_key", { ascending: true })
+            .range(from, to),
+        50000,
+      ),
+      fetchAllRows<{
+        id: string;
+        slug: string;
+        name: string;
+        city: string;
+        status: string;
+      }>((from, to) =>
+        adminClient
+          .from("cafes")
+          .select("id, slug, name, city, status")
+          .order("id", { ascending: true })
+          .range(from, to),
+      ),
     ]);
 
   if (isMissingRelationOrColumn(eventsRes.error)) {
@@ -630,7 +783,13 @@ export async function loadAdminOverviewData(
     analytics,
   ] = await Promise.all([
     safeSelectProfiles(adminClient),
-    adminClient.from("cafes").select("id, status"),
+    fetchAllRows<{ id: string; status: string }>((from, to) =>
+      adminClient
+        .from("cafes")
+        .select("id, status")
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
     adminClient
       .from("suggestions")
       .select("id", { count: "exact", head: true })
@@ -719,30 +878,98 @@ export async function loadAdminOverviewData(
 export async function loadAdminSuggestions(
   adminClient: SupabaseClient,
 ): Promise<AdminSuggestionItem[]> {
-  const [suggestionsRes, cafesRes, profilesInfo, spotPhotosRes] =
+  const [suggestionsRes, cafesRes, attrsRes, profilesInfo, spotPhotosRes] =
     await Promise.all([
-      adminClient
-        .from("suggestions")
-        .select(
-          "id, type, cafe_id, payload, evidence_urls, note, status, submitted_by, reviewed_by, reviewed_at, admin_note, created_at",
-        )
-        .order("created_at", { ascending: false })
-        .limit(500),
-      adminClient
-        .from("cafes")
-        .select("id, slug, name, address_line, city, lat, lng, status"),
+      fetchAllRows<{
+        id: string;
+        type: string;
+        cafe_id: string | null;
+        payload: Record<string, unknown> | null;
+        evidence_urls: string[] | null;
+        note: string | null;
+        status: string;
+        submitted_by: string | null;
+        reviewed_by: string | null;
+        reviewed_at: string | null;
+        admin_note: string | null;
+        created_at: string;
+      }>((from, to) =>
+        adminClient
+          .from("suggestions")
+          .select(
+            "id, type, cafe_id, payload, evidence_urls, note, status, submitted_by, reviewed_by, reviewed_at, admin_note, created_at",
+          )
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: true })
+          .range(from, to),
+      ),
+      fetchAllRows<{
+        id: string;
+        slug: string;
+        name: string;
+        description: string | null;
+        address_line: string | null;
+        barangay: string | null;
+        city: string | null;
+        lat: number;
+        lng: number;
+        price_band: number | null;
+        opens_at: string | null;
+        closes_at: string | null;
+        is_24h: boolean | null;
+        facebook_url: string | null;
+        status: string;
+      }>((from, to) =>
+        adminClient
+          .from("cafes")
+          .select(
+            "id, slug, name, description, address_line, barangay, city, lat, lng, price_band, opens_at, closes_at, is_24h, facebook_url, status",
+          )
+          .order("id", { ascending: true })
+          .range(from, to),
+      ),
+      fetchAllRows<{ cafe_id: string; key: string; value: unknown }>((from, to) =>
+        adminClient
+          .from("cafe_attributes")
+          .select("cafe_id, key, value")
+          .in("key", ["wifi_mbps", "outlet_coverage", "noise_level"])
+          .order("cafe_id", { ascending: true })
+          .order("key", { ascending: true })
+          .range(from, to),
+      ),
       safeSelectProfiles(adminClient),
-      adminClient
-        .from("spot_photos")
-        .select("id, spot_key, storage_path, caption, status, suggestion_id")
-        .order("created_at", { ascending: false }),
+      fetchAllRows<{
+        id: string;
+        spot_key: string;
+        storage_path: string;
+        caption: string | null;
+        status: string;
+        suggestion_id: string | null;
+      }>((from, to) =>
+        adminClient
+          .from("spot_photos")
+          .select("id, spot_key, storage_path, caption, status, suggestion_id")
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: true })
+          .range(from, to),
+      ),
     ]);
 
-  const suggestions = suggestionsRes.error ? [] : (suggestionsRes.data ?? []);
-  const cafes = cafesRes.error ? [] : (cafesRes.data ?? []);
+  const suggestions = suggestionsRes.error ? [] : suggestionsRes.data;
+  const cafes = cafesRes.error ? [] : cafesRes.data;
   const profileById = new Map(profilesInfo.rows.map((p) => [p.id, p]));
   const cafeById = new Map(cafes.map((c) => [c.id, c]));
-  const spotPhotos = spotPhotosRes.error ? [] : (spotPhotosRes.data ?? []);
+  const spotPhotos = spotPhotosRes.error ? [] : spotPhotosRes.data;
+
+  const attrMap = new Map<string, Map<string, unknown>>();
+  for (const row of attrsRes.error ? [] : attrsRes.data) {
+    let map = attrMap.get(row.cafe_id);
+    if (!map) {
+      map = new Map();
+      attrMap.set(row.cafe_id, map);
+    }
+    map.set(row.key, row.value);
+  }
 
   const candidates: DuplicateCandidate[] = [
     ...cafes.map((cafe) => ({
@@ -827,6 +1054,51 @@ export async function loadAdminSuggestions(
       candidates,
     );
 
+    const targetAttrs = targetCafe ? attrMap.get(targetCafe.id) : undefined;
+    const targetOutlet = asString(targetAttrs?.get("outlet_coverage"), "some");
+    const targetNoise = asString(targetAttrs?.get("noise_level"), "moderate");
+    const targetCafeSnapshot: AdminSuggestionTargetCafe | null = targetCafe
+      ? {
+          id: targetCafe.id,
+          slug: targetCafe.slug,
+          name: targetCafe.name,
+          description: targetCafe.description ?? "",
+          addressLine: targetCafe.address_line ?? "",
+          barangay: targetCafe.barangay ?? "",
+          city: targetCafe.city ?? "",
+          lat: Number(targetCafe.lat),
+          lng: Number(targetCafe.lng),
+          priceBand: Number(targetCafe.price_band ?? 2),
+          opensAt: targetCafe.opens_at
+            ? String(targetCafe.opens_at).slice(0, 5)
+            : null,
+          closesAt: targetCafe.closes_at
+            ? String(targetCafe.closes_at).slice(0, 5)
+            : null,
+          is24h: Boolean(targetCafe.is_24h),
+          facebookUrl: safeHttpUrl(targetCafe.facebook_url),
+          wifiMbps: asNumber(targetAttrs?.get("wifi_mbps")),
+          outletCoverage:
+            targetOutlet === "none" ||
+            targetOutlet === "some" ||
+            targetOutlet === "most"
+              ? targetOutlet
+              : "some",
+          noiseLevel:
+            targetNoise === "quiet" ||
+            targetNoise === "moderate" ||
+            targetNoise === "lively"
+              ? targetNoise
+              : "moderate",
+        }
+      : null;
+
+    const safeEvidenceUrls = Array.isArray(row.evidence_urls)
+      ? row.evidence_urls
+          .map((u) => safeHttpUrl(u))
+          .filter((u): u is string => u !== null)
+      : [];
+
     return {
       id: row.id,
       type: row.type as AdminSuggestionItem["type"],
@@ -834,18 +1106,19 @@ export async function loadAdminSuggestions(
       cafeId: row.cafe_id,
       targetCafeSlug: targetCafe?.slug ?? null,
       targetCafeName: targetCafe?.name ?? null,
+      targetCafe: targetCafeSnapshot,
       name,
       address,
       city,
       spotKey,
       lat,
       lng,
-      facebookUrl: asString(payload.facebook_url) || null,
+      facebookUrl: safeHttpUrl(payload.facebook_url),
       wifiMbps: asNumber(payload.wifi_mbps),
       outletCoverage: asString(payload.outlet_coverage, "unsure"),
       noiseLevel: asString(payload.noise_level, "unsure"),
       notes: row.note ?? (asString(payload.notes) || null),
-      evidenceUrls: Array.isArray(row.evidence_urls) ? row.evidence_urls : [],
+      evidenceUrls: safeEvidenceUrls,
       photos: linkedPhotos,
       submitter: {
         id: row.submitted_by,
@@ -870,30 +1143,110 @@ export async function loadAdminSuggestions(
   });
 }
 
+interface CafeTableRow {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  address_line: string | null;
+  barangay: string | null;
+  city: string | null;
+  province: string | null;
+  lat: number | string;
+  lng: number | string;
+  price_band: number | null;
+  cheapest_drink: number | string | null;
+  avg_drink: number | string | null;
+  opens_at: string | null;
+  closes_at: string | null;
+  is_24h: boolean | null;
+  closed_days: string[] | null;
+  phone: string | null;
+  facebook_url: string | null;
+  instagram_url: string | null;
+  status: AdminCafeItem["status"];
+  work_score: number | string | null;
+  last_verified_at: string | null;
+  confirmations: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export async function loadAdminCafes(
   adminClient: SupabaseClient,
 ): Promise<AdminCafeItem[]> {
   const [cafesRes, attrsRes, cafePhotosRes, spotPhotosRes, savedRes, viewsRes] =
     await Promise.all([
-      adminClient
-        .from("cafes")
-        .select("*")
-        .order("updated_at", { ascending: false }),
-      adminClient.from("cafe_attributes").select("cafe_id, key, value"),
-      adminClient
-        .from("cafe_photos")
-        .select("id, cafe_id, storage_path, alt, credit, sort_order, created_at")
-        .order("sort_order", { ascending: true }),
-      adminClient
-        .from("spot_photos")
-        .select("id, spot_key, storage_path, caption, status, created_at")
-        .eq("status", "approved"),
-      adminClient.from("saved_spots").select("spot_key"),
-      adminClient
-        .from("analytics_events")
-        .select("cafe_id")
-        .eq("event_type", "cafe_view")
-        .not("cafe_id", "is", null),
+      fetchAllRows<CafeTableRow>((from, to) =>
+        adminClient
+          .from("cafes")
+          .select("*")
+          .order("updated_at", { ascending: false })
+          .order("id", { ascending: true })
+          .range(from, to),
+      ),
+      fetchAllRows<{ cafe_id: string; key: string; value: unknown }>(
+        (from, to) =>
+          adminClient
+            .from("cafe_attributes")
+            .select("cafe_id, key, value")
+            .order("cafe_id", { ascending: true })
+            .order("key", { ascending: true })
+            .range(from, to),
+        50000,
+      ),
+      fetchAllRows<{
+        id: string;
+        cafe_id: string;
+        storage_path: string;
+        alt: string | null;
+        credit: string | null;
+        sort_order: number | null;
+        created_at: string;
+      }>((from, to) =>
+        adminClient
+          .from("cafe_photos")
+          .select("id, cafe_id, storage_path, alt, credit, sort_order, created_at")
+          .order("sort_order", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, to),
+      ),
+      fetchAllRows<{
+        id: string;
+        spot_key: string;
+        storage_path: string;
+        caption: string | null;
+        status: string;
+        created_at: string;
+      }>((from, to) =>
+        adminClient
+          .from("spot_photos")
+          .select("id, spot_key, storage_path, caption, status, created_at")
+          .eq("status", "approved")
+          .order("id", { ascending: true })
+          .range(from, to),
+      ),
+      fetchAllRows<{ spot_key: string }>(
+        (from, to) =>
+          adminClient
+            .from("saved_spots")
+            .select("spot_key")
+            .order("user_id", { ascending: true })
+            .order("spot_key", { ascending: true })
+            .range(from, to),
+        50000,
+      ),
+      fetchAllRows<{ cafe_id: string | null }>(
+        (from, to) =>
+          adminClient
+            .from("analytics_events")
+            .select("cafe_id")
+            .eq("event_type", "cafe_view")
+            .not("cafe_id", "is", null)
+            .order("id", { ascending: true })
+            .range(from, to),
+        50000,
+      ),
     ]);
 
   const cafes = cafesRes.error ? [] : (cafesRes.data ?? []);
@@ -1021,21 +1374,36 @@ export async function loadAdminCafes(
 export async function loadAdminUsers(
   adminClient: SupabaseClient,
 ): Promise<{ users: AdminUserItem[]; missingMigration: boolean }> {
-  const [profilesInfo, authListRes, suggestionsRes, savedRes] = await Promise.all([
+  const [profilesInfo, authUsers, suggestionsRes, savedRes] = await Promise.all([
     safeSelectProfiles(adminClient),
-    adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 }).catch(() => ({
-      data: { users: [] },
-      error: null,
-    })),
-    adminClient
-      .from("suggestions")
-      .select("id, type, status, payload, submitted_by, created_at")
-      .order("created_at", { ascending: false })
-      .limit(2000),
-    adminClient.from("saved_spots").select("user_id"),
+    fetchAllAuthUsers(adminClient),
+    fetchAllRows<{
+      id: string;
+      type: string;
+      status: string;
+      payload: Record<string, unknown> | null;
+      submitted_by: string | null;
+      created_at: string;
+    }>((from, to) =>
+      adminClient
+        .from("suggestions")
+        .select("id, type, status, payload, submitted_by, created_at")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    fetchAllRows<{ user_id: string }>(
+      (from, to) =>
+        adminClient
+          .from("saved_spots")
+          .select("user_id")
+          .order("user_id", { ascending: true })
+          .order("spot_key", { ascending: true })
+          .range(from, to),
+      50000,
+    ),
   ]);
 
-  const authUsers = authListRes.data?.users ?? [];
   const authById = new Map(authUsers.map((u) => [u.id, u]));
 
   const suggestionsByUser = new Map<
@@ -1131,7 +1499,13 @@ export async function loadAdminReportsAndLogs(
         .order("created_at", { ascending: false })
         .limit(500),
       safeSelectProfiles(adminClient),
-      adminClient.from("cafes").select("id, slug, name"),
+      fetchAllRows<{ id: string; slug: string; name: string }>((from, to) =>
+        adminClient
+          .from("cafes")
+          .select("id, slug, name")
+          .order("id", { ascending: true })
+          .range(from, to),
+      ),
     ]);
 
   if (isMissingRelationOrColumn(reportsRes.error)) {

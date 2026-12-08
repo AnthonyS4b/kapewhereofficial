@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import type { AdminSuggestionItem } from "@/lib/admin-data";
+import { safeHttpUrl } from "@/lib/admin-validation";
 
 const PAGE_SIZE = 12;
 
@@ -39,6 +40,57 @@ interface ReviewFormState {
 }
 
 function buildReviewForm(item: AdminSuggestionItem): ReviewFormState {
+  const existing = item.type === "edit" ? item.targetCafe : null;
+
+  const suggestedOutlet =
+    item.outletCoverage === "none" ||
+    item.outletCoverage === "some" ||
+    item.outletCoverage === "most"
+      ? item.outletCoverage
+      : null;
+  const suggestedNoise =
+    item.noiseLevel === "quiet" ||
+    item.noiseLevel === "moderate" ||
+    item.noiseLevel === "lively"
+      ? item.noiseLevel
+      : null;
+
+  if (existing) {
+    return {
+      name: item.name && item.name !== "Unnamed cafe" ? item.name : existing.name,
+      addressLine: item.address || existing.addressLine,
+      barangay: existing.barangay,
+      city: item.city || existing.city,
+      lat:
+        item.lat !== null
+          ? String(item.lat)
+          : Number.isFinite(existing.lat)
+            ? String(existing.lat)
+            : "",
+      lng:
+        item.lng !== null
+          ? String(item.lng)
+          : Number.isFinite(existing.lng)
+            ? String(existing.lng)
+            : "",
+      opensAt: existing.opensAt ?? "08:00",
+      closesAt: existing.closesAt ?? "21:00",
+      is24h: existing.is24h,
+      priceBand: String(existing.priceBand || 2),
+      wifiMbps:
+        item.wifiMbps !== null
+          ? String(item.wifiMbps)
+          : existing.wifiMbps !== null
+            ? String(existing.wifiMbps)
+            : "",
+      outletCoverage: suggestedOutlet ?? existing.outletCoverage,
+      noiseLevel: suggestedNoise ?? existing.noiseLevel,
+      facebookUrl: item.facebookUrl ?? existing.facebookUrl ?? "",
+      description: existing.description,
+      adminNote: item.adminNote ?? "",
+    };
+  }
+
   return {
     name: item.name,
     addressLine: item.address,
@@ -51,18 +103,8 @@ function buildReviewForm(item: AdminSuggestionItem): ReviewFormState {
     is24h: false,
     priceBand: "2",
     wifiMbps: item.wifiMbps !== null ? String(item.wifiMbps) : "",
-    outletCoverage:
-      item.outletCoverage === "none" ||
-      item.outletCoverage === "some" ||
-      item.outletCoverage === "most"
-        ? item.outletCoverage
-        : "some",
-    noiseLevel:
-      item.noiseLevel === "quiet" ||
-      item.noiseLevel === "moderate" ||
-      item.noiseLevel === "lively"
-        ? item.noiseLevel
-        : "moderate",
+    outletCoverage: suggestedOutlet ?? "some",
+    noiseLevel: suggestedNoise ?? "moderate",
     facebookUrl: item.facebookUrl ?? "",
     description: item.notes ?? "",
     adminNote: item.adminNote ?? "",
@@ -221,9 +263,19 @@ export default function AdminSuggestionsView({
 
   async function handleModerate(action: "approve" | "reject" | "needs_info") {
     if (!activeItem || !form) return;
+    if (activeItem.status === "approved") {
+      setFeedback({
+        tone: "error",
+        text: "This suggestion has already been approved and processed.",
+      });
+      return;
+    }
+
     setSubmitting(action);
     setFeedback(null);
 
+    const isPublishableForm =
+      activeItem.type === "new_cafe" || activeItem.type === "edit";
     const parsedLat = form.lat.trim() ? Number(form.lat.trim()) : undefined;
     const parsedLng = form.lng.trim() ? Number(form.lng.trim()) : undefined;
     const parsedWifi = form.wifiMbps.trim() ? Number(form.wifiMbps.trim()) : null;
@@ -251,12 +303,12 @@ export default function AdminSuggestionsView({
         body: JSON.stringify({
           action,
           adminNote: form.adminNote,
-          ...(action === "approve"
+          ...(action === "approve" && isPublishableForm
             ? {
                 publishOverrides: {
                   name: form.name,
                   addressLine: form.addressLine,
-                  barangay: form.barangay || null,
+                  barangay: form.barangay.trim() ? form.barangay.trim() : null,
                   city: form.city || "Metro Manila",
                   ...(parsedLat !== undefined &&
                   parsedLng !== undefined &&
@@ -264,7 +316,7 @@ export default function AdminSuggestionsView({
                   Number.isFinite(parsedLng)
                     ? { lat: parsedLat, lng: parsedLng }
                     : {}),
-                  description: form.description || undefined,
+                  description: form.description,
                   opensAt: form.is24h ? null : form.opensAt || null,
                   closesAt: form.is24h ? null : form.closesAt || null,
                   is24h: form.is24h,
@@ -275,7 +327,9 @@ export default function AdminSuggestionsView({
                       : null,
                   outletCoverage: form.outletCoverage,
                   noiseLevel: form.noiseLevel,
-                  facebookUrl: form.facebookUrl || null,
+                  facebookUrl: form.facebookUrl.trim()
+                    ? form.facebookUrl.trim()
+                    : null,
                 },
               }
             : {}),
@@ -286,22 +340,37 @@ export default function AdminSuggestionsView({
         ok?: boolean;
         slug?: string | null;
         error?: string;
+        issues?: Record<string, string[] | undefined>;
       };
 
       if (!res.ok) {
+        const firstIssue = json.issues
+          ? Object.values(json.issues).flat().find(Boolean)
+          : undefined;
         setFeedback({
           tone: "error",
-          text: json.error || "Moderation request failed.",
+          text: firstIssue
+            ? `${json.error || "Invalid input"} (${firstIssue})`
+            : json.error || "Moderation request failed.",
         });
         return;
       }
 
       await refreshList();
+      const approveText =
+        activeItem.type === "closed"
+          ? "Approved and marked the café listing as permanently closed."
+          : activeItem.type === "duplicate"
+            ? "Confirmed as duplicate (no new listing created)."
+            : activeItem.type === "edit"
+              ? "Approved and applied updates to the live café listing."
+              : "Approved and published to live public listings.";
+
       setFeedback({
         tone: "ok",
         text:
           action === "approve"
-            ? "Approved and published to live public listings."
+            ? approveText
             : action === "reject"
               ? "Suggestion rejected."
               : "Marked as needing more information.",
@@ -718,29 +787,96 @@ export default function AdminSuggestionsView({
                   )}
                   {activeItem.evidenceUrls.length > 0 && (
                     <div className="flex flex-wrap gap-2">
-                      {activeItem.evidenceUrls.map((url) => (
-                        <a
-                          key={url}
-                          href={url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-espresso/15 bg-stone-50 px-3 py-1.5 text-xs font-medium text-caramel-ink hover:border-caramel"
-                        >
-                          <ExternalLink className="size-3" />
-                          <span className="max-w-[260px] truncate">{url}</span>
-                        </a>
-                      ))}
+                      {activeItem.evidenceUrls
+                        .map((rawUrl) => safeHttpUrl(rawUrl))
+                        .filter((u): u is string => u !== null)
+                        .map((safeUrl) => (
+                          <a
+                            key={safeUrl}
+                            href={safeUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-espresso/15 bg-stone-50 px-3 py-1.5 text-xs font-medium text-caramel-ink hover:border-caramel"
+                          >
+                            <ExternalLink className="size-3" />
+                            <span className="max-w-[260px] truncate">{safeUrl}</span>
+                          </a>
+                        ))}
                     </div>
                   )}
                 </div>
               )}
 
-              {/* Editable Publish Form */}
+              {/* Editable Publish Form (only for new_cafe & edit suggestions) */}
+              {activeItem.type === "closed" || activeItem.type === "duplicate" ? (
+                <div className="space-y-3 rounded-xl border border-espresso/12 bg-[#faf7f2]/60 p-4">
+                  <div className="rounded-lg border border-amber-200 bg-amber-50/80 p-3 text-xs text-amber-950">
+                    {activeItem.type === "closed" ? (
+                      <p>
+                        Approving this closure report marks{" "}
+                        <strong>{activeItem.targetCafeName || activeItem.name}</strong>{" "}
+                        as permanently closed in the public catalog. No new café will be
+                        created.
+                      </p>
+                    ) : (
+                      <p>
+                        Confirming this duplicate report marks the submission approved
+                        without creating a new café listing. Manage or archive any
+                        duplicate café directly under{" "}
+                        <Link
+                          href="/admin/cafes"
+                          className="font-semibold underline hover:text-caramel-ink"
+                        >
+                          Café Management
+                        </Link>
+                        .
+                      </p>
+                    )}
+                  </div>
+
+                  {activeItem.notes && (
+                    <div className="rounded-lg border border-espresso/10 bg-white p-3 text-xs">
+                      <p className="text-[11px] font-semibold text-espresso/60">
+                        Contributor notes
+                      </p>
+                      <p className="mt-1 whitespace-pre-wrap text-espresso">
+                        {activeItem.notes}
+                      </p>
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                      Moderator note (visible to contributor on My Account)
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={form.adminNote}
+                      onChange={(e) =>
+                        setForm((prev) =>
+                          prev && { ...prev, adminNote: e.target.value },
+                        )
+                      }
+                      placeholder="Optional note explaining approval, requested proof, or rejection reason"
+                      className="w-full rounded-lg border border-espresso/18 bg-white px-3 py-2 text-xs text-espresso outline-none focus:border-caramel"
+                    />
+                  </div>
+                </div>
+              ) : (
               <div className="space-y-4 rounded-xl border border-espresso/12 bg-[#faf7f2]/60 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-xs font-bold text-espresso">
-                    Listing details to publish
-                  </h3>
+                  <div>
+                    <h3 className="text-xs font-bold text-espresso">
+                      {activeItem.type === "edit"
+                        ? "Updated listing details (pre-filled from live café)"
+                        : "Listing details to publish"}
+                    </h3>
+                    {activeItem.type === "edit" && activeItem.notes && (
+                      <p className="mt-0.5 text-[11px] text-espresso/65">
+                        Contributor note: &ldquo;{activeItem.notes}&rdquo;
+                      </p>
+                    )}
+                  </div>
                   <button
                     type="button"
                     disabled={geocoding}
@@ -928,10 +1064,60 @@ export default function AdminSuggestionsView({
                         className="h-9 flex-1 rounded-lg border border-espresso/18 bg-white px-2 font-mono text-xs disabled:opacity-50"
                       />
                     </div>
+                    <label className="mt-1.5 inline-flex items-center gap-2 text-[11px] font-medium text-espresso/80">
+                      <input
+                        type="checkbox"
+                        checked={form.is24h}
+                        onChange={(e) =>
+                          setForm((prev) =>
+                            prev && { ...prev, is24h: e.target.checked },
+                          )
+                        }
+                        className="size-3.5 rounded border-espresso/30 accent-espresso"
+                      />
+                      Open 24 hours
+                    </label>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                      Price band
+                    </label>
+                    <select
+                      value={form.priceBand}
+                      onChange={(e) =>
+                        setForm((prev) =>
+                          prev && { ...prev, priceBand: e.target.value },
+                        )
+                      }
+                      className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-2.5 text-xs text-espresso outline-none focus:border-caramel"
+                    >
+                      <option value="1">₱ Budget</option>
+                      <option value="2">₱₱ Mid-range</option>
+                      <option value="3">₱₱₱ Specialty</option>
+                      <option value="4">₱₱₱₱ Premium</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                      Facebook / social URL
+                    </label>
+                    <input
+                      type="url"
+                      value={form.facebookUrl}
+                      onChange={(e) =>
+                        setForm((prev) =>
+                          prev && { ...prev, facebookUrl: e.target.value },
+                        )
+                      }
+                      placeholder="https://facebook.com/..."
+                      className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-3 text-xs text-espresso outline-none focus:border-caramel"
+                    />
                   </div>
                   <div className="sm:col-span-2">
                     <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
-                      Description / submitter notes
+                      {activeItem.type === "edit"
+                        ? "Public café description"
+                        : "Description / submitter notes"}
                     </label>
                     <textarea
                       rows={3}
@@ -962,47 +1148,93 @@ export default function AdminSuggestionsView({
                   </div>
                 </div>
               </div>
+              )}
             </div>
 
             {/* Footer Moderation Actions */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-espresso/12 bg-stone-50/80 px-5 py-3.5">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={submitting !== null}
-                  onClick={() => void handleModerate("reject")}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3.5 text-xs font-semibold text-rose-800 transition hover:bg-rose-50 disabled:opacity-60"
-                >
-                  {submitting === "reject" && (
-                    <Loader2 className="size-3.5 animate-spin" />
-                  )}
-                  Reject
-                </button>
-                <button
-                  type="button"
-                  disabled={submitting !== null}
-                  onClick={() => void handleModerate("needs_info")}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-espresso/18 bg-white px-3.5 text-xs font-semibold text-espresso/80 transition hover:border-espresso/35 disabled:opacity-60"
-                >
-                  {submitting === "needs_info" && (
-                    <Loader2 className="size-3.5 animate-spin" />
-                  )}
-                  Needs info
-                </button>
-              </div>
-              <button
-                type="button"
-                disabled={submitting !== null}
-                onClick={() => void handleModerate("approve")}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90 disabled:opacity-60"
-              >
-                {submitting === "approve" ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <Check className="size-3.5 text-amber-300" />
-                )}
-                Approve &amp; publish
-              </button>
+              {activeItem.status === "approved" ? (
+                <div className="flex w-full flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-800">
+                    <Check className="size-4" />
+                    Already approved
+                    {activeItem.reviewerName
+                      ? ` by ${activeItem.reviewerName}`
+                      : ""}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    {activeItem.cafeId && (
+                      <Link
+                        href={`/admin/cafes?edit=${encodeURIComponent(activeItem.cafeId)}`}
+                        className="inline-flex h-8 items-center rounded-lg border border-espresso/20 bg-white px-3 font-semibold text-espresso hover:bg-espresso/5"
+                      >
+                        Edit café
+                      </Link>
+                    )}
+                    {activeItem.targetCafeSlug && (
+                      <Link
+                        href={`/cafes/${activeItem.targetCafeSlug}`}
+                        target="_blank"
+                        className="inline-flex h-8 items-center gap-1 rounded-lg bg-espresso px-3 font-semibold text-cream hover:bg-espresso/90"
+                      >
+                        View live
+                        <ExternalLink className="size-3" />
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={submitting !== null}
+                      onClick={() => void handleModerate("reject")}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3.5 text-xs font-semibold text-rose-800 transition hover:bg-rose-50 disabled:opacity-60"
+                    >
+                      {submitting === "reject" && (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      )}
+                      Reject
+                    </button>
+                    <button
+                      type="button"
+                      disabled={submitting !== null}
+                      onClick={() => void handleModerate("needs_info")}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-espresso/18 bg-white px-3.5 text-xs font-semibold text-espresso/80 transition hover:border-espresso/35 disabled:opacity-60"
+                    >
+                      {submitting === "needs_info" && (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      )}
+                      Needs info
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={submitting !== null || activeItem.status === "rejected"}
+                    title={
+                      activeItem.status === "rejected"
+                        ? "Move back to Needs info before approving"
+                        : undefined
+                    }
+                    onClick={() => void handleModerate("approve")}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90 disabled:opacity-60"
+                  >
+                    {submitting === "approve" ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <Check className="size-3.5 text-amber-300" />
+                    )}
+                    {activeItem.type === "closed"
+                      ? "Approve & mark closed"
+                      : activeItem.type === "duplicate"
+                        ? "Confirm duplicate"
+                        : activeItem.type === "edit"
+                          ? "Approve & apply edit"
+                          : "Approve & publish"}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>

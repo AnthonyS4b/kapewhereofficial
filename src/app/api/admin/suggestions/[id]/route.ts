@@ -5,19 +5,29 @@ import {
   writeAuditLog,
 } from "@/lib/admin-auth";
 import {
+  SPOT_KEY_RE,
   adminSuggestionActionSchema,
+  safeHttpUrl,
   slugifyCafeName,
 } from "@/lib/admin-validation";
 import { getWorkScore } from "@/lib/cafes";
-import type { Cafe, NoiseLevel, OutletCoverage } from "@/lib/types";
+import type {
+  Cafe,
+  LaptopPolicy,
+  NoiseLevel,
+  OutletCoverage,
+} from "@/lib/types";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function computeInitialWorkScore(specs: {
+function computeWorkScoreFromSpecs(specs: {
   wifiMbps: number | null;
   outletCoverage: OutletCoverage;
   noiseLevel: NoiseLevel;
+  laptopPolicy?: LaptopPolicy;
+  timeLimitMins?: number | null;
+  minSpend?: number | null;
 }): number {
   const draftCafe: Cafe = {
     id: "",
@@ -39,9 +49,9 @@ function computeInitialWorkScore(specs: {
     outletCoverage: specs.outletCoverage,
     noiseLevel: specs.noiseLevel,
     aircon: true,
-    laptopPolicy: "welcome",
-    timeLimitMins: null,
-    minSpend: null,
+    laptopPolicy: specs.laptopPolicy ?? "welcome",
+    timeLimitMins: specs.timeLimitMins ?? null,
+    minSpend: specs.minSpend ?? null,
     studentDiscount: false,
     gcash: true,
     seats: 20,
@@ -54,6 +64,15 @@ function computeInitialWorkScore(specs: {
     confirmations: 1,
   };
   return getWorkScore(draftCafe).score;
+}
+
+function asFiniteNumber(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() !== "") {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
 }
 
 async function ensureUniqueSlug(
@@ -128,11 +147,22 @@ export async function PATCH(
     return NextResponse.json({ error: "Suggestion not found." }, { status: 404 });
   }
 
+  // Enforce strict state transitions: already-approved suggestions cannot be re-moderated.
+  if (suggestion.status === "approved") {
+    return NextResponse.json(
+      {
+        error:
+          "This suggestion has already been approved and processed. Edit the café directly under Café Management instead.",
+      },
+      { status: 409 },
+    );
+  }
+
   const nowIso = new Date().toISOString();
 
   if (action === "reject" || action === "needs_info") {
     const nextStatus = action === "reject" ? "rejected" : "needs_info";
-    const { error: updateError } = await adminClient
+    const { data: updatedRow, error: updateError } = await adminClient
       .from("suggestions")
       .update({
         status: nextStatus,
@@ -140,12 +170,22 @@ export async function PATCH(
         reviewed_by: actor.id,
         reviewed_at: nowIso,
       })
-      .eq("id", id);
+      .eq("id", id)
+      .neq("status", "approved")
+      .select("id")
+      .maybeSingle();
 
     if (updateError) {
       return NextResponse.json(
         { error: "Could not update suggestion status." },
         { status: 500 },
+      );
+    }
+
+    if (!updatedRow) {
+      return NextResponse.json(
+        { error: "This suggestion was already approved." },
+        { status: 409 },
       );
     }
 
@@ -170,8 +210,21 @@ export async function PATCH(
     return NextResponse.json({ ok: true, status: nextStatus });
   }
 
-  // Action === "approve": publish new cafe or apply edit to existing cafe automatically.
+  // Action === "approve": only pending or needs_info suggestions can transition to approved.
+  if (suggestion.status !== "pending" && suggestion.status !== "needs_info") {
+    return NextResponse.json(
+      { error: "Only pending or needs-info suggestions can be approved." },
+      { status: 409 },
+    );
+  }
+
+  const suggestionType = suggestion.type as
+    | "new_cafe"
+    | "edit"
+    | "closed"
+    | "duplicate";
   const payload = (suggestion.payload ?? {}) as Record<string, unknown>;
+
   const name =
     publishOverrides?.name?.trim() ||
     (typeof payload.name === "string" ? payload.name.trim() : "");
@@ -184,101 +237,182 @@ export async function PATCH(
       ? payload.city.trim()
       : "Metro Manila");
   const rawLat =
-    publishOverrides?.lat ??
-    (typeof payload.lat === "number" ? payload.lat : null);
+    publishOverrides?.lat ?? asFiniteNumber(payload.lat);
   const rawLng =
-    publishOverrides?.lng ??
-    (typeof payload.lng === "number" ? payload.lng : null);
+    publishOverrides?.lng ?? asFiniteNumber(payload.lng);
 
   const rawWifi =
     publishOverrides?.wifiMbps !== undefined
       ? publishOverrides.wifiMbps
-      : typeof payload.wifi_mbps === "number"
-        ? payload.wifi_mbps
-        : null;
-  const rawOutlet =
-    publishOverrides?.outletCoverage ??
-    (payload.outlet_coverage === "none" ||
+      : asFiniteNumber(payload.wifi_mbps);
+
+  const payloadOutlet: OutletCoverage | null =
+    payload.outlet_coverage === "none" ||
     payload.outlet_coverage === "some" ||
     payload.outlet_coverage === "most"
       ? payload.outlet_coverage
-      : "some");
-  const rawNoise =
-    publishOverrides?.noiseLevel ??
-    (payload.noise_level === "quiet" ||
+      : null;
+  const payloadNoise: NoiseLevel | null =
+    payload.noise_level === "quiet" ||
     payload.noise_level === "moderate" ||
     payload.noise_level === "lively"
       ? payload.noise_level
-      : "moderate");
+      : null;
+
+  const effectiveOutlet: OutletCoverage =
+    publishOverrides?.outletCoverage ?? payloadOutlet ?? "some";
+  const effectiveNoise: NoiseLevel =
+    publishOverrides?.noiseLevel ?? payloadNoise ?? "moderate";
+
+  const payloadFacebookUrl = safeHttpUrl(payload.facebook_url);
   const facebookUrl =
     publishOverrides?.facebookUrl !== undefined
       ? publishOverrides.facebookUrl
-      : typeof payload.facebook_url === "string" && payload.facebook_url.trim()
-        ? payload.facebook_url.trim()
-        : null;
+      : payloadFacebookUrl;
 
-  let publishedCafeId: string | null = suggestion.cafe_id;
-  let publishedSlug: string | null = null;
+  // Validate type-specific prerequisites BEFORE atomically claiming the suggestion.
+  let existingTargetCafe: Record<string, unknown> | null = null;
 
-  if (suggestion.type === "edit" && suggestion.cafe_id) {
-    const { data: existingCafe } = await adminClient
+  if (suggestionType === "edit" || suggestionType === "closed") {
+    if (!suggestion.cafe_id) {
+      return NextResponse.json(
+        {
+          error:
+            suggestionType === "edit"
+              ? "Target café for this edit no longer exists. Reject this suggestion or create a new listing under Café Management."
+              : "Target café for this closure report no longer exists.",
+        },
+        { status: 409 },
+      );
+    }
+
+    const { data: targetRow, error: targetErr } = await adminClient
       .from("cafes")
       .select("*")
       .eq("id", suggestion.cafe_id)
       .maybeSingle();
 
-    if (!existingCafe) {
+    if (targetErr) {
       return NextResponse.json(
-        { error: "Target cafe for this edit no longer exists." },
+        { error: "Could not load target café." },
+        { status: 500 },
+      );
+    }
+    if (!targetRow) {
+      return NextResponse.json(
+        { error: "Target café for this suggestion no longer exists." },
         { status: 404 },
       );
     }
+    existingTargetCafe = targetRow as Record<string, unknown>;
+  } else if (suggestionType === "new_cafe") {
+    if (rawLat === null || rawLng === null) {
+      return NextResponse.json(
+        {
+          error:
+            "Coordinates (latitude and longitude) are required before publishing this café. Enter coordinates in the review drawer and approve again.",
+        },
+        { status: 400 },
+      );
+    }
+    if (!name || !addressLine) {
+      return NextResponse.json(
+        { error: "Café name and street address are required to publish." },
+        { status: 400 },
+      );
+    }
+  }
+
+  // Atomically claim the suggestion so concurrent/double clicks cannot create duplicate cafes.
+  const { data: claimed, error: claimErr } = await adminClient
+    .from("suggestions")
+    .update({
+      status: "approved",
+      admin_note: adminNote || null,
+      reviewed_by: actor.id,
+      reviewed_at: nowIso,
+    })
+    .eq("id", id)
+    .in("status", ["pending", "needs_info"])
+    .select("id")
+    .maybeSingle();
+
+  if (claimErr) {
+    console.error("Failed claiming suggestion for approval", claimErr);
+    return NextResponse.json(
+      { error: "Could not process suggestion approval." },
+      { status: 500 },
+    );
+  }
+
+  if (!claimed) {
+    return NextResponse.json(
+      { error: "This suggestion was already moderated." },
+      { status: 409 },
+    );
+  }
+
+  const rollbackClaim = async () => {
+    await adminClient
+      .from("suggestions")
+      .update({
+        status: suggestion.status,
+        admin_note: suggestion.admin_note,
+        reviewed_by: suggestion.reviewed_by,
+        reviewed_at: suggestion.reviewed_at,
+      })
+      .eq("id", id);
+  };
+
+  let publishedCafeId: string | null = suggestion.cafe_id;
+  let publishedSlug: string | null = null;
+  let auditAction = "approve_suggestion";
+
+  if (suggestionType === "edit" && existingTargetCafe) {
+    const existingId = String(existingTargetCafe.id);
+    const existingSlug = String(existingTargetCafe.slug);
 
     const cafePatch: Record<string, unknown> = {
-      name: name || existingCafe.name,
-      address_line: addressLine || existingCafe.address_line,
-      city: city || existingCafe.city,
+      name: name || existingTargetCafe.name,
+      address_line: addressLine || existingTargetCafe.address_line,
+      city: city || existingTargetCafe.city,
       last_verified_at: nowIso,
       verified_by: actor.id,
-      confirmations: Number(existingCafe.confirmations ?? 0) + 1,
+      confirmations: Number(existingTargetCafe.confirmations ?? 0) + 1,
     };
     if (publishOverrides?.barangay !== undefined) {
       cafePatch.barangay = publishOverrides.barangay || null;
     }
     if (publishOverrides?.description !== undefined) {
-      cafePatch.description = publishOverrides.description || existingCafe.description;
+      cafePatch.description =
+        publishOverrides.description || existingTargetCafe.description;
     }
     if (rawLat !== null && rawLng !== null) {
       cafePatch.lat = rawLat;
       cafePatch.lng = rawLng;
     }
-    if (publishOverrides?.opensAt !== undefined) {
-      cafePatch.opens_at = publishOverrides.opensAt;
-    }
-    if (publishOverrides?.closesAt !== undefined) {
-      cafePatch.closes_at = publishOverrides.closesAt;
-    }
     if (publishOverrides?.is24h !== undefined) {
       cafePatch.is_24h = publishOverrides.is24h;
+      if (publishOverrides.is24h) {
+        cafePatch.opens_at = null;
+        cafePatch.closes_at = null;
+      }
+    }
+    if (!cafePatch.is_24h) {
+      if (publishOverrides?.opensAt !== undefined) {
+        cafePatch.opens_at = publishOverrides.opensAt;
+      }
+      if (publishOverrides?.closesAt !== undefined) {
+        cafePatch.closes_at = publishOverrides.closesAt;
+      }
     }
     if (publishOverrides?.priceBand !== undefined) {
       cafePatch.price_band = publishOverrides.priceBand;
     }
-    if (facebookUrl !== null) {
-      cafePatch.facebook_url = facebookUrl;
-    }
-
-    const { error: cafeUpdateErr } = await adminClient
-      .from("cafes")
-      .update(cafePatch)
-      .eq("id", existingCafe.id);
-
-    if (cafeUpdateErr) {
-      console.error("Failed updating cafe from edit suggestion", cafeUpdateErr);
-      return NextResponse.json(
-        { error: "Could not apply approved edit to cafe." },
-        { status: 500 },
-      );
+    if (publishOverrides?.facebookUrl !== undefined) {
+      cafePatch.facebook_url = publishOverrides.facebookUrl;
+    } else if (payloadFacebookUrl !== null) {
+      cafePatch.facebook_url = payloadFacebookUrl;
     }
 
     const attrUpserts: Array<{
@@ -293,7 +427,7 @@ export async function PATCH(
 
     if (rawWifi !== null) {
       attrUpserts.push({
-        cafe_id: existingCafe.id,
+        cafe_id: existingId,
         key: "wifi_mbps",
         value: rawWifi,
         confidence: 0.85,
@@ -302,22 +436,22 @@ export async function PATCH(
         verified_by: actor.id,
       });
     }
-    if (payload.outlet_coverage !== "unsure" || publishOverrides?.outletCoverage) {
+    if (publishOverrides?.outletCoverage !== undefined || payloadOutlet !== null) {
       attrUpserts.push({
-        cafe_id: existingCafe.id,
+        cafe_id: existingId,
         key: "outlet_coverage",
-        value: rawOutlet,
+        value: publishOverrides?.outletCoverage ?? payloadOutlet,
         confidence: 0.85,
         source: "community",
         last_verified_at: nowIso,
         verified_by: actor.id,
       });
     }
-    if (payload.noise_level !== "unsure" || publishOverrides?.noiseLevel) {
+    if (publishOverrides?.noiseLevel !== undefined || payloadNoise !== null) {
       attrUpserts.push({
-        cafe_id: existingCafe.id,
+        cafe_id: existingId,
         key: "noise_level",
-        value: rawNoise,
+        value: publishOverrides?.noiseLevel ?? payloadNoise,
         confidence: 0.85,
         source: "community",
         last_verified_at: nowIso,
@@ -326,7 +460,7 @@ export async function PATCH(
     }
     if (publishOverrides?.aircon !== undefined) {
       attrUpserts.push({
-        cafe_id: existingCafe.id,
+        cafe_id: existingId,
         key: "aircon",
         value: publishOverrides.aircon,
         confidence: 0.85,
@@ -337,48 +471,118 @@ export async function PATCH(
     }
 
     if (attrUpserts.length > 0) {
-      await adminClient
+      const { error: attrErr } = await adminClient
         .from("cafe_attributes")
         .upsert(attrUpserts, { onConflict: "cafe_id,key" });
+      if (attrErr) {
+        console.error("Failed upserting cafe attributes from edit", attrErr);
+        await rollbackClaim();
+        return NextResponse.json(
+          { error: "Could not apply approved specs to café." },
+          { status: 500 },
+        );
+      }
     }
 
-    publishedCafeId = existingCafe.id;
-    publishedSlug = existingCafe.slug;
-  } else if (suggestion.type === "closed" && suggestion.cafe_id) {
-    await adminClient
+    // Recalculate work_score using the cafe's merged attributes.
+    const { data: currentAttrs } = await adminClient
+      .from("cafe_attributes")
+      .select("key, value")
+      .eq("cafe_id", existingId)
+      .in("key", [
+        "wifi_mbps",
+        "outlet_coverage",
+        "noise_level",
+        "laptop_policy",
+        "time_limit_mins",
+        "min_spend",
+      ]);
+
+    const attrLookup = new Map(
+      (currentAttrs ?? []).map((row) => [row.key, row.value]),
+    );
+    const mergedOutlet = attrLookup.get("outlet_coverage");
+    const mergedNoise = attrLookup.get("noise_level");
+    const mergedPolicy = attrLookup.get("laptop_policy");
+
+    cafePatch.work_score = computeWorkScoreFromSpecs({
+      wifiMbps: asFiniteNumber(attrLookup.get("wifi_mbps")),
+      outletCoverage:
+        mergedOutlet === "none" ||
+        mergedOutlet === "some" ||
+        mergedOutlet === "most"
+          ? mergedOutlet
+          : "some",
+      noiseLevel:
+        mergedNoise === "quiet" ||
+        mergedNoise === "moderate" ||
+        mergedNoise === "lively"
+          ? mergedNoise
+          : "moderate",
+      laptopPolicy:
+        mergedPolicy === "welcome" ||
+        mergedPolicy === "limited" ||
+        mergedPolicy === "discouraged"
+          ? mergedPolicy
+          : "welcome",
+      timeLimitMins: asFiniteNumber(attrLookup.get("time_limit_mins")),
+      minSpend: asFiniteNumber(attrLookup.get("min_spend")),
+    });
+
+    const { error: cafeUpdateErr } = await adminClient
+      .from("cafes")
+      .update(cafePatch)
+      .eq("id", existingId);
+
+    if (cafeUpdateErr) {
+      console.error("Failed updating cafe from edit suggestion", cafeUpdateErr);
+      await rollbackClaim();
+      return NextResponse.json(
+        { error: "Could not apply approved edit to café." },
+        { status: 500 },
+      );
+    }
+
+    publishedCafeId = existingId;
+    publishedSlug = existingSlug;
+  } else if (suggestionType === "closed" && existingTargetCafe) {
+    const existingId = String(existingTargetCafe.id);
+    const existingSlug = String(existingTargetCafe.slug);
+
+    const { error: closeErr } = await adminClient
       .from("cafes")
       .update({
         status: "closed",
         last_verified_at: nowIso,
         verified_by: actor.id,
       })
-      .eq("id", suggestion.cafe_id);
-  } else {
-    // New cafe suggestion: require valid coordinates before publishing publicly.
-    if (rawLat === null || rawLng === null) {
+      .eq("id", existingId);
+
+    if (closeErr) {
+      console.error("Failed marking cafe closed from suggestion", closeErr);
+      await rollbackClaim();
       return NextResponse.json(
-        {
-          error:
-            "Coordinates (latitude and longitude) are required before publishing this cafe. Enter coordinates in the review drawer and approve again.",
-        },
-        { status: 400 },
+        { error: "Could not mark target café as closed." },
+        { status: 500 },
       );
     }
 
-    if (!name || !addressLine) {
-      return NextResponse.json(
-        { error: "Cafe name and street address are required to publish." },
-        { status: 400 },
-      );
-    }
-
+    publishedCafeId = existingId;
+    publishedSlug = existingSlug;
+    auditAction = "approve_closure_suggestion";
+  } else if (suggestionType === "duplicate") {
+    // Confirmed duplicate report: never publish a new cafe.
+    publishedCafeId = suggestion.cafe_id;
+    publishedSlug = null;
+    auditAction = "confirm_duplicate_suggestion";
+  } else if (suggestionType === "new_cafe") {
     const desiredSlug =
       publishOverrides?.slug?.trim() || slugifyCafeName(name, city);
     const uniqueSlug = await ensureUniqueSlug(adminClient, desiredSlug);
-    const workScore = computeInitialWorkScore({
+    const workScore = computeWorkScoreFromSpecs({
       wifiMbps: rawWifi,
-      outletCoverage: rawOutlet,
-      noiseLevel: rawNoise,
+      outletCoverage: effectiveOutlet,
+      noiseLevel: effectiveNoise,
     });
 
     const description =
@@ -405,7 +609,7 @@ export async function PATCH(
           ? null
           : (publishOverrides?.closesAt ?? "21:00"),
         is_24h: publishOverrides?.is24h ?? false,
-        facebook_url: facebookUrl,
+        facebook_url: facebookUrl ?? null,
         status: "published",
         work_score: workScore,
         last_verified_at: nowIso,
@@ -418,8 +622,9 @@ export async function PATCH(
 
     if (insertCafeErr || !createdCafe) {
       console.error("Failed publishing cafe from suggestion", insertCafeErr);
+      await rollbackClaim();
       return NextResponse.json(
-        { error: insertCafeErr?.message || "Could not publish new cafe listing." },
+        { error: "Could not publish new café listing." },
         { status: 500 },
       );
     }
@@ -428,8 +633,8 @@ export async function PATCH(
     publishedSlug = createdCafe.slug;
 
     const attrs = [
-      { key: "outlet_coverage", value: rawOutlet },
-      { key: "noise_level", value: rawNoise },
+      { key: "outlet_coverage", value: effectiveOutlet },
+      { key: "noise_level", value: effectiveNoise },
       { key: "aircon", value: publishOverrides?.aircon ?? true },
       { key: "laptop_policy", value: "welcome" },
       { key: "gcash", value: true },
@@ -445,68 +650,120 @@ export async function PATCH(
       verified_by: actor.id,
     }));
 
-    await adminClient
+    const { error: attrErr } = await adminClient
       .from("cafe_attributes")
       .upsert(attrs, { onConflict: "cafe_id,key" });
+    if (attrErr) {
+      console.error("Failed inserting initial cafe attributes", attrErr);
+    }
+
+    // Link the newly published cafe_id back onto the claimed suggestion.
+    await adminClient
+      .from("suggestions")
+      .update({ cafe_id: publishedCafeId })
+      .eq("id", id);
   }
 
-  // Promote any linked community spot photos to approved & link to published cafe_photos.
-  const spotKey = typeof payload.spot_key === "string" ? payload.spot_key : null;
-  const { data: linkedPhotos } = await adminClient
-    .from("spot_photos")
-    .select("id, storage_path, caption, uploaded_by")
-    .or(
-      spotKey
-        ? `suggestion_id.eq.${id},spot_key.eq.${spotKey}`
-        : `suggestion_id.eq.${id}`,
-    );
+  // Safely promote ONLY pending linked spot_photos (parameterized queries — never `.or()` string interpolation).
+  if (
+    (suggestionType === "new_cafe" || suggestionType === "edit") &&
+    publishedCafeId
+  ) {
+    const rawSpotKey =
+      typeof payload.spot_key === "string" ? payload.spot_key.trim() : "";
+    const safeSpotKey =
+      rawSpotKey && SPOT_KEY_RE.test(rawSpotKey) ? rawSpotKey : null;
 
-  if (linkedPhotos && linkedPhotos.length > 0) {
-    await adminClient
-      .from("spot_photos")
-      .update({
-        status: "approved",
-        reviewed_by: actor.id,
-        reviewed_at: nowIso,
-      })
-      .in(
-        "id",
-        linkedPhotos.map((p) => p.id),
+    const [bySuggestionRes, bySpotKeyRes] = await Promise.all([
+      adminClient
+        .from("spot_photos")
+        .select("id, storage_path, caption, uploaded_by")
+        .eq("suggestion_id", id)
+        .eq("status", "pending"),
+      safeSpotKey
+        ? adminClient
+            .from("spot_photos")
+            .select("id, storage_path, caption, uploaded_by")
+            .eq("spot_key", safeSpotKey)
+            .eq("status", "pending")
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+
+    const pendingById = new Map<
+      string,
+      {
+        id: string;
+        storage_path: string;
+        caption: string | null;
+        uploaded_by: string | null;
+      }
+    >();
+    for (const row of bySuggestionRes.data ?? []) {
+      pendingById.set(row.id, row);
+    }
+    for (const row of bySpotKeyRes.data ?? []) {
+      pendingById.set(row.id, row);
+    }
+
+    const linkedPhotos = [...pendingById.values()];
+
+    if (linkedPhotos.length > 0) {
+      await adminClient
+        .from("spot_photos")
+        .update({
+          status: "approved",
+          reviewed_by: actor.id,
+          reviewed_at: nowIso,
+        })
+        .in(
+          "id",
+          linkedPhotos.map((p) => p.id),
+        )
+        .eq("status", "pending");
+
+      const { data: existingCafePhotos } = await adminClient
+        .from("cafe_photos")
+        .select("storage_path, sort_order")
+        .eq("cafe_id", publishedCafeId);
+
+      const existingPaths = new Set(
+        (existingCafePhotos ?? []).map((p) => p.storage_path),
+      );
+      let nextSortOrder = (existingCafePhotos ?? []).reduce(
+        (max, p) => Math.max(max, Number(p.sort_order ?? 0)),
+        -1,
       );
 
-    if (publishedCafeId) {
-      const photoRows = linkedPhotos.map((p, index) => ({
-        cafe_id: publishedCafeId,
-        storage_path: p.storage_path,
-        alt: p.caption || `${name} photo`,
-        credit: "Community contributor",
-        sort_order: index,
-        created_by: p.uploaded_by ?? actor.id,
-      }));
-      await adminClient.from("cafe_photos").insert(photoRows);
+      const dedupedNewPhotos: Array<{
+        cafe_id: string;
+        storage_path: string;
+        alt: string;
+        credit: string;
+        sort_order: number;
+        created_by: string;
+      }> = [];
+
+      for (const p of linkedPhotos) {
+        if (existingPaths.has(p.storage_path)) continue;
+        existingPaths.add(p.storage_path);
+        nextSortOrder += 1;
+        dedupedNewPhotos.push({
+          cafe_id: publishedCafeId,
+          storage_path: p.storage_path,
+          alt: p.caption || `${name || "Café"} photo`,
+          credit: "Community contributor",
+          sort_order: nextSortOrder,
+          created_by: p.uploaded_by ?? actor.id,
+        });
+      }
+
+      if (dedupedNewPhotos.length > 0) {
+        await adminClient.from("cafe_photos").insert(dedupedNewPhotos);
+      }
     }
   }
 
-  // Mark suggestion approved & link published cafe_id.
-  const { error: approveUpdateErr } = await adminClient
-    .from("suggestions")
-    .update({
-      status: "approved",
-      cafe_id: publishedCafeId,
-      admin_note: adminNote || null,
-      reviewed_by: actor.id,
-      reviewed_at: nowIso,
-    })
-    .eq("id", id);
-
-  if (approveUpdateErr) {
-    return NextResponse.json(
-      { error: "Cafe published, but suggestion status update failed." },
-      { status: 500 },
-    );
-  }
-
-  // Increment contributor accepted_edits counter.
+  // Increment contributor accepted_edits counter once.
   if (suggestion.submitted_by) {
     const { data: subProfile } = await adminClient
       .from("profiles")
@@ -522,17 +779,20 @@ export async function PATCH(
     }
   }
 
-  revalidateCafeCatalog(publishedSlug);
+  if (publishedSlug || suggestionType === "new_cafe" || suggestionType === "closed") {
+    revalidateCafeCatalog(publishedSlug);
+  }
 
   await writeAuditLog({
     adminClient,
     actorId: actor.id,
-    action: "approve_suggestion",
+    action: auditAction,
     entity: "suggestion",
     entityId: id,
     before: { status: suggestion.status, cafe_id: suggestion.cafe_id },
     after: {
       status: "approved",
+      type: suggestionType,
       cafe_id: publishedCafeId,
       slug: publishedSlug,
       admin_note: adminNote || null,
@@ -542,6 +802,7 @@ export async function PATCH(
   return NextResponse.json({
     ok: true,
     status: "approved",
+    type: suggestionType,
     cafeId: publishedCafeId,
     slug: publishedSlug,
   });
