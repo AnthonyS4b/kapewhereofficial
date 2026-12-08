@@ -11,6 +11,48 @@ import {
   getBrowserClient,
   isSupabaseAuthConfigured,
 } from "@/lib/supabase/browser";
+import {
+  consumePendingSignInToast,
+  markPendingSignInToast,
+  showToast,
+} from "@/lib/toast";
+
+function peekPendingCafeName(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem("kapewhere:pending-save");
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { name?: unknown };
+    return typeof parsed.name === "string" ? parsed.name : null;
+  } catch {
+    return null;
+  }
+}
+
+function maybeNotifySignIn(user: AuthUserSummary | null) {
+  if (!user || !consumePendingSignInToast()) return;
+  const firstName = user.name.trim().split(/\s+/)[0] || "there";
+  const initials =
+    user.name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join("") || "?";
+  const pendingCafe = peekPendingCafeName();
+
+  showToast({
+    id: "auth-session",
+    tone: "auth",
+    title: `Welcome back, ${firstName}`,
+    description: pendingCafe
+      ? `Saved ${pendingCafe} & synced shortlist`
+      : "Saved cafés & suggestions are synced",
+    avatarUrl: user.avatarUrl,
+    initials,
+    durationMs: 4600,
+  });
+}
 
 export interface AuthClientState {
   user: AuthUserSummary | null;
@@ -77,6 +119,7 @@ function initAuthSync() {
     authVersion += 1;
     const summary = extractAuthUser(session?.user);
     publishAuthState({ user: summary, loading: false, configured: true });
+    maybeNotifySignIn(summary);
     void syncSavedSpotsForUser(summary?.id ?? null);
   });
 
@@ -87,6 +130,7 @@ function initAuthSync() {
       if (authVersion !== initialVersion) return;
       const summary = error ? null : extractAuthUser(data.user);
       publishAuthState({ user: summary, loading: false, configured: true });
+      maybeNotifySignIn(summary);
       void syncSavedSpotsForUser(summary?.id ?? null);
     })
     .catch(() => {
@@ -135,17 +179,20 @@ export async function signInWithGoogle(nextPath?: string): Promise<string | null
   const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(targetNext)}`;
 
   try {
+    markPendingSignInToast();
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo },
     });
 
     if (error) {
+      consumePendingSignInToast();
       return error.message || "Could not start Google sign-in. Try again.";
     }
 
     return null;
   } catch {
+    consumePendingSignInToast();
     return "Could not reach Google sign-in. Check your connection and try again.";
   }
 }
@@ -156,6 +203,14 @@ export async function signOutUser(): Promise<void> {
   void syncSavedSpotsForUser(null);
 
   const supabase = getBrowserClient();
-  if (!supabase) return;
-  await supabase.auth.signOut();
+  if (supabase) {
+    await supabase.auth.signOut();
+  }
+
+  showToast({
+    id: "auth-session",
+    tone: "info",
+    title: "Signed out",
+    description: "Your saved cafés stay synced in your account",
+  });
 }

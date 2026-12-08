@@ -6,20 +6,24 @@ import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowRight,
   Banknote,
+  BookOpen,
   Clock,
   LocateFixed,
   Plug,
   Search,
   Wifi,
+  Wind,
   X,
 } from "lucide-react";
 import { findPresetArea } from "@/lib/areas";
 
 const QUICK_FILTERS = [
   { label: "Open now", href: "/explore?openNow=1", icon: Clock },
+  { label: "Quiet space", href: "/explore?quiet=1", icon: BookOpen },
+  { label: "Aircon", href: "/explore?aircon=1", icon: Wind },
+  { label: "Under ₱250", href: "/explore?budget=1", icon: Banknote },
   { label: "Fast Wi-Fi", href: "/explore?fastWifi=1", icon: Wifi },
-  { label: "Power outlets", href: "/explore?outlets=1", icon: Plug },
-  { label: "Under ₱250 / 3 hrs", href: "/explore?budget=1", icon: Banknote },
+  { label: "Outlets", href: "/explore?outlets=1", icon: Plug },
 ] as const;
 
 const LEGACY_EXPLORER_PARAMS = [
@@ -73,7 +77,7 @@ export default function LandingHeroSearch() {
             type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="City, district, or cafe (e.g. Makati, Katipunan)"
+            placeholder="City, district, or cafe (e.g. Makati, Baguio)"
             aria-label="Search city, district, or cafe"
             className="h-12 w-full rounded-xl border border-espresso/20 bg-white pl-10 pr-20 text-sm text-espresso shadow-[0_1px_0_rgba(35,26,18,0.04)] outline-none transition placeholder:text-espresso/45 focus:border-caramel focus:ring-3 focus:ring-caramel/15 dark:border-white/16 dark:bg-[#1c1612] dark:text-[#f5efe6] dark:placeholder:text-[#b8a998]/70 dark:focus:border-amber-400 dark:focus:ring-amber-400/20 sm:pl-11"
           />

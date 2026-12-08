@@ -3,15 +3,15 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "KapeWhere — Find a cafe worth the trip",
+    name: "KapeWhere — Find the right cafe before you go",
     short_name: "KapeWhere",
     description:
-      "Live cafe hours, walking routes, photos, and local cafe details across the Philippines.",
+      "Live Philippine cafe hours, room vibe, Wi-Fi, outlets, photos, and local neighborhood details.",
     start_url: "/",
     scope: "/",
     display: "standalone",
     display_override: ["standalone", "minimal-ui"],
-    orientation: "any",
+    orientation: "portrait-primary",
     background_color: "#faf7f2",
     theme_color: "#231a12",
     lang: "en-PH",

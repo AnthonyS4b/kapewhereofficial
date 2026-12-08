@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Copy, Share2 } from "lucide-react";
+import { showToast } from "@/lib/toast";
 
 interface CafeShareCopyActionsProps {
   cafeName: string;
@@ -22,6 +23,13 @@ export function CafeShareCopyActions({
 
   function markCopied(kind: "share" | "address") {
     setCopiedAction(kind);
+    showToast({
+      id: "clipboard",
+      tone: "success",
+      title: kind === "share" ? "Link copied" : "Address copied",
+      description: cafeName,
+      durationMs: 2600,
+    });
     window.setTimeout(() => {
       setCopiedAction((cur) => (cur === kind ? null : cur));
     }, 1800);
@@ -64,8 +72,8 @@ export function CafeShareCopyActions({
 
   const buttonClass =
     size === "md"
-      ? "inline-flex h-11 items-center gap-1.5 rounded-lg border border-espresso/15 bg-white px-4 text-sm font-semibold text-espresso/80 transition hover:border-espresso/30 hover:text-espresso touch-manipulation"
-      : "inline-flex h-8 items-center gap-1.5 rounded-lg border border-espresso/14 bg-[#faf7f2] px-2.5 text-xs font-medium text-espresso/85 transition hover:border-espresso/30 hover:bg-white touch-manipulation";
+      ? "inline-flex h-11 items-center gap-1.5 rounded-lg border border-espresso/15 bg-white px-4 text-sm font-semibold text-espresso/80 transition active:scale-[0.98] hover:border-espresso/30 hover:text-espresso dark:border-white/16 dark:bg-[#251d17] dark:text-[#f5efe6] dark:hover:border-white/30 touch-manipulation"
+      : "inline-flex h-8 items-center gap-1.5 rounded-lg border border-espresso/14 bg-[#faf7f2] px-2.5 text-xs font-medium text-espresso/85 transition active:scale-[0.98] hover:border-espresso/30 hover:bg-white dark:border-white/14 dark:bg-[#251d17] dark:text-[#f5efe6] dark:hover:border-white/30 touch-manipulation";
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -84,7 +92,7 @@ export function CafeShareCopyActions({
           </>
         ) : (
           <>
-            <Share2 className="size-3.5 text-caramel" aria-hidden="true" />
+            <Share2 className="size-3.5 text-caramel dark:text-amber-400" aria-hidden="true" />
             Share
           </>
         )}
@@ -98,7 +106,7 @@ export function CafeShareCopyActions({
         {copiedAction === "address" ? (
           <>
             <Check
-              className="size-3.5 text-emerald-700"
+              className="size-3.5 text-emerald-700 dark:text-emerald-400"
               aria-hidden="true"
             />
             Address copied
@@ -106,7 +114,7 @@ export function CafeShareCopyActions({
         ) : (
           <>
             <Copy
-              className="size-3.5 text-espresso/60"
+              className="size-3.5 text-espresso/60 dark:text-[#b8a998]"
               aria-hidden="true"
             />
             Copy address

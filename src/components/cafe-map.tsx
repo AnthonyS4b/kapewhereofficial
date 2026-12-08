@@ -25,6 +25,8 @@ interface CafeMapProps {
   searchCenter?: { lat: number; lng: number } | null;
   onSearchArea?: (center: { lat: number; lng: number }) => void;
   onRequestDirections?: (id: string) => void;
+  disableMobilePopup?: boolean;
+  onMapClick?: () => void;
 }
 
 interface Pin {
@@ -42,6 +44,8 @@ export default function CafeMap({
   searchCenter = null,
   onSearchArea,
   onRequestDirections,
+  disableMobilePopup = false,
+  onMapClick,
 }: CafeMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -53,6 +57,8 @@ export default function CafeMap({
   const selectedRef = useRef(selectedId);
   const onSelectRef = useRef(onSelect);
   const onRequestDirectionsRef = useRef(onRequestDirections);
+  const onMapClickRef = useRef(onMapClick);
+  const disableMobilePopupRef = useRef(disableMobilePopup);
   const pendingFitRef = useRef(false);
   const fitAllPinsRef = useRef<() => void>(() => {});
 
@@ -71,7 +77,9 @@ export default function CafeMap({
   useEffect(() => {
     onSelectRef.current = onSelect;
     onRequestDirectionsRef.current = onRequestDirections;
-  }, [onSelect, onRequestDirections]);
+    onMapClickRef.current = onMapClick;
+    disableMobilePopupRef.current = disableMobilePopup;
+  }, [onSelect, onRequestDirections, onMapClick, disableMobilePopup]);
 
   useEffect(() => {
     searchCenterRef.current = searchCenter;
@@ -80,6 +88,10 @@ export default function CafeMap({
 
   useEffect(() => {
     selectedRef.current = selectedId;
+    if (!selectedId) {
+      popupRef.current?.remove();
+      popupRef.current = null;
+    }
     markersRef.current.forEach(({ id, el }) => {
       const active = id === selectedId;
       el.dataset.selected = String(active);
@@ -204,7 +216,14 @@ export default function CafeMap({
       }
     };
 
+    const onCanvasClick = () => {
+      popupRef.current?.remove();
+      popupRef.current = null;
+      onMapClickRef.current?.();
+    };
+
     map.on("moveend", onMoveEnd);
+    map.on("click", onCanvasClick);
 
     mapRef.current = map;
 
@@ -228,6 +247,7 @@ export default function CafeMap({
     return () => {
       observer?.disconnect();
       map.off("moveend", onMoveEnd);
+      map.off("click", onCanvasClick);
       popupRef.current?.remove();
       popupRef.current = null;
       markersRef.current.forEach(({ marker }) => marker.remove());
@@ -269,22 +289,32 @@ export default function CafeMap({
         event.stopPropagation();
         onSelectRef.current(cafe.id);
 
+        const isCompact = !window.matchMedia("(min-width: 1024px)").matches;
+        const showPopup = !disableMobilePopupRef.current || !isCompact;
+
         popupRef.current?.remove();
-        popupRef.current = new maplibregl.Popup({
-          offset: 18,
-          closeButton: false,
-        })
-          .setLngLat([cafe.lng, cafe.lat])
-          .setDOMContent(
-            nearbyPopupContent(cafe, userLocation, () =>
-              onRequestDirectionsRef.current?.(cafe.id),
-            ),
-          )
-          .addTo(map);
+        popupRef.current = null;
+
+        if (showPopup) {
+          popupRef.current = new maplibregl.Popup({
+            offset: 18,
+            closeButton: false,
+          })
+            .setLngLat([cafe.lng, cafe.lat])
+            .setDOMContent(
+              nearbyPopupContent(cafe, userLocation, () =>
+                onRequestDirectionsRef.current?.(cafe.id),
+              ),
+            )
+            .addTo(map);
+        }
 
         map.easeTo({
           center: [cafe.lng, cafe.lat],
           zoom: Math.max(map.getZoom(), 14.5),
+          padding: isCompact
+            ? { top: 44, right: 20, bottom: 130, left: 20 }
+            : { top: 20, right: 20, bottom: 20, left: 20 },
           duration: 450,
         });
       });
@@ -314,18 +344,28 @@ export default function CafeMap({
         event.stopPropagation();
         onSelectRef.current(cafe.id);
 
+        const isCompact = !window.matchMedia("(min-width: 1024px)").matches;
+        const showPopup = !disableMobilePopupRef.current || !isCompact;
+
         popupRef.current?.remove();
-        popupRef.current = new maplibregl.Popup({
-          offset: 20,
-          closeButton: false,
-        })
-          .setLngLat([cafe.lng, cafe.lat])
-          .setDOMContent(popupContent(cafe))
-          .addTo(map);
+        popupRef.current = null;
+
+        if (showPopup) {
+          popupRef.current = new maplibregl.Popup({
+            offset: 20,
+            closeButton: false,
+          })
+            .setLngLat([cafe.lng, cafe.lat])
+            .setDOMContent(popupContent(cafe))
+            .addTo(map);
+        }
 
         map.easeTo({
           center: [cafe.lng, cafe.lat],
           zoom: Math.max(map.getZoom(), 14.2),
+          padding: isCompact
+            ? { top: 44, right: 20, bottom: 130, left: 20 }
+            : { top: 20, right: 20, bottom: 20, left: 20 },
           duration: 450,
         });
       });
@@ -459,6 +499,7 @@ export default function CafeMap({
 }
 
 function popupContent(cafe: Cafe): HTMLElement {
+  const isDark = document.documentElement.classList.contains("dark");
   const { score } = getWorkScore(cafe);
   const wrapper = document.createElement("div");
   wrapper.style.minWidth = "180px";
@@ -467,13 +508,13 @@ function popupContent(cafe: Cafe): HTMLElement {
   name.style.margin = "0";
   name.style.fontSize = "14px";
   name.style.fontWeight = "700";
-  name.style.color = "#231a12";
+  name.style.color = isDark ? "#f5efe6" : "#231a12";
   name.textContent = cafe.name;
 
   const meta = document.createElement("p");
   meta.style.margin = "3px 0 0";
   meta.style.fontSize = "11px";
-  meta.style.color = "#786a5c";
+  meta.style.color = isDark ? "#b8a998" : "#786a5c";
   meta.textContent = `${cafe.neighborhood} · Work ${score.toFixed(1)}/5`;
 
   const link = document.createElement("a");
@@ -484,7 +525,7 @@ function popupContent(cafe: Cafe): HTMLElement {
   link.style.marginTop = "6px";
   link.style.fontSize = "12px";
   link.style.fontWeight = "700";
-  link.style.color = "#b45309";
+  link.style.color = isDark ? "#fbbf24" : "#b45309";
   link.style.touchAction = "manipulation";
   link.textContent = "View cafe →";
 
@@ -497,6 +538,7 @@ function nearbyPopupContent(
   userLocation: { lat: number; lng: number } | null,
   onDirections?: () => void,
 ): HTMLElement {
+  const isDark = document.documentElement.classList.contains("dark");
   const wrapper = document.createElement("div");
   wrapper.style.minWidth = "190px";
   wrapper.style.maxWidth = "240px";
@@ -507,7 +549,7 @@ function nearbyPopupContent(
   badge.style.fontWeight = "700";
   badge.style.textTransform = "uppercase";
   badge.style.letterSpacing = "0.06em";
-  badge.style.color = "#786a5c";
+  badge.style.color = isDark ? "#b8a998" : "#786a5c";
   const distText = userLocation
     ? ` · ${formatDistance(distanceKm(userLocation, cafe))}`
     : "";
@@ -517,13 +559,13 @@ function nearbyPopupContent(
   name.style.margin = "0";
   name.style.fontSize = "14px";
   name.style.fontWeight = "700";
-  name.style.color = "#231a12";
+  name.style.color = isDark ? "#f5efe6" : "#231a12";
   name.textContent = cafe.name;
 
   const address = document.createElement("p");
   address.style.margin = "3px 0 0";
   address.style.fontSize = "11px";
-  address.style.color = "#786a5c";
+  address.style.color = isDark ? "#b8a998" : "#786a5c";
   address.textContent = cafe.address;
 
   wrapper.append(badge, name, address);
@@ -532,7 +574,7 @@ function nearbyPopupContent(
     const hours = document.createElement("p");
     hours.style.margin = "3px 0 0";
     hours.style.fontSize = "11px";
-    hours.style.color = "#786a5c";
+    hours.style.color = isDark ? "#b8a998" : "#786a5c";
     hours.textContent = `Hours: ${cafe.openingHours}`;
     wrapper.append(hours);
   }
@@ -552,8 +594,8 @@ function nearbyPopupContent(
   directionsBtn.style.padding = "6px 11px";
   directionsBtn.style.borderRadius = "8px";
   directionsBtn.style.border = "none";
-  directionsBtn.style.background = "#231a12";
-  directionsBtn.style.color = "#faf7f2";
+  directionsBtn.style.background = isDark ? "#fbbf24" : "#231a12";
+  directionsBtn.style.color = isDark ? "#14100d" : "#faf7f2";
   directionsBtn.style.fontSize = "11px";
   directionsBtn.style.fontWeight = "700";
   directionsBtn.style.cursor = "pointer";
@@ -578,7 +620,7 @@ function nearbyPopupContent(
   link.style.minHeight = "34px";
   link.style.fontSize = "11px";
   link.style.fontWeight = "700";
-  link.style.color = "#b45309";
+  link.style.color = isDark ? "#fbbf24" : "#b45309";
   link.style.touchAction = "manipulation";
   link.textContent = "Add cafe details →";
 

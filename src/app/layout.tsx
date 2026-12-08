@@ -11,6 +11,7 @@ import OfflineBanner from "@/components/offline-banner";
 import PwaManager from "@/components/pwa-manager";
 import SiteFooter from "@/components/site-footer";
 import SiteHeader from "@/components/site-header";
+import Toaster from "@/components/toaster";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
 const bricolage = Bricolage_Grotesque({
@@ -96,7 +97,7 @@ export default function RootLayout({
       </head>
       <body
         suppressHydrationWarning
-        className="flex min-h-full flex-col bg-cream pb-[calc(4.25rem+env(safe-area-inset-bottom,0px))] text-espresso dark:bg-[#14100d] dark:text-[#f5efe6] lg:pb-0"
+        className="flex min-h-full flex-col bg-cream pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] text-espresso dark:bg-[#14100d] dark:text-[#f5efe6] lg:pb-0"
       >
         <div data-public-chrome="" className="contents">
           <SiteHeader />
@@ -109,6 +110,7 @@ export default function RootLayout({
           <PwaManager />
           <CookieConsentBanner />
         </div>
+        <Toaster />
       </body>
     </html>
   );

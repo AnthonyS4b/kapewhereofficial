@@ -13,6 +13,7 @@ import {
   Send,
 } from "lucide-react";
 import { useAuthSession } from "@/lib/auth-client";
+import { showToast } from "@/lib/toast";
 import type { Cafe } from "@/lib/types";
 
 interface FormState {
@@ -169,6 +170,12 @@ export default function SuggestionForm({
 
       setMode(json.mode ?? "demo");
       setStatus("success");
+      showToast({
+        id: "suggestion-submit",
+        tone: "success",
+        title: isEdit ? "Edit submitted" : "Café suggestion sent",
+        description: "Thanks — queued for moderator review",
+      });
     } catch {
       setError("Network error. Please try again.");
       setStatus("error");

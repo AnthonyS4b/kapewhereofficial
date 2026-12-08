@@ -32,8 +32,13 @@ summary,
   -webkit-tap-highlight-color: rgba(180, 83, 9, 0.12);
 }
 
-/* ── Installed PWA safe areas ── */
+/* ── Installed PWA safe areas & native feel ── */
 @media (display-mode: standalone) {
+  html,
+  body {
+    overscroll-behavior-y: contain;
+  }
+
   body {
     padding-top: env(safe-area-inset-top, 0px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -45,15 +50,35 @@ summary,
 }
 
 .pwa-saved-menu-top {
-  top: calc(68px + env(safe-area-inset-top, 0px));
+  top: calc(60px + env(safe-area-inset-top, 0px));
 }
 
 .pwa-mobile-menu-top {
-  top: calc(68px + env(safe-area-inset-top, 0px));
+  top: calc(60px + env(safe-area-inset-top, 0px));
 }
 
 .pwa-bottom-safe {
-  bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+@keyframes kw-sheet-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.kw-sheet-enter {
+  animation: kw-sheet-enter 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.kw-sheet-scroll {
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 @media (min-width: 1024px) {
@@ -504,6 +529,41 @@ html[data-theme-fade="true"] footer {
     border-color 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* ── KapeWhere Dispatch Toaster ── */
+@keyframes kw-toast-enter-top {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes kw-toast-enter-bottom {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.kw-toast-enter {
+  animation: kw-toast-enter-top 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (min-width: 1024px) {
+  .kw-toast-enter {
+    animation: kw-toast-enter-bottom 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kw-reveal[data-state="hidden"],
   .kw-reveal[data-state="visible"],
@@ -529,6 +589,11 @@ html[data-theme-fade="true"] footer {
   html[data-theme-fade="true"] section,
   html[data-theme-fade="true"] footer {
     transition: none;
+  }
+
+  .kw-sheet-enter,
+  .kw-toast-enter {
+    animation: none;
   }
 }
 

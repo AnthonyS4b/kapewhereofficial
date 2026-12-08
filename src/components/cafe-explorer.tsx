@@ -14,6 +14,7 @@ import {
 import {
   ArrowDownWideNarrow,
   ArrowRight,
+  ChevronDown,
   Coffee,
   Info,
   List,
@@ -24,6 +25,7 @@ import {
   Navigation,
   Plus,
   Search,
+  SlidersHorizontal,
   X,
 } from "lucide-react";
 import { CafeCard } from "@/components/cafe-card";
@@ -63,13 +65,22 @@ import {
   getOsmOpenStatus,
   readFocusedNearbyCafe,
   type NearbyCafe,
+  type OsmOpenStatus,
 } from "@/lib/nearby";
 import {
   findSavedCafeById,
   savedCafeToFallbackNearby,
+  toSavedFromCurated,
   toSavedFromNearby,
   type SavedCafe,
 } from "@/lib/saved-cafes";
+
+const PEEK_STATUS_TEXT: Record<OsmOpenStatus["state"], string> = {
+  open: "text-emerald-700 dark:text-emerald-400",
+  closed: "text-rose-600 dark:text-rose-400",
+  unavailable: "text-espresso/60 dark:text-[#9c8f80]",
+  unknown: "text-amber-700 dark:text-amber-400",
+};
 import type { Cafe } from "@/lib/types";
 
 const CafeMap = dynamic(() => import("@/components/cafe-map"), {
@@ -212,6 +223,8 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
   );
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<"map" | "list">("map");
+  const [mobilePeekId, setMobilePeekId] = useState<string | null>(null);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [now, setNow] = useState<Date | null>(null);
 
   const hasSampleData = useMemo(
@@ -223,6 +236,28 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
     const frame = window.requestAnimationFrame(() => setNow(new Date()));
     return () => window.cancelAnimationFrame(frame);
   }, []);
+
+  useEffect(() => {
+    if (!mobileFiltersOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const media = window.matchMedia("(min-width: 1024px)");
+    const onChange = (event: MediaQueryListEvent) => {
+      if (event.matches) setMobileFiltersOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileFiltersOpen(false);
+    };
+
+    media.addEventListener("change", onChange);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      media.removeEventListener("change", onChange);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileFiltersOpen]);
 
   const areaCenter = searchCenter ?? coords;
   const hasArea = Boolean(areaCenter);
@@ -1010,6 +1045,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
   const selectNearbyCafe = useCallback((id: string) => {
     setHoveredId(null);
     setFocusedFallback(null);
+    setMobilePeekId(null);
     setSelectedId(id);
     window.requestAnimationFrame(() => {
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1018,13 +1054,25 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
 
   const handleMapSelect = useCallback(
     (id: string) => {
+      const isMobileMap =
+        typeof window !== "undefined" &&
+        window.innerWidth < 1024 &&
+        mobileView === "map";
+      if (isMobileMap) {
+        setMobilePeekId(id);
+        if (!id.startsWith("osm:")) {
+          setSelectedId(id);
+        }
+        return;
+      }
+
       if (id.startsWith("osm:")) {
         selectNearbyCafe(id);
       } else {
         setSelectedId(id);
       }
     },
-    [selectNearbyCafe],
+    [mobileView, selectNearbyCafe],
   );
 
   const areaTitle = !hasArea
@@ -1074,6 +1122,22 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
       .slice(0, 3);
   }, [areaCenter, filtered, now, selectedNearby, visibleNearby]);
 
+  const mobilePeekCurated = useMemo(
+    () =>
+      mobilePeekId && !mobilePeekId.startsWith("osm:")
+        ? filtered.find((cafe) => cafe.id === mobilePeekId) ?? null
+        : null,
+    [filtered, mobilePeekId],
+  );
+
+  const mobilePeekNearby = useMemo(
+    () =>
+      mobilePeekId?.startsWith("osm:")
+        ? visibleNearby.find((cafe) => cafe.id === mobilePeekId) ?? null
+        : null,
+    [mobilePeekId, visibleNearby],
+  );
+
   if (areaCenter && selectedNearby) {
     return (
       <NearbyCafeDetail
@@ -1096,6 +1160,62 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
       ? FILTERS
       : FILTERS.filter((filter) => filter.key === "openNow");
 
+  const mobileAreaLabel =
+    areaTitle === "Near your location" ? "Near you" : areaTitle;
+  const mobileFilterBadgeCount =
+    activeFilterCount +
+    (hasArea && radiusKm !== 5 ? 1 : 0) +
+    (hasArea && !showNearby ? 1 : 0);
+  const singleRowDesktopBar = cafes.length === 0 && hasArea;
+
+  const sortControl =
+    cafes.length > 0 || hasArea ? (
+      <div className="flex shrink-0 items-center">
+        <label htmlFor="sort" className="sr-only">
+          Sort cafes
+        </label>
+        <div className="relative">
+          <ArrowDownWideNarrow
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-espresso/45 dark:text-[#b8a998]"
+          />
+          <select
+            id="sort"
+            value={effectiveSort}
+            onChange={(event) => setSort(event.target.value as SortKey)}
+            className="h-10 appearance-none rounded-xl border border-espresso/16 bg-white pl-8 pr-8 text-xs font-semibold text-espresso/85 outline-none transition hover:border-espresso/30 focus:border-caramel focus:ring-3 focus:ring-caramel/15 dark:border-white/14 dark:bg-[#1c1612] dark:text-[#f5efe6] dark:hover:border-white/28 dark:focus:border-amber-400 dark:focus:ring-amber-400/20"
+          >
+            {hasArea && <option value="distance">Nearest first</option>}
+            {cafes.length > 0 && (
+              <>
+                <option value="work">Work score</option>
+                <option value="price">Lowest 3-hr cost</option>
+              </>
+            )}
+          </select>
+          <ChevronDown
+            aria-hidden="true"
+            className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-espresso/45 dark:text-[#b8a998]"
+          />
+        </div>
+      </div>
+    ) : null;
+
+  function resetToGpsCenter() {
+    if (!coords) return;
+    const next = new URLSearchParams(window.location.search);
+    next.delete("preset");
+    next.delete("lat");
+    next.delete("lng");
+    next.delete("label");
+    clearFocusParams(next);
+    writeUrl(next);
+    setSelectedId(null);
+    setFocusedFallback(null);
+    setAreaLabel(null);
+    setSearchCenter(coords);
+  }
+
   return (
     <>
       <LocationPromptModal
@@ -1109,16 +1229,265 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
         onBrowseMap={openManualMap}
       />
 
+      {/* Mobile Filters & Area Sheet */}
+      {mobileFiltersOpen && (
+        <>
+          <div
+            aria-hidden="true"
+            onClick={() => setMobileFiltersOpen(false)}
+            className="fixed inset-0 z-[55] bg-espresso/30 lg:hidden"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Filters and map options"
+            className="kw-sheet-enter kw-sheet-scroll fixed inset-x-0 bottom-0 z-[60] max-h-[85dvh] overflow-y-auto rounded-t-3xl border-t border-espresso/12 bg-white px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] pt-2.5 shadow-[0_-16px_40px_rgba(35,26,18,0.18)] dark:border-white/12 dark:bg-[#191410] dark:text-[#f5efe6] dark:shadow-[0_-16px_40px_rgba(0,0,0,0.55)] lg:hidden"
+          >
+            <div
+              className="mx-auto mb-2.5 h-1 w-9 rounded-full bg-espresso/20 dark:bg-white/25"
+              aria-hidden="true"
+            />
+
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-lg font-bold tracking-tight text-espresso dark:text-[#f5efe6]">
+                Filters &amp; map
+              </h2>
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+                aria-label="Close filters"
+                className="-mr-2 grid size-10 place-items-center rounded-full text-espresso/55 transition hover:bg-espresso/[0.06] hover:text-espresso active:scale-92 dark:text-[#b8a998] dark:hover:bg-white/10 dark:hover:text-[#f5efe6]"
+              >
+                <X className="size-5" />
+              </button>
+            </div>
+
+            {/* Area & GPS Control Card */}
+            <div className="mt-3 rounded-2xl bg-[#f4efe6] p-3.5 dark:bg-[#231c16]">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span
+                    className={`size-2 shrink-0 rounded-full ${
+                      !hasArea
+                        ? "bg-espresso/30 dark:bg-white/30"
+                        : isCustomArea || !coords
+                          ? "bg-caramel dark:bg-amber-400"
+                          : "bg-emerald-500 dark:bg-emerald-400"
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate text-sm font-bold text-espresso dark:text-[#f5efe6]">
+                    {hasArea ? areaTitle : "No area selected"}
+                  </span>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {isCustomArea && coords && (
+                    <button
+                      type="button"
+                      onClick={resetToGpsCenter}
+                      className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-caramel-ink shadow-xs dark:bg-[#191410] dark:text-amber-400"
+                    >
+                      GPS
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileFiltersOpen(false);
+                      setLocationPromptOpen(true);
+                    }}
+                    className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-espresso shadow-xs dark:bg-[#191410] dark:text-[#f5efe6]"
+                  >
+                    {hasArea ? "Change" : "Choose"}
+                  </button>
+                  {hasArea && (
+                    <button
+                      type="button"
+                      onClick={clearLocation}
+                      className="px-1.5 py-1 text-xs font-semibold text-espresso/60 hover:text-espresso dark:text-[#b8a998] dark:hover:text-[#f5efe6]"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Radius Selector */}
+            {hasArea && (
+              <div className="mt-4">
+                <p className="text-xs font-medium text-espresso/55 dark:text-[#b8a998]">
+                  Search radius
+                </p>
+                <div
+                  role="group"
+                  aria-label="Search radius"
+                  className="mt-2 grid grid-cols-5 gap-1 rounded-2xl bg-[#f4efe6] p-1 dark:bg-[#231c16]"
+                >
+                  {RADIUS_OPTIONS.map((km) => (
+                    <button
+                      key={km}
+                      type="button"
+                      aria-pressed={radiusKm === km}
+                      onClick={() => setRadiusKm(km)}
+                      className={`h-9 rounded-xl text-xs font-semibold transition ${
+                        radiusKm === km
+                          ? "bg-espresso text-cream shadow-xs dark:bg-amber-400 dark:text-[#14100d]"
+                          : "text-espresso/70 dark:text-[#b8a998]"
+                      }`}
+                    >
+                      {km} km
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    aria-pressed={radiusKm === null}
+                    onClick={() => setRadiusKm(null)}
+                    className={`h-9 rounded-xl text-xs font-semibold transition ${
+                      radiusKm === null
+                        ? "bg-espresso text-cream shadow-xs dark:bg-amber-400 dark:text-[#14100d]"
+                        : "text-espresso/70 dark:text-[#b8a998]"
+                    }`}
+                  >
+                    Any
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Sort Order */}
+            {(cafes.length > 0 || hasArea) && (
+              <div className="mt-4">
+                <p className="text-xs font-medium text-espresso/55 dark:text-[#b8a998]">
+                  Sort results
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {hasArea && (
+                    <button
+                      type="button"
+                      aria-pressed={effectiveSort === "distance"}
+                      onClick={() => setSort("distance")}
+                      className={`h-9 rounded-full border px-3.5 text-xs font-semibold transition ${
+                        effectiveSort === "distance"
+                          ? "border-espresso bg-espresso text-cream dark:border-amber-400 dark:bg-amber-400 dark:text-[#14100d]"
+                          : "border-espresso/15 bg-white text-espresso/75 dark:border-white/14 dark:bg-[#231c16] dark:text-[#b8a998]"
+                      }`}
+                    >
+                      Nearest first
+                    </button>
+                  )}
+                  {cafes.length > 0 && (
+                    <>
+                      <button
+                        type="button"
+                        aria-pressed={effectiveSort === "work"}
+                        onClick={() => setSort("work")}
+                        className={`h-9 rounded-full border px-3.5 text-xs font-semibold transition ${
+                          effectiveSort === "work"
+                            ? "border-espresso bg-espresso text-cream dark:border-amber-400 dark:bg-amber-400 dark:text-[#14100d]"
+                            : "border-espresso/15 bg-white text-espresso/75 dark:border-white/14 dark:bg-[#231c16] dark:text-[#b8a998]"
+                        }`}
+                      >
+                        Work score
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={effectiveSort === "price"}
+                        onClick={() => setSort("price")}
+                        className={`h-9 rounded-full border px-3.5 text-xs font-semibold transition ${
+                          effectiveSort === "price"
+                            ? "border-espresso bg-espresso text-cream dark:border-amber-400 dark:bg-amber-400 dark:text-[#14100d]"
+                            : "border-espresso/15 bg-white text-espresso/75 dark:border-white/14 dark:bg-[#231c16] dark:text-[#b8a998]"
+                        }`}
+                      >
+                        Lowest 3-hr cost
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* OpenStreetMap Toggle + Quick Filters */}
+            <div className="mt-4">
+              <p className="text-xs font-medium text-espresso/55 dark:text-[#b8a998]">
+                Hours &amp; map layer
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {visibleFilters.map((filter) => {
+                  const active = filters[filter.key];
+                  return (
+                    <button
+                      key={filter.key}
+                      type="button"
+                      onClick={() => toggleFilter(filter.key)}
+                      aria-pressed={active}
+                      className={`h-9 rounded-full border px-3.5 text-xs font-semibold transition ${
+                        active
+                          ? "border-espresso bg-espresso text-cream dark:border-amber-400 dark:bg-amber-400 dark:text-[#14100d]"
+                          : "border-espresso/15 bg-white text-espresso/75 dark:border-white/14 dark:bg-[#231c16] dark:text-[#b8a998]"
+                      }`}
+                    >
+                      {filter.label}
+                    </button>
+                  );
+                })}
+
+                {hasArea && (
+                  <button
+                    type="button"
+                    aria-pressed={showNearby}
+                    onClick={() => setShowNearby((prev) => !prev)}
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition ${
+                      showNearby
+                        ? "border-amber-400/70 bg-amber-50 text-amber-950 dark:border-amber-500/50 dark:bg-amber-950/50 dark:text-amber-200"
+                        : "border-espresso/15 bg-white text-espresso/75 dark:border-white/14 dark:bg-[#231c16] dark:text-[#b8a998]"
+                    }`}
+                  >
+                    {nearbyLoading && <Loader2 className="size-3 animate-spin" />}
+                    OpenStreetMap
+                    {showNearby && !nearbyLoading && ` (${visibleNearby.length})`}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Bottom Sheet Actions */}
+            <div className="mt-5 flex items-center gap-2.5 border-t border-espresso/10 pt-3.5 dark:border-white/10">
+              {(activeFilterCount > 0 || (hasArea && radiusKm !== null)) && (
+                <button
+                  type="button"
+                  onClick={clearAll}
+                  className="h-11 rounded-2xl border border-espresso/16 px-4 text-xs font-semibold text-espresso/75 transition hover:text-espresso dark:border-white/14 dark:text-[#b8a998] dark:hover:text-[#f5efe6]"
+                >
+                  Reset
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+                className="flex h-11 flex-1 items-center justify-center rounded-2xl bg-espresso text-sm font-bold text-cream shadow-sm transition active:scale-[0.99] dark:bg-amber-400 dark:text-[#14100d]"
+              >
+                Show {totalMapPins > 0 ? totalMapPins : filtered.length}{" "}
+                {(totalMapPins > 0 ? totalMapPins : filtered.length) === 1
+                  ? "café"
+                  : "cafés"}
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+
       {/* Explorer Command Bar */}
       <section className="relative overflow-hidden border-b border-espresso/15 bg-[#f6f1e8]/90 dark:border-white/12 dark:bg-[#191410]/90">
         <DitherBackground variant="subtle" />
-        <div className="relative mx-auto w-full max-w-6xl px-4 py-4 sm:py-5">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="relative mx-auto w-full max-w-6xl px-3 py-2.5 sm:px-4 sm:py-4">
+          <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-2.5">
             <form
               onSubmit={handleSearchSubmit}
-              className="flex flex-1 flex-col gap-2 sm:flex-row lg:max-w-2xl"
+              className="flex min-w-0 flex-1 items-center gap-2 lg:max-w-md xl:max-w-lg"
             >
-              <div className="relative flex-1">
+              <div className="relative min-w-0 flex-1">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-espresso/45 dark:text-[#b8a998]" />
                 <input
                   value={query}
@@ -1128,11 +1497,11 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                   }}
                   placeholder={
                     hasArea
-                      ? "Filter cafes or jump to another city"
-                      : "Search a city, district, or cafe (e.g. Makati, Cebu)"
+                      ? "Filter cafes or search a city"
+                      : "Search a city, district, or cafe (e.g. Makati)"
                   }
                   aria-label="Search cafes or areas"
-                  className="h-10 w-full rounded-lg border border-espresso/20 bg-white pl-10 pr-20 text-sm text-espresso shadow-[0_1px_0_rgba(35,26,18,0.04)] outline-none transition placeholder:text-espresso/45 focus:border-caramel focus:ring-3 focus:ring-caramel/15 dark:border-white/16 dark:bg-[#1c1612] dark:text-[#f5efe6] dark:placeholder:text-[#b8a998]/70 dark:focus:border-amber-400 dark:focus:ring-amber-400/20"
+                  className="h-10 w-full rounded-xl border border-espresso/18 bg-white pl-10 pr-20 text-sm text-espresso shadow-[0_1px_0_rgba(35,26,18,0.04)] outline-none transition placeholder:text-espresso/45 focus:border-caramel focus:ring-3 focus:ring-caramel/15 dark:border-white/14 dark:bg-[#1c1612] dark:text-[#f5efe6] dark:placeholder:text-[#b8a998]/70 dark:focus:border-amber-400 dark:focus:ring-amber-400/20"
                 />
                 <div className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-1">
                   {query && (
@@ -1173,76 +1542,177 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                 onClick={() => requestGeolocation(true)}
                 disabled={locating}
                 aria-busy={locating}
-                className={`inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg px-4 text-xs font-semibold transition disabled:cursor-wait disabled:opacity-70 ${
+                aria-label={
+                  locating
+                    ? "Locating"
+                    : coords
+                      ? "Refresh GPS location"
+                      : "Use my location"
+                }
+                title={coords ? "Refresh GPS location" : "Use my location"}
+                className={`inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl text-xs font-semibold transition disabled:cursor-wait disabled:opacity-70 ${
                   coords
-                    ? "border border-espresso/20 bg-white text-espresso hover:border-espresso/40 dark:border-white/16 dark:bg-[#1c1612] dark:text-[#f5efe6] dark:hover:border-white/30"
-                    : "bg-espresso text-cream hover:bg-espresso/90 dark:bg-amber-400 dark:text-[#14100d] dark:hover:bg-amber-300"
+                    ? "size-10 border border-espresso/16 bg-white text-espresso hover:border-espresso/35 dark:border-white/14 dark:bg-[#1c1612] dark:text-[#f5efe6] dark:hover:border-white/28"
+                    : "size-10 bg-espresso text-cream hover:bg-espresso/90 dark:bg-amber-400 dark:text-[#14100d] dark:hover:bg-amber-300 sm:w-auto sm:px-3.5"
                 }`}
               >
                 <LocateFixed
                   aria-hidden="true"
-                  className={`size-3.5 ${coords ? "text-caramel dark:text-amber-400" : "text-amber-300 dark:text-[#14100d]"} ${locating ? "animate-pulse" : ""}`}
+                  className={`size-4 ${coords ? "text-caramel dark:text-amber-400" : "text-amber-300 dark:text-[#14100d]"} ${locating ? "animate-pulse" : ""}`}
                 />
-                {locating
-                  ? "Locating…"
-                  : coords
-                    ? "Update GPS"
-                    : "Use my location"}
+                {!coords && (
+                  <span className="hidden sm:inline">
+                    {locating ? "Locating…" : "Use GPS"}
+                  </span>
+                )}
               </button>
             </form>
 
-            {/* Quick Area Hubs (when no area is locked yet) OR Active Area Controls */}
+            {/* Mobile/Tablet Single Quick-Action Chip Strip */}
+            <div className="no-scrollbar -mx-3 flex items-center gap-1.5 overflow-x-auto px-3 pb-0.5 lg:hidden">
+              <button
+                type="button"
+                onClick={() => setLocationPromptOpen(true)}
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-espresso/16 bg-white px-3 text-xs font-semibold text-espresso transition active:scale-95 dark:border-white/14 dark:bg-[#1c1612] dark:text-[#f5efe6]"
+              >
+                {hasArea ? (
+                  <span
+                    className={`size-1.5 shrink-0 rounded-full ${
+                      isCustomArea || !coords
+                        ? "bg-caramel dark:bg-amber-400"
+                        : "bg-emerald-500 dark:bg-emerald-400"
+                    }`}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <MapPin
+                    className="size-3.5 text-caramel dark:text-amber-400"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="max-w-[130px] truncate">
+                  {hasArea ? mobileAreaLabel : "Pick area"}
+                </span>
+                {hasArea && (
+                  <span className="text-espresso/55 dark:text-[#b8a998]">
+                    · {radiusKm !== null ? `${radiusKm} km` : "Any"}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(true)}
+                className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition active:scale-95 ${
+                  mobileFilterBadgeCount > 0
+                    ? "border-espresso bg-espresso/8 text-espresso dark:border-amber-400/50 dark:bg-amber-400/12 dark:text-amber-300"
+                    : "border-espresso/16 bg-white text-espresso/80 dark:border-white/14 dark:bg-[#1c1612] dark:text-[#f5efe6]"
+                }`}
+              >
+                <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+                <span>Filters</span>
+                {mobileFilterBadgeCount > 0 && (
+                  <span className="flex size-4 items-center justify-center rounded-full bg-espresso font-mono text-[10px] font-bold leading-none text-cream dark:bg-amber-400 dark:text-[#14100d]">
+                    {mobileFilterBadgeCount}
+                  </span>
+                )}
+              </button>
+
+              {visibleFilters.map((filter) => {
+                const active = filters[filter.key];
+                return (
+                  <button
+                    key={filter.key}
+                    type="button"
+                    onClick={() => toggleFilter(filter.key)}
+                    aria-pressed={active}
+                    className={`inline-flex h-9 shrink-0 items-center rounded-full border px-3 text-xs font-semibold transition active:scale-95 ${
+                      active
+                        ? "border-espresso bg-espresso text-cream dark:border-amber-400 dark:bg-amber-400 dark:text-[#14100d]"
+                        : "border-espresso/16 bg-white text-espresso/75 dark:border-white/14 dark:bg-[#1c1612] dark:text-[#b8a998]"
+                    }`}
+                  >
+                    {filter.label}
+                  </button>
+                );
+              })}
+
+              {!hasArea &&
+                STARTER_AREAS.map((area) => (
+                  <button
+                    key={area.name}
+                    type="button"
+                    onClick={() => selectAreaPreset(area)}
+                    className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-espresso/14 bg-white/85 px-3 text-xs font-medium text-espresso/80 transition active:scale-95 dark:border-white/14 dark:bg-[#1c1612] dark:text-[#d8cdc0]"
+                  >
+                    {area.name}
+                  </button>
+                ))}
+            </div>
+
+            {/* Desktop Unified Area, Radius, Source & Filter Bar */}
             {!hasArea ? (
-              <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:justify-end">
+              <div className="no-scrollbar hidden items-center gap-1.5 overflow-x-auto pb-0.5 lg:flex lg:justify-end">
                 {STARTER_AREAS.map((area) => (
                   <button
                     key={area.name}
                     type="button"
                     onClick={() => selectAreaPreset(area)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-espresso/15 bg-white/85 px-2.5 py-1.5 text-xs font-medium text-espresso/80 transition hover:border-caramel/50 hover:bg-white hover:text-espresso dark:border-white/14 dark:bg-[#1c1612] dark:text-[#f5efe6]/85 dark:hover:border-amber-400/50 dark:hover:bg-[#251d17]"
+                    className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-espresso/15 bg-white/90 px-3 text-xs font-medium text-espresso/85 transition hover:border-caramel/50 hover:bg-white hover:text-espresso dark:border-white/14 dark:bg-[#1c1612] dark:text-[#f5efe6]/85 dark:hover:border-amber-400/50 dark:hover:bg-[#251d17]"
                   >
-                    <MapPin className="size-3 text-caramel dark:text-amber-400" />
+                    <MapPin className="size-3.5 text-caramel dark:text-amber-400" />
                     {area.name}
                   </button>
                 ))}
               </div>
             ) : (
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex items-center gap-2 rounded-lg border border-espresso/15 bg-white px-2.5 py-1.5 text-xs dark:border-white/14 dark:bg-[#1c1612]">
-                  <span
-                    className={`size-1.5 rounded-full ${
-                      isCustomArea || !coords ? "bg-caramel dark:bg-amber-400" : "bg-emerald-600 dark:bg-emerald-400"
-                    }`}
-                  />
-                  <span className="max-w-[160px] truncate font-semibold text-espresso dark:text-[#f5efe6]">
-                    {areaTitle}
-                  </span>
+              <div className="hidden shrink-0 items-center gap-2 lg:flex">
+                {/* Compound Area Selector + Clear Pill */}
+                <div className="inline-flex h-10 items-center divide-x divide-espresso/12 overflow-hidden rounded-xl border border-espresso/16 bg-white text-xs dark:divide-white/12 dark:border-white/14 dark:bg-[#1c1612]">
+                  <button
+                    type="button"
+                    onClick={() => setLocationPromptOpen(true)}
+                    title="Change area"
+                    className="inline-flex h-full items-center gap-2 px-3 font-semibold text-espresso transition hover:bg-espresso/[0.04] dark:text-[#f5efe6] dark:hover:bg-white/[0.05]"
+                  >
+                    <span
+                      className={`size-1.5 shrink-0 rounded-full ${
+                        isCustomArea || !coords
+                          ? "bg-caramel dark:bg-amber-400"
+                          : "bg-emerald-500 dark:bg-emerald-400"
+                      }`}
+                    />
+                    <span className="max-w-[110px] truncate xl:max-w-[140px]">
+                      {mobileAreaLabel}
+                    </span>
+                    <ChevronDown
+                      className="size-3.5 text-espresso/45 dark:text-[#b8a998]"
+                      aria-hidden="true"
+                    />
+                  </button>
                   {isCustomArea && coords && (
                     <button
                       type="button"
-                      onClick={() => {
-                        const next = new URLSearchParams(window.location.search);
-                        next.delete("preset");
-                        next.delete("lat");
-                        next.delete("lng");
-                        next.delete("label");
-                        clearFocusParams(next);
-                        writeUrl(next);
-                        setSelectedId(null);
-                        setFocusedFallback(null);
-                        setAreaLabel(null);
-                        setSearchCenter(coords);
-                      }}
-                      className="border-l border-espresso/15 pl-2 text-[11px] font-semibold text-caramel-ink hover:text-espresso dark:border-white/15 dark:text-amber-400 dark:hover:text-amber-300"
+                      onClick={resetToGpsCenter}
+                      className="inline-flex h-full items-center px-2.5 text-[11px] font-semibold text-caramel-ink transition hover:bg-espresso/[0.04] dark:text-amber-400 dark:hover:bg-white/[0.05]"
                     >
                       GPS
                     </button>
                   )}
+                  <button
+                    type="button"
+                    onClick={clearLocation}
+                    aria-label={coords ? "Clear location" : "Clear area"}
+                    title={coords ? "Clear location" : "Clear area"}
+                    className="inline-flex h-full w-8 items-center justify-center text-espresso/50 transition hover:bg-espresso/[0.05] hover:text-espresso dark:text-[#b8a998] dark:hover:bg-white/[0.08] dark:hover:text-[#f5efe6]"
+                  >
+                    <X className="size-3.5" />
+                  </button>
                 </div>
 
                 {/* Segmented Radius Control */}
                 <div
-                  className="inline-flex items-center rounded-lg border border-espresso/15 bg-white p-0.5 dark:border-white/14 dark:bg-[#1c1612]"
+                  className="inline-flex h-10 items-center rounded-xl border border-espresso/16 bg-white p-1 dark:border-white/14 dark:bg-[#1c1612]"
                   role="group"
                   aria-label="Search radius"
                 >
@@ -1252,7 +1722,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                       type="button"
                       aria-pressed={radiusKm === km}
                       onClick={() => setRadiusKm(km)}
-                      className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${
+                      className={`h-8 rounded-lg px-2 text-xs font-semibold transition ${
                         radiusKm === km
                           ? "bg-espresso text-cream dark:bg-amber-400 dark:text-[#14100d]"
                           : "text-espresso/65 hover:text-espresso dark:text-[#b8a998] dark:hover:text-[#f5efe6]"
@@ -1265,7 +1735,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                     type="button"
                     aria-pressed={radiusKm === null}
                     onClick={() => setRadiusKm(null)}
-                    className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${
+                    className={`h-8 rounded-lg px-2 text-xs font-semibold transition ${
                       radiusKm === null
                         ? "bg-espresso text-cream dark:bg-amber-400 dark:text-[#14100d]"
                         : "text-espresso/65 hover:text-espresso dark:text-[#b8a998] dark:hover:text-[#f5efe6]"
@@ -1279,37 +1749,34 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                   type="button"
                   aria-pressed={showNearby}
                   onClick={() => setShowNearby((prev) => !prev)}
-                  className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold transition sm:h-8 ${
+                  className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition ${
                     showNearby
-                      ? "border-amber-300/80 bg-amber-50 text-amber-950 dark:border-amber-600/60 dark:bg-amber-950/60 dark:text-amber-200"
-                      : "border-espresso/15 bg-white text-espresso/65 hover:text-espresso dark:border-white/14 dark:bg-[#1c1612] dark:text-[#b8a998] dark:hover:text-[#f5efe6]"
+                      ? "border-amber-300/80 bg-amber-50 text-amber-950 dark:border-amber-500/45 dark:bg-amber-400/12 dark:text-amber-300"
+                      : "border-espresso/16 bg-white text-espresso/65 hover:text-espresso dark:border-white/14 dark:bg-[#1c1612] dark:text-[#b8a998] dark:hover:text-[#f5efe6]"
                   }`}
                 >
-                  {nearbyLoading && <Loader2 className="size-3 animate-spin" />}
+                  {nearbyLoading && <Loader2 className="size-3.5 animate-spin" />}
                   OSM
                   {showNearby && !nearbyLoading && ` (${visibleNearby.length})`}
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => setLocationPromptOpen(true)}
-                  title="Change area"
-                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-espresso/15 bg-white px-2.5 text-[11px] font-semibold text-espresso/75 transition hover:border-espresso/30 hover:text-espresso dark:border-white/14 dark:bg-[#1c1612] dark:text-[#f5efe6] dark:hover:border-white/30 sm:h-8"
-                >
-                  <Navigation className="size-3 text-caramel dark:text-amber-400" />
-                  Area
-                </button>
-
-                <button
-                  type="button"
-                  onClick={clearLocation}
-                  aria-label={coords ? "Clear location" : "Clear area"}
-                  title={coords ? "Clear location" : "Clear area"}
-                  className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-espresso/55 transition hover:bg-espresso/5 hover:text-espresso dark:text-[#b8a998] dark:hover:bg-white/10 dark:hover:text-[#f5efe6] sm:h-8"
-                >
-                  <X className="size-3.5" />
-                  Clear
-                </button>
+                {singleRowDesktopBar && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => toggleFilter("openNow")}
+                      aria-pressed={filters.openNow}
+                      className={`inline-flex h-10 shrink-0 items-center rounded-xl border px-3 text-xs font-semibold transition ${
+                        filters.openNow
+                          ? "border-espresso bg-espresso text-cream dark:border-amber-400 dark:bg-amber-400 dark:text-[#14100d]"
+                          : "border-espresso/16 bg-white text-espresso/75 hover:border-espresso/30 hover:text-espresso dark:border-white/14 dark:bg-[#1c1612] dark:text-[#b8a998] dark:hover:border-white/28 dark:hover:text-[#f5efe6]"
+                      }`}
+                    >
+                      Open now
+                    </button>
+                    {sortControl}
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -1346,75 +1813,56 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
             </div>
           )}
 
-          {/* Filter & Sort Row */}
-          <div className="mt-3 flex flex-col gap-2.5 border-t border-espresso/10 pt-3 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
-            <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5">
-              {visibleFilters.map((filter) => {
-                const active = filters[filter.key];
-                return (
-                  <button
-                    key={filter.key}
-                    type="button"
-                    onClick={() => toggleFilter(filter.key)}
-                    aria-pressed={active}
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-medium transition sm:py-1.5 ${
-                      active
-                        ? "border-espresso bg-espresso text-cream dark:border-amber-400 dark:bg-amber-400 dark:text-[#14100d]"
-                        : "border-espresso/14 bg-white text-espresso/75 hover:border-espresso/30 hover:text-espresso dark:border-white/14 dark:bg-[#1c1612] dark:text-[#b8a998] dark:hover:border-white/30 dark:hover:text-[#f5efe6]"
-                    }`}
-                  >
-                    {filter.label}
-                  </button>
-                );
-              })}
-
-              {(activeFilterCount > 0 || (hasArea && radiusKm !== null)) && (
-                <button
-                  type="button"
-                  onClick={clearAll}
-                  className="shrink-0 px-2 text-xs font-semibold text-caramel-ink transition hover:text-espresso dark:text-amber-400 dark:hover:text-amber-300"
-                >
-                  Reset
-                </button>
-              )}
-            </div>
-
-            {(cafes.length > 0 || hasArea) && (
-              <div className="flex shrink-0 items-center gap-2">
-                <label htmlFor="sort" className="sr-only">
-                  Sort cafes
-                </label>
-                <div className="relative w-full sm:w-auto">
-                  <ArrowDownWideNarrow className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-espresso/45 dark:text-[#b8a998]" />
-                  <select
-                    id="sort"
-                    value={effectiveSort}
-                    onChange={(event) => setSort(event.target.value as SortKey)}
-                    className="h-9 w-full appearance-none rounded-lg border border-espresso/18 bg-white pl-8 pr-7 text-xs font-semibold text-espresso/80 outline-none transition focus:border-caramel focus:ring-3 focus:ring-caramel/15 dark:border-white/16 dark:bg-[#1c1612] dark:text-[#f5efe6] dark:focus:border-amber-400 dark:focus:ring-amber-400/20 sm:h-8 sm:w-auto"
-                  >
-                    {hasArea && <option value="distance">Nearest first</option>}
-                    {cafes.length > 0 && (
-                      <>
-                        <option value="work">Work score</option>
-                        <option value="price">Lowest 3-hr cost</option>
-                      </>
-                    )}
-                  </select>
-                </div>
+          {/* Secondary Desktop Filter & Sort Row (shown when multi-filter curated list or no-area mode is active) */}
+          {!singleRowDesktopBar && (
+            <div className="mt-3 hidden items-center justify-between gap-2.5 border-t border-espresso/10 pt-3 dark:border-white/10 lg:flex">
+              <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5">
+                {visibleFilters.map((filter) => {
+                  const active = filters[filter.key];
+                  return (
+                    <button
+                      key={filter.key}
+                      type="button"
+                      onClick={() => toggleFilter(filter.key)}
+                      aria-pressed={active}
+                      className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition ${
+                        active
+                          ? "border-espresso bg-espresso text-cream dark:border-amber-400 dark:bg-amber-400 dark:text-[#14100d]"
+                          : "border-espresso/14 bg-white text-espresso/75 hover:border-espresso/30 hover:text-espresso dark:border-white/14 dark:bg-[#1c1612] dark:text-[#b8a998] dark:hover:border-white/30 dark:hover:text-[#f5efe6]"
+                      }`}
+                    >
+                      {filter.label}
+                    </button>
+                  );
+                })}
               </div>
-            )}
-          </div>
+
+              <div className="flex shrink-0 items-center gap-2.5">
+                {(activeFilterCount > 0 ||
+                  (hasArea && radiusKm !== null && radiusKm !== 5)) && (
+                  <button
+                    type="button"
+                    onClick={clearAll}
+                    className="shrink-0 px-2 text-xs font-semibold text-caramel-ink transition hover:text-espresso dark:text-amber-400 dark:hover:text-amber-300"
+                  >
+                    Reset
+                  </button>
+                )}
+                {sortControl}
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
       {/* Main Split Map + Results Workspace */}
-      <section className="mx-auto w-full max-w-6xl px-4 py-4 sm:py-6">
+      <section className="mx-auto w-full max-w-6xl px-3 py-2.5 sm:px-4 sm:py-6">
         {nearbyError && hasArea && showNearby && (
           <p
-            className="mb-4 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900"
+            className="mb-3 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-700/50 dark:bg-amber-950/40 dark:text-amber-200"
             role="status"
           >
-            <Info className="size-4 shrink-0 text-amber-700" />
+            <Info className="size-4 shrink-0 text-amber-700 dark:text-amber-400" />
             {nearbyError}
           </p>
         )}
@@ -1423,20 +1871,20 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
         <div
           role="tablist"
           aria-label="Explore view mode"
-          className="mb-4 grid grid-cols-2 rounded-xl border border-espresso/15 bg-[#f5efe6] p-1 dark:border-white/14 dark:bg-[#191410] lg:hidden"
+          className="mb-2.5 grid grid-cols-2 gap-1 rounded-2xl border border-espresso/12 bg-[#f5efe6] p-1 dark:border-white/12 dark:bg-[#191410] lg:hidden"
         >
           <button
             type="button"
             role="tab"
             aria-selected={mobileView === "map"}
             onClick={() => setMobileView("map")}
-            className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition touch-manipulation ${
+            className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition active:scale-[0.98] touch-manipulation ${
               mobileView === "map"
-                ? "bg-white text-espresso shadow-xs dark:bg-[#251d17] dark:text-[#f5efe6]"
-                : "text-espresso/65 hover:text-espresso dark:text-[#b8a998] dark:hover:text-[#f5efe6]"
+                ? "bg-espresso text-cream shadow-xs dark:bg-amber-400 dark:text-[#14100d]"
+                : "text-espresso/70 hover:text-espresso dark:text-[#b8a998] dark:hover:text-[#f5efe6]"
             }`}
           >
-            <MapIcon className="size-3.5 text-caramel dark:text-amber-400" aria-hidden="true" />
+            <MapIcon className="size-3.5" aria-hidden="true" />
             Map
           </button>
           <button
@@ -1444,13 +1892,13 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
             role="tab"
             aria-selected={mobileView === "list"}
             onClick={() => setMobileView("list")}
-            className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition touch-manipulation ${
+            className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition active:scale-[0.98] touch-manipulation ${
               mobileView === "list"
-                ? "bg-white text-espresso shadow-xs dark:bg-[#251d17] dark:text-[#f5efe6]"
-                : "text-espresso/65 hover:text-espresso dark:text-[#b8a998] dark:hover:text-[#f5efe6]"
+                ? "bg-espresso text-cream shadow-xs dark:bg-amber-400 dark:text-[#14100d]"
+                : "text-espresso/70 hover:text-espresso dark:text-[#b8a998] dark:hover:text-[#f5efe6]"
             }`}
           >
-            <List className="size-3.5 text-caramel dark:text-amber-400" aria-hidden="true" />
+            <List className="size-3.5" aria-hidden="true" />
             List ({totalMapPins > 0 ? totalMapPins : filtered.length})
           </button>
         </div>
@@ -1471,7 +1919,9 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                     : hasArea && nearbyLoading && totalMapPins === 0
                       ? "Scanning nearby cafes…"
                       : hasArea
-                        ? `${totalMapPins} ${totalMapPins === 1 ? "cafe" : "cafes"} in ${areaTitle}`
+                        ? areaTitle === "Near your location"
+                          ? `${totalMapPins} ${totalMapPins === 1 ? "cafe" : "cafes"} near your location`
+                          : `${totalMapPins} ${totalMapPins === 1 ? "cafe" : "cafes"} in ${areaTitle}`
                         : `${filtered.length} ${filtered.length === 1 ? "cafe" : "cafes"}`}
                 </h1>
                 <p className="mt-0.5 text-xs text-espresso/65 dark:text-[#b8a998]">
@@ -1701,8 +2151,8 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
             }`}
           >
             <div className="lg:sticky lg:top-20">
-              <div className="overflow-hidden rounded-xl border border-espresso/18 bg-white shadow-[0_10px_24px_-12px_rgba(35,26,18,0.16)] dark:border-white/14 dark:bg-[#1c1612] dark:shadow-[0_14px_34px_rgba(0,0,0,0.45)] sm:shadow-[5px_5px_0_0_rgba(35,26,18,0.08)]">
-                <div className="flex items-center justify-between gap-3 border-b border-espresso/12 bg-[#f5efe6] px-4 py-2.5 dark:border-white/12 dark:bg-[#191410]">
+              <div className="-mx-3 overflow-hidden border-y border-espresso/15 bg-white shadow-[0_10px_24px_-12px_rgba(35,26,18,0.16)] dark:border-white/12 dark:bg-[#1c1612] dark:shadow-[0_14px_34px_rgba(0,0,0,0.45)] sm:mx-0 sm:rounded-xl sm:border sm:shadow-[5px_5px_0_0_rgba(35,26,18,0.08)]">
+                <div className="hidden items-center justify-between gap-3 border-b border-espresso/12 bg-[#f5efe6] px-4 py-2.5 dark:border-white/12 dark:bg-[#191410] sm:flex">
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-espresso dark:text-[#f5efe6]">
                       {hasArea || totalMapPins > 0
@@ -1712,7 +2162,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                     <p className="truncate text-[11px] text-espresso/65 dark:text-[#b8a998]">
                       {!hasArea && totalMapPins === 0
                         ? "Drag anywhere and select Search this area"
-                        : "Select any pin for walking route and hours"}
+                        : "Select any pin for route and hours"}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
@@ -1726,15 +2176,25 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                   </div>
                 </div>
 
-                <div className="h-[calc(100dvh-21rem)] min-h-[340px] max-h-[540px] sm:h-[440px] lg:h-[calc(100vh-13.5rem)] lg:min-h-[500px] lg:max-h-[640px]">
+                <div className="relative h-[calc(100dvh-16rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] min-h-[400px] max-h-[620px] sm:h-[460px] lg:h-[calc(100vh-13.5rem)] lg:min-h-[500px] lg:max-h-[640px]">
+                  {nearbyLoading && !mobilePeekNearby && !mobilePeekCurated && (
+                    <div className="pointer-events-none absolute bottom-3 left-3 z-10 sm:hidden">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-espresso/12 bg-white/92 px-3 py-1 text-[11px] font-semibold text-espresso shadow-sm backdrop-blur-md dark:border-white/14 dark:bg-[#191410]/92 dark:text-[#f5efe6]">
+                        <Loader2 className="size-3 animate-spin text-caramel dark:text-amber-400" />
+                        Scanning nearby…
+                      </span>
+                    </div>
+                  )}
                   <CafeMap
                     cafes={filtered}
                     nearbyCafes={visibleNearby}
-                    selectedId={hoveredId ?? selectedId}
+                    selectedId={hoveredId ?? mobilePeekId ?? selectedId}
                     onSelect={handleMapSelect}
                     userLocation={coords}
                     searchCenter={areaCenter}
                     onSearchArea={handleSearchArea}
+                    disableMobilePopup
+                    onMapClick={() => setMobilePeekId(null)}
                   />
                 </div>
 
@@ -1789,6 +2249,146 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
           </aside>
         </div>
       </section>
+
+      {/* Native Mobile Map Preview Card (floats cleanly above bottom dock) */}
+      {mobileView === "map" && (mobilePeekNearby || mobilePeekCurated) && (
+        <div
+          role="region"
+          aria-label="Selected cafe preview"
+          className="kw-sheet-enter fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-[35] mx-auto max-w-md rounded-2xl border border-espresso/14 bg-white/96 p-4 shadow-[0_18px_42px_rgba(35,26,18,0.24)] backdrop-blur-xl dark:border-white/14 dark:bg-[#191410]/96 dark:shadow-[0_18px_44px_rgba(0,0,0,0.65)] lg:hidden"
+        >
+          {mobilePeekNearby ? (() => {
+            const status = getOsmOpenStatus(mobilePeekNearby.openingHours, now);
+            const locationLine =
+              mobilePeekNearby.address &&
+              mobilePeekNearby.city &&
+              !mobilePeekNearby.address
+                .toLowerCase()
+                .includes(mobilePeekNearby.city.toLowerCase())
+                ? `${mobilePeekNearby.address}, ${mobilePeekNearby.city}`
+                : mobilePeekNearby.address || mobilePeekNearby.city;
+
+            return (
+              <div>
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                      <span
+                        className={`font-semibold ${PEEK_STATUS_TEXT[status.state]}`}
+                      >
+                        {status.label}
+                      </span>
+                      {areaCenter && (
+                        <span className="font-mono text-[11px] font-medium text-espresso/60 dark:text-[#b8a998]">
+                          ·{" "}
+                          {formatDistance(
+                            distanceKm(coords ?? areaCenter, mobilePeekNearby),
+                          )}
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="mt-1 truncate font-display text-base font-bold leading-snug text-espresso dark:text-[#f5efe6]">
+                      {mobilePeekNearby.name}
+                    </h3>
+                    {locationLine && (
+                      <p className="mt-0.5 truncate text-xs text-espresso/60 dark:text-[#b8a998]">
+                        {locationLine}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1">
+                    <SaveCafeButton
+                      cafe={toSavedFromNearby(mobilePeekNearby)}
+                      variant="icon"
+                      className="rounded-full"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setMobilePeekId(null)}
+                      aria-label="Close preview"
+                      className="-mr-1 grid size-9 place-items-center rounded-full text-espresso/50 transition hover:bg-espresso/[0.06] hover:text-espresso active:scale-92 dark:text-[#b8a998] dark:hover:bg-white/10 dark:hover:text-[#f5efe6]"
+                    >
+                      <X className="size-4.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mt-3 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => selectNearbyCafe(mobilePeekNearby.id)}
+                    className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-espresso px-3.5 text-xs font-bold text-cream transition active:scale-[0.98] dark:bg-amber-400 dark:text-[#14100d]"
+                  >
+                    <Navigation className="size-3.5 text-amber-300 dark:text-[#14100d]" />
+                    Route &amp; details
+                  </button>
+                  <Link
+                    href={buildSuggestUrlFromNearby(mobilePeekNearby)}
+                    className="inline-flex h-10 items-center justify-center gap-1 rounded-xl border border-espresso/16 bg-white px-3.5 text-xs font-semibold text-espresso transition active:scale-[0.98] dark:border-white/14 dark:bg-[#231c16] dark:text-[#f5efe6]"
+                  >
+                    <Plus className="size-3.5 text-caramel dark:text-amber-400" />
+                    Specs
+                  </Link>
+                </div>
+              </div>
+            );
+          })() : mobilePeekCurated ? (
+            <div>
+              <div className="flex items-start justify-between gap-2.5">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                    <span className="rounded-full bg-espresso px-2 py-0.5 font-mono text-[10px] font-bold text-cream dark:bg-amber-400 dark:text-[#14100d]">
+                      {getWorkScore(mobilePeekCurated).score.toFixed(1)}/5
+                    </span>
+                    <span className="font-medium text-espresso/70 dark:text-[#b8a998]">
+                      {hoursLabel(mobilePeekCurated)}
+                    </span>
+                    <span className="font-mono text-[11px] text-espresso/60 dark:text-[#b8a998]">
+                      ~₱{estimateStay(mobilePeekCurated)} / 3 hrs
+                    </span>
+                  </div>
+                  <h3 className="mt-1 truncate font-display text-base font-bold leading-snug text-espresso dark:text-[#f5efe6]">
+                    {mobilePeekCurated.name}
+                  </h3>
+                  <p className="mt-0.5 truncate text-xs text-espresso/60 dark:text-[#b8a998]">
+                    {mobilePeekCurated.neighborhood} ·{" "}
+                    {mobilePeekCurated.wifiMbps
+                      ? `${mobilePeekCurated.wifiMbps} Mbps Wi-Fi`
+                      : "No Wi-Fi"}
+                  </p>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1">
+                  <SaveCafeButton
+                    cafe={toSavedFromCurated(mobilePeekCurated)}
+                    variant="icon"
+                    className="rounded-full"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setMobilePeekId(null)}
+                    aria-label="Close preview"
+                    className="-mr-1 grid size-9 place-items-center rounded-full text-espresso/50 transition hover:bg-espresso/[0.06] hover:text-espresso active:scale-92 dark:text-[#b8a998] dark:hover:bg-white/10 dark:hover:text-[#f5efe6]"
+                  >
+                    <X className="size-4.5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center gap-2">
+                <Link
+                  href={`/cafes/${mobilePeekCurated.slug}`}
+                  className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-espresso px-3.5 text-xs font-bold text-cream transition active:scale-[0.98] dark:bg-amber-400 dark:text-[#14100d]"
+                >
+                  Open cafe page
+                  <ArrowRight className="size-3.5" />
+                </Link>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      )}
     </>
   );
 }

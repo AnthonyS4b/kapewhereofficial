@@ -6,7 +6,7 @@ export default function NotFound() {
     <div className="mx-auto flex max-w-xl flex-col items-center px-4 py-24 text-center">
       <BrandLogo variant="mark" preload className="h-14 w-auto" />
       <h1 className="mt-5 font-display text-4xl font-semibold">
-        Wala na yata ito.
+        Hmm, nothing brewing here.
       </h1>
       <p className="mt-2 text-sm leading-6 text-espresso/65">
         The page you&apos;re looking for doesn&apos;t exist. Maybe the cafe
