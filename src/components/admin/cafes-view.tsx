@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -108,8 +108,8 @@ function formFromCafe(cafe: AdminCafeItem): CafeFormState {
     priceBand: String(cafe.priceBand),
     cheapestDrink: cafe.cheapestDrink !== null ? String(cafe.cheapestDrink) : "",
     avgDrink: cafe.avgDrink !== null ? String(cafe.avgDrink) : "",
-    opensAt: cafe.opensAt ?? "08:00",
-    closesAt: cafe.closesAt ?? "21:00",
+    opensAt: cafe.opensAt ?? "",
+    closesAt: cafe.closesAt ?? "",
     is24h: cafe.is24h,
     closedDays: cafe.closedDays,
     phone: cafe.phone ?? "",
@@ -264,13 +264,22 @@ export default function AdminCafesView({
   const safePage = Math.min(page, totalPages);
   const paged = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
-  function closeDrawer() {
+  const closeDrawer = useCallback(() => {
     setDrawerMode("closed");
     setConfirmDelete(false);
     if (editParam || newParam) {
       router.replace("/admin/cafes", { scroll: false });
     }
-  }
+  }, [editParam, newParam, router]);
+
+  useEffect(() => {
+    if (drawerMode === "closed") return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeDrawer();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [closeDrawer, drawerMode]);
 
   function openCreate() {
     setEditingId(null);
@@ -300,7 +309,10 @@ export default function AdminCafesView({
   }
 
   async function handleGeocode() {
-    const q = [form.name, form.addressLine, form.city].filter(Boolean).join(", ");
+    const q = [form.name, form.addressLine, form.city]
+      .filter(Boolean)
+      .join(", ")
+      .slice(0, 160);
     if (q.trim().length < 2) return;
     setGeocoding(true);
     setFeedback(null);
@@ -346,6 +358,67 @@ export default function AdminCafesView({
       return;
     }
 
+    const parseOptionalNum = (
+      raw: string,
+      label: string,
+      opts?: { integer?: boolean; min?: number; max?: number },
+    ): { ok: true; value: number | null } | { ok: false; error: string } => {
+      const trimmed = raw.trim();
+      if (!trimmed) return { ok: true, value: null };
+      const num = Number(trimmed);
+      if (!Number.isFinite(num)) {
+        return { ok: false, error: `${label} must be a valid number.` };
+      }
+      if (opts?.integer && !Number.isInteger(num)) {
+        return { ok: false, error: `${label} must be a whole number.` };
+      }
+      if (opts?.min !== undefined && num < opts.min) {
+        return { ok: false, error: `${label} must be at least ${opts.min}.` };
+      }
+      if (opts?.max !== undefined && num > opts.max) {
+        return { ok: false, error: `${label} must be at most ${opts.max}.` };
+      }
+      return { ok: true, value: num };
+    };
+
+    const cheapestDrinkRes = parseOptionalNum(form.cheapestDrink, "Cheapest drink", { min: 0, max: 50000 });
+    const avgDrinkRes = parseOptionalNum(form.avgDrink, "Average drink", { min: 0, max: 50000 });
+    const wifiRes = parseOptionalNum(form.wifiMbps, "Wi-Fi speed", { min: 0, max: 10000 });
+    const timeLimitRes = parseOptionalNum(form.timeLimitMins, "Time limit", { integer: true, min: 0, max: 1440 });
+    const minSpendRes = parseOptionalNum(form.minSpend, "Minimum spend", { min: 0, max: 50000 });
+    const seatsRes = parseOptionalNum(form.seats, "Seats", { integer: true, min: 0, max: 2000 });
+    const confirmationsRes = parseOptionalNum(form.confirmations, "Confirmations", { integer: true, min: 0, max: 100000 });
+    const priceBandNum = Number(form.priceBand);
+
+    if (
+      !cheapestDrinkRes.ok ||
+      !avgDrinkRes.ok ||
+      !wifiRes.ok ||
+      !timeLimitRes.ok ||
+      !minSpendRes.ok ||
+      !seatsRes.ok ||
+      !confirmationsRes.ok
+    ) {
+      const firstErr =
+        (!cheapestDrinkRes.ok && cheapestDrinkRes.error) ||
+        (!avgDrinkRes.ok && avgDrinkRes.error) ||
+        (!wifiRes.ok && wifiRes.error) ||
+        (!timeLimitRes.ok && timeLimitRes.error) ||
+        (!minSpendRes.ok && minSpendRes.error) ||
+        (!seatsRes.ok && seatsRes.error) ||
+        (!confirmationsRes.ok && confirmationsRes.error) ||
+        "Check numeric fields and try again.";
+      setFeedback({ tone: "error", text: firstErr });
+      setSaving(false);
+      return;
+    }
+
+    if (!Number.isInteger(priceBandNum) || priceBandNum < 1 || priceBandNum > 4) {
+      setFeedback({ tone: "error", text: "Price band must be between 1 and 4." });
+      setSaving(false);
+      return;
+    }
+
     const payload = {
       name: form.name,
       slug: form.slug,
@@ -356,9 +429,9 @@ export default function AdminCafesView({
       province: form.province || null,
       lat,
       lng,
-      priceBand: Number(form.priceBand) || 2,
-      cheapestDrink: form.cheapestDrink.trim() ? Number(form.cheapestDrink) : null,
-      avgDrink: form.avgDrink.trim() ? Number(form.avgDrink) : null,
+      priceBand: priceBandNum,
+      cheapestDrink: cheapestDrinkRes.value,
+      avgDrink: avgDrinkRes.value,
       opensAt: form.is24h ? null : form.opensAt || null,
       closesAt: form.is24h ? null : form.closesAt || null,
       is24h: form.is24h,
@@ -367,17 +440,17 @@ export default function AdminCafesView({
       facebookUrl: form.facebookUrl || null,
       instagramUrl: form.instagramUrl || null,
       status: form.status,
-      confirmations: Number(form.confirmations) || 0,
-      wifiMbps: form.wifiMbps.trim() ? Number(form.wifiMbps) : null,
+      confirmations: confirmationsRes.value ?? 0,
+      wifiMbps: wifiRes.value,
       outletCoverage: form.outletCoverage,
       noiseLevel: form.noiseLevel,
       aircon: form.aircon,
       laptopPolicy: form.laptopPolicy,
-      timeLimitMins: form.timeLimitMins.trim() ? Number(form.timeLimitMins) : null,
-      minSpend: form.minSpend.trim() ? Number(form.minSpend) : null,
+      timeLimitMins: timeLimitRes.value,
+      minSpend: minSpendRes.value,
       studentDiscount: form.studentDiscount,
       gcash: form.gcash,
-      seats: Number(form.seats) || 0,
+      seats: seatsRes.value ?? 0,
       tags: form.tags
         .split(",")
         .map((t) => t.trim())
@@ -811,33 +884,36 @@ export default function AdminCafesView({
               {drawerTab === "details" && (
                 <div className="grid gap-3.5 sm:grid-cols-2">
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <label htmlFor="cafe-name" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                       Café name *
                     </label>
                     <input
+                      id="cafe-name"
                       value={form.name}
                       onChange={(e) => setForm({ ...form, name: e.target.value })}
-                      className="h-9 w-full rounded-lg border border-espresso/18 px-3 text-xs outline-none focus:border-caramel"
+                      className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-3 text-xs text-espresso outline-none focus:border-caramel"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <label htmlFor="cafe-slug" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                       URL slug (auto-generated if blank)
                     </label>
                     <input
+                      id="cafe-slug"
                       value={form.slug}
                       onChange={(e) =>
                         setForm({ ...form, slug: e.target.value.toLowerCase() })
                       }
                       placeholder="kape-kalye-makati"
-                      className="h-9 w-full rounded-lg border border-espresso/18 px-3 font-mono text-xs outline-none focus:border-caramel"
+                      className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-3 font-mono text-xs text-espresso outline-none focus:border-caramel"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <label htmlFor="cafe-status" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                       Status
                     </label>
                     <select
+                      id="cafe-status"
                       value={form.status}
                       onChange={(e) =>
                         setForm({
@@ -845,7 +921,7 @@ export default function AdminCafesView({
                           status: e.target.value as AdminCafeItem["status"],
                         })
                       }
-                      className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-2.5 text-xs outline-none focus:border-caramel"
+                      className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-2.5 text-xs text-espresso outline-none focus:border-caramel"
                     >
                       {CAFE_STATUSES.map((st) => (
                         <option key={st} value={st}>
@@ -855,100 +931,108 @@ export default function AdminCafesView({
                     </select>
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <label htmlFor="cafe-address" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                       Street address *
                     </label>
                     <input
+                      id="cafe-address"
                       value={form.addressLine}
                       onChange={(e) =>
                         setForm({ ...form, addressLine: e.target.value })
                       }
-                      className="h-9 w-full rounded-lg border border-espresso/18 px-3 text-xs outline-none focus:border-caramel"
+                      className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-3 text-xs text-espresso outline-none focus:border-caramel"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <label htmlFor="cafe-barangay" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                       Neighborhood / Barangay
                     </label>
                     <input
+                      id="cafe-barangay"
                       value={form.barangay}
                       onChange={(e) =>
                         setForm({ ...form, barangay: e.target.value })
                       }
-                      className="h-9 w-full rounded-lg border border-espresso/18 px-3 text-xs outline-none focus:border-caramel"
+                      className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-3 text-xs text-espresso outline-none focus:border-caramel"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <label htmlFor="cafe-city" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                       City / Municipality *
                     </label>
                     <input
+                      id="cafe-city"
                       value={form.city}
                       onChange={(e) => setForm({ ...form, city: e.target.value })}
-                      className="h-9 w-full rounded-lg border border-espresso/18 px-3 text-xs outline-none focus:border-caramel"
+                      className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-3 text-xs text-espresso outline-none focus:border-caramel"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <label htmlFor="cafe-province" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                       Province / Region
                     </label>
                     <input
+                      id="cafe-province"
                       value={form.province}
                       onChange={(e) =>
                         setForm({ ...form, province: e.target.value })
                       }
-                      className="h-9 w-full rounded-lg border border-espresso/18 px-3 text-xs outline-none focus:border-caramel"
+                      className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-3 text-xs text-espresso outline-none focus:border-caramel"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <label htmlFor="cafe-phone" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                       Phone
                     </label>
                     <input
+                      id="cafe-phone"
                       value={form.phone}
                       onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                      className="h-9 w-full rounded-lg border border-espresso/18 px-3 text-xs outline-none focus:border-caramel"
+                      className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-3 text-xs text-espresso outline-none focus:border-caramel"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <label htmlFor="cafe-fb" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                       Facebook URL
                     </label>
                     <input
+                      id="cafe-fb"
                       type="url"
                       value={form.facebookUrl}
                       onChange={(e) =>
                         setForm({ ...form, facebookUrl: e.target.value })
                       }
                       placeholder="https://facebook.com/..."
-                      className="h-9 w-full rounded-lg border border-espresso/18 px-3 text-xs outline-none focus:border-caramel"
+                      className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-3 text-xs text-espresso outline-none focus:border-caramel"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <label htmlFor="cafe-ig" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                       Instagram URL
                     </label>
                     <input
+                      id="cafe-ig"
                       type="url"
                       value={form.instagramUrl}
                       onChange={(e) =>
                         setForm({ ...form, instagramUrl: e.target.value })
                       }
                       placeholder="https://instagram.com/..."
-                      className="h-9 w-full rounded-lg border border-espresso/18 px-3 text-xs outline-none focus:border-caramel"
+                      className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-3 text-xs text-espresso outline-none focus:border-caramel"
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <label htmlFor="cafe-desc" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                       Description
                     </label>
                     <textarea
+                      id="cafe-desc"
                       rows={3}
                       value={form.description}
                       onChange={(e) =>
                         setForm({ ...form, description: e.target.value })
                       }
-                      className="w-full rounded-lg border border-espresso/18 px-3 py-2 text-xs outline-none focus:border-caramel"
+                      className="w-full rounded-lg border border-espresso/18 bg-white px-3 py-2 text-xs text-espresso outline-none focus:border-caramel"
                     />
                   </div>
 
@@ -971,31 +1055,33 @@ export default function AdminCafesView({
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-3">
                       <div>
-                        <label className="mb-1 block text-[11px] font-medium text-espresso/65">
+                        <label htmlFor="cafe-opens" className="mb-1 block text-[11px] font-medium text-espresso/65">
                           Opens at
                         </label>
                         <input
+                          id="cafe-opens"
                           type="time"
                           disabled={form.is24h}
                           value={form.opensAt}
                           onChange={(e) =>
                             setForm({ ...form, opensAt: e.target.value })
                           }
-                          className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-2.5 font-mono text-xs disabled:opacity-50"
+                          className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-2.5 font-mono text-xs text-espresso disabled:opacity-50"
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-[11px] font-medium text-espresso/65">
+                        <label htmlFor="cafe-closes" className="mb-1 block text-[11px] font-medium text-espresso/65">
                           Closes at
                         </label>
                         <input
+                          id="cafe-closes"
                           type="time"
                           disabled={form.is24h}
                           value={form.closesAt}
                           onChange={(e) =>
                             setForm({ ...form, closesAt: e.target.value })
                           }
-                          className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-2.5 font-mono text-xs disabled:opacity-50"
+                          className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-2.5 font-mono text-xs text-espresso disabled:opacity-50"
                         />
                       </div>
                     </div>
@@ -1064,23 +1150,25 @@ export default function AdminCafesView({
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-3">
                       <div>
-                        <label className="mb-1 block text-[11px] font-medium text-espresso/65">
+                        <label htmlFor="cafe-lat" className="mb-1 block text-[11px] font-medium text-espresso/65">
                           Latitude *
                         </label>
                         <input
+                          id="cafe-lat"
                           value={form.lat}
                           onChange={(e) => setForm({ ...form, lat: e.target.value })}
-                          className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-3 font-mono text-xs outline-none focus:border-caramel"
+                          className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-3 font-mono text-xs text-espresso outline-none focus:border-caramel"
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-[11px] font-medium text-espresso/65">
+                        <label htmlFor="cafe-lng" className="mb-1 block text-[11px] font-medium text-espresso/65">
                           Longitude *
                         </label>
                         <input
+                          id="cafe-lng"
                           value={form.lng}
                           onChange={(e) => setForm({ ...form, lng: e.target.value })}
-                          className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-3 font-mono text-xs outline-none focus:border-caramel"
+                          className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-3 font-mono text-xs text-espresso outline-none focus:border-caramel"
                         />
                       </div>
                     </div>
@@ -1089,23 +1177,25 @@ export default function AdminCafesView({
                   {/* Specs grid */}
                   <div className="grid gap-3.5 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                      <label htmlFor="cafe-wifi" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                         Wi-Fi speed (Mbps)
                       </label>
                       <input
+                        id="cafe-wifi"
                         type="number"
                         value={form.wifiMbps}
                         onChange={(e) =>
                           setForm({ ...form, wifiMbps: e.target.value })
                         }
-                        className="h-9 w-full rounded-lg border border-espresso/18 px-3 text-xs outline-none focus:border-caramel"
+                        className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-3 text-xs text-espresso outline-none focus:border-caramel"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                      <label htmlFor="cafe-outlets" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                         Power outlets
                       </label>
                       <select
+                        id="cafe-outlets"
                         value={form.outletCoverage}
                         onChange={(e) =>
                           setForm({
@@ -1116,7 +1206,7 @@ export default function AdminCafesView({
                               | "most",
                           })
                         }
-                        className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-2.5 text-xs outline-none focus:border-caramel"
+                        className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-2.5 text-xs text-espresso outline-none focus:border-caramel"
                       >
                         <option value="none">None</option>
                         <option value="some">Some seats</option>
@@ -1124,10 +1214,11 @@ export default function AdminCafesView({
                       </select>
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                      <label htmlFor="cafe-noise" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                         Noise level
                       </label>
                       <select
+                        id="cafe-noise"
                         value={form.noiseLevel}
                         onChange={(e) =>
                           setForm({
@@ -1138,7 +1229,7 @@ export default function AdminCafesView({
                               | "lively",
                           })
                         }
-                        className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-2.5 text-xs outline-none focus:border-caramel"
+                        className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-2.5 text-xs text-espresso outline-none focus:border-caramel"
                       >
                         <option value="quiet">Quiet</option>
                         <option value="moderate">Moderate</option>
@@ -1146,10 +1237,11 @@ export default function AdminCafesView({
                       </select>
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                      <label htmlFor="cafe-policy" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                         Laptop policy
                       </label>
                       <select
+                        id="cafe-policy"
                         value={form.laptopPolicy}
                         onChange={(e) =>
                           setForm({
@@ -1160,7 +1252,7 @@ export default function AdminCafesView({
                               | "discouraged",
                           })
                         }
-                        className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-2.5 text-xs outline-none focus:border-caramel"
+                        className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-2.5 text-xs text-espresso outline-none focus:border-caramel"
                       >
                         <option value="welcome">Welcome</option>
                         <option value="limited">Limited</option>
@@ -1168,15 +1260,16 @@ export default function AdminCafesView({
                       </select>
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                      <label htmlFor="cafe-price-band" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                         Price band (1–4)
                       </label>
                       <select
+                        id="cafe-price-band"
                         value={form.priceBand}
                         onChange={(e) =>
                           setForm({ ...form, priceBand: e.target.value })
                         }
-                        className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-2.5 text-xs outline-none focus:border-caramel"
+                        className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-2.5 text-xs text-espresso outline-none focus:border-caramel"
                       >
                         <option value="1">₱ (Budget)</option>
                         <option value="2">₱₱ (Moderate)</option>
@@ -1185,66 +1278,71 @@ export default function AdminCafesView({
                       </select>
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                      <label htmlFor="cafe-seats" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                         Seats capacity
                       </label>
                       <input
+                        id="cafe-seats"
                         type="number"
                         value={form.seats}
                         onChange={(e) => setForm({ ...form, seats: e.target.value })}
-                        className="h-9 w-full rounded-lg border border-espresso/18 px-3 text-xs outline-none focus:border-caramel"
+                        className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-3 text-xs text-espresso outline-none focus:border-caramel"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                      <label htmlFor="cafe-cheapest" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                         Cheapest drink (₱)
                       </label>
                       <input
+                        id="cafe-cheapest"
                         type="number"
                         value={form.cheapestDrink}
                         onChange={(e) =>
                           setForm({ ...form, cheapestDrink: e.target.value })
                         }
-                        className="h-9 w-full rounded-lg border border-espresso/18 px-3 text-xs outline-none focus:border-caramel"
+                        className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-3 text-xs text-espresso outline-none focus:border-caramel"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                      <label htmlFor="cafe-avg" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                         Average drink (₱)
                       </label>
                       <input
+                        id="cafe-avg"
                         type="number"
                         value={form.avgDrink}
                         onChange={(e) =>
                           setForm({ ...form, avgDrink: e.target.value })
                         }
-                        className="h-9 w-full rounded-lg border border-espresso/18 px-3 text-xs outline-none focus:border-caramel"
+                        className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-3 text-xs text-espresso outline-none focus:border-caramel"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                      <label htmlFor="cafe-timelimit" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                         Time limit (mins, blank = none)
                       </label>
                       <input
+                        id="cafe-timelimit"
                         type="number"
                         value={form.timeLimitMins}
                         onChange={(e) =>
                           setForm({ ...form, timeLimitMins: e.target.value })
                         }
-                        className="h-9 w-full rounded-lg border border-espresso/18 px-3 text-xs outline-none focus:border-caramel"
+                        className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-3 text-xs text-espresso outline-none focus:border-caramel"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                      <label htmlFor="cafe-minspend" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                         Min spend (₱, blank = none)
                       </label>
                       <input
+                        id="cafe-minspend"
                         type="number"
                         value={form.minSpend}
                         onChange={(e) =>
                           setForm({ ...form, minSpend: e.target.value })
                         }
-                        className="h-9 w-full rounded-lg border border-espresso/18 px-3 text-xs outline-none focus:border-caramel"
+                        className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-3 text-xs text-espresso outline-none focus:border-caramel"
                       />
                     </div>
                     <div className="flex flex-wrap items-center gap-4 pt-1 sm:col-span-2">
@@ -1283,27 +1381,29 @@ export default function AdminCafesView({
                       </label>
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                      <label htmlFor="cafe-tags" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                         Tags (comma-separated)
                       </label>
                       <input
+                        id="cafe-tags"
                         value={form.tags}
                         onChange={(e) => setForm({ ...form, tags: e.target.value })}
                         placeholder="late night, pour over, group tables"
-                        className="h-9 w-full rounded-lg border border-espresso/18 px-3 text-xs outline-none focus:border-caramel"
+                        className="h-9 w-full rounded-lg border border-espresso/18 bg-white px-3 text-xs text-espresso outline-none focus:border-caramel"
                       />
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                      <label htmlFor="cafe-commute" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                         Commute note
                       </label>
                       <textarea
+                        id="cafe-commute"
                         rows={2}
                         value={form.commuteNote}
                         onChange={(e) =>
                           setForm({ ...form, commuteNote: e.target.value })
                         }
-                        className="w-full rounded-lg border border-espresso/18 px-3 py-2 text-xs outline-none focus:border-caramel"
+                        className="w-full rounded-lg border border-espresso/18 bg-white px-3 py-2 text-xs text-espresso outline-none focus:border-caramel"
                       />
                     </div>
                   </div>

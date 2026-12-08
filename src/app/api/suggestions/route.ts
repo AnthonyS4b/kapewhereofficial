@@ -2,6 +2,31 @@ import { NextResponse } from "next/server";
 import { getServerClient } from "@/lib/supabase/server";
 import { suggestionSchema } from "@/lib/validation";
 
+const SUGGESTION_WINDOW_MS = 10 * 60_000;
+const SUGGESTION_MAX_PER_WINDOW = 10;
+const MAX_SUGGESTION_BUCKETS = 1000;
+const suggestionBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function checkSuggestionRateLimit(userId: string): boolean {
+  const now = Date.now();
+  const current = suggestionBuckets.get(userId);
+  if (current && current.resetAt > now) {
+    if (current.count >= SUGGESTION_MAX_PER_WINDOW) return false;
+    current.count += 1;
+    return true;
+  }
+  if (current) suggestionBuckets.delete(userId);
+  if (suggestionBuckets.size >= MAX_SUGGESTION_BUCKETS) {
+    const oldest = suggestionBuckets.keys().next().value;
+    if (oldest) suggestionBuckets.delete(oldest);
+  }
+  suggestionBuckets.set(userId, {
+    count: 1,
+    resetAt: now + SUGGESTION_WINDOW_MS,
+  });
+  return true;
+}
+
 export async function POST(request: Request) {
   const authSupabase = await getServerClient();
   if (!authSupabase) {
@@ -19,6 +44,13 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "Please sign in with Google before submitting a cafe suggestion." },
       { status: 401 },
+    );
+  }
+
+  if (!checkSuggestionRateLimit(user.id)) {
+    return NextResponse.json(
+      { error: "You have submitted several suggestions recently. Please wait a few minutes." },
+      { status: 429 },
     );
   }
 

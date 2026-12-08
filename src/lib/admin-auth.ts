@@ -160,7 +160,7 @@ export async function writeAuditLog(params: {
   after?: Record<string, unknown> | null;
 }): Promise<void> {
   try {
-    await params.adminClient.from("audit_log").insert({
+    const { error } = await params.adminClient.from("audit_log").insert({
       actor_id: params.actorId,
       action: params.action,
       entity: params.entity,
@@ -168,6 +168,9 @@ export async function writeAuditLog(params: {
       before: params.before ?? null,
       after: params.after ?? null,
     });
+    if (error) {
+      console.error("Failed to record admin audit log entry", error);
+    }
   } catch (err) {
     console.error("Failed to record admin audit log entry", err);
   }

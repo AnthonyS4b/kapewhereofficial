@@ -623,7 +623,12 @@ export async function loadAdminAnalyticsData(
   const profiles = profilesRes.error ? [] : (profilesRes.data ?? []);
   const suggestions = suggestionsRes.error ? [] : (suggestionsRes.data ?? []);
   const savedSpots = savedRes.error ? [] : (savedRes.data ?? []);
-  const cafes = cafesRes.error ? [] : (cafesRes.data ?? []);
+  if (cafesRes.error) {
+    console.error("Failed loading admin cafes", cafesRes.error);
+    throw new Error("Could not load cafes.");
+  }
+
+  const cafes = cafesRes.data;
 
   const cafeById = new Map(cafes.map((c) => [c.id, c]));
 
@@ -793,14 +798,17 @@ export async function loadAdminOverviewData(
 
   const [
     profilesInfo,
+    authUsers,
     cafesRes,
     pendingSuggestionsRes,
     openReportsRes,
+    openSuggestionReportsRes,
     savedCountRes,
     auditRes,
     analytics,
   ] = await Promise.all([
     safeSelectProfiles(adminClient),
+    fetchAllAuthUsers(adminClient),
     fetchAllRows<{ id: string; status: string }>((from, to) =>
       adminClient
         .from("cafes")
@@ -816,6 +824,11 @@ export async function loadAdminOverviewData(
       .from("cafe_reports")
       .select("id", { count: "exact", head: true })
       .in("status", ["open", "investigating"]),
+    adminClient
+      .from("suggestions")
+      .select("id", { count: "exact", head: true })
+      .in("type", ["edit", "closed", "duplicate"])
+      .in("status", ["pending", "needs_info"]),
     adminClient.from("saved_spots").select("spot_key", { count: "exact", head: true }),
     adminClient
       .from("audit_log")
@@ -841,10 +854,15 @@ export async function loadAdminOverviewData(
 
   const profileRows = profilesInfo.rows;
   const profileById = new Map(profileRows.map((p) => [p.id, p]));
+  const authById = new Map(authUsers.map((u) => [u.id, u]));
   const totalUsers = profileRows.length;
-  const suspendedUsers = profileRows.filter(
-    (p) => p.account_status === "suspended",
-  ).length;
+  const suspendedUsers = profileRows.filter((p) => {
+    const bannedUntil = authById.get(p.id)?.banned_until;
+    const isBannedInAuth = Boolean(
+      bannedUntil && Date.parse(bannedUntil) > nowMs,
+    );
+    return p.account_status === "suspended" || isBannedInAuth;
+  }).length;
   const activeUsers = totalUsers - suspendedUsers;
   const newUsers30d = profileRows.filter((p) => {
     const ts = Date.parse(p.created_at);
@@ -883,7 +901,11 @@ export async function loadAdminOverviewData(
       publishedCafes,
       draftCafes,
       pendingSuggestions: pendingSuggestionsRes.count ?? 0,
-      openReports: openReportsRes.error ? 0 : (openReportsRes.count ?? 0),
+      openReports:
+        (openReportsRes.error ? 0 : (openReportsRes.count ?? 0)) +
+        (openSuggestionReportsRes.error
+          ? 0
+          : (openSuggestionReportsRes.count ?? 0)),
       totalFavorites: savedCountRes.count ?? 0,
       totalViews30d: analytics.totals.views,
       totalSearches30d: analytics.totals.searches,
@@ -977,7 +999,12 @@ export async function loadAdminSuggestions(
       ),
     ]);
 
-  const suggestions = suggestionsRes.error ? [] : suggestionsRes.data;
+  if (suggestionsRes.error) {
+    console.error("Failed loading admin suggestions", suggestionsRes.error);
+    throw new Error("Could not load suggestions.");
+  }
+
+  const suggestions = suggestionsRes.data;
   const cafes = cafesRes.error ? [] : cafesRes.data;
   const profileById = new Map(profilesInfo.rows.map((p) => [p.id, p]));
   const cafeById = new Map(cafes.map((c) => [c.id, c]));
@@ -1007,7 +1034,7 @@ export async function loadAdminSuggestions(
       spotKey: null,
     })),
     ...suggestions
-      .filter((s) => s.status !== "rejected")
+      .filter((s) => s.status === "pending" || s.status === "needs_info")
       .map((s) => {
         const p = (s.payload ?? {}) as Record<string, unknown>;
         return {
@@ -1271,7 +1298,12 @@ export async function loadAdminCafes(
       ),
     ]);
 
-  const cafes = cafesRes.error ? [] : (cafesRes.data ?? []);
+  if (cafesRes.error) {
+    console.error("Failed loading admin cafes", cafesRes.error);
+    throw new Error("Could not load cafes.");
+  }
+
+  const cafes = cafesRes.data;
   const attrMap = new Map<string, Map<string, unknown>>();
   for (const row of attrsRes.error ? [] : (attrsRes.data ?? [])) {
     let map = attrMap.get(row.cafe_id);

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ChevronDown,
@@ -154,6 +154,15 @@ export default function AdminLogsView({
     );
   }, [reports, selectedReportKey]);
 
+  useEffect(() => {
+    if (!selectedReportKey) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedReportKey(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedReportKey]);
+
   const filteredReports = useMemo(() => {
     const q = reportSearch.trim().toLowerCase();
     return reports.filter((r) => {
@@ -203,6 +212,7 @@ export default function AdminLogsView({
         log.action.toLowerCase().includes(q) ||
         log.entity.toLowerCase().includes(q) ||
         (log.entityId?.toLowerCase().includes(q) ?? false) ||
+        JSON.stringify(log.before ?? {}).toLowerCase().includes(q) ||
         JSON.stringify(log.after ?? {}).toLowerCase().includes(q)
       );
     });
@@ -218,16 +228,24 @@ export default function AdminLogsView({
     safeAuditPage * AUDIT_PAGE_SIZE,
   );
 
-  async function refreshAll() {
-    const res = await fetch("/api/admin/reports", { cache: "no-store" });
-    if (!res.ok) return;
-    const payload = (await res.json()) as {
-      reports: AdminReportItem[];
-      auditLogs: AuditLogEntry[];
-    };
-    setReports(payload.reports);
-    setAuditLogs(payload.auditLogs);
-    router.refresh();
+  async function refreshAll(): Promise<boolean> {
+    try {
+      const res = await fetch("/api/admin/reports", { cache: "no-store" });
+      if (!res.ok) return false;
+      const payload = (await res.json()) as {
+        reports?: AdminReportItem[];
+        auditLogs?: AuditLogEntry[];
+      };
+      if (!Array.isArray(payload.reports) || !Array.isArray(payload.auditLogs)) {
+        return false;
+      }
+      setReports(payload.reports);
+      setAuditLogs(payload.auditLogs);
+      router.refresh();
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   function openReport(report: AdminReportItem) {
@@ -262,10 +280,12 @@ export default function AdminLogsView({
         throw new Error(payload?.error || "Could not update report status.");
       }
 
-      await refreshAll();
+      const refreshed = await refreshAll();
       setFeedback({
-        tone: "ok",
-        text: `Report marked as ${status}.`,
+        tone: refreshed ? "ok" : "error",
+        text: refreshed
+          ? `Report marked as ${status}.`
+          : "Report status saved, but refreshing the table failed. Click Refresh to sync.",
       });
     } catch (err) {
       setFeedback({

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   Bookmark,
@@ -100,6 +100,15 @@ export default function AdminUsersView({
     [selectedId, users],
   );
 
+  useEffect(() => {
+    if (!selectedId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedId(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedId]);
+
   const stats = useMemo(() => {
     const active = users.filter((u) => u.accountStatus === "active").length;
     const suspended = users.length - active;
@@ -135,12 +144,18 @@ export default function AdminUsersView({
     safePage * PAGE_SIZE,
   );
 
-  async function refreshUsers() {
-    const res = await fetch("/api/admin/users", { cache: "no-store" });
-    if (!res.ok) return;
-    const payload = (await res.json()) as { users: AdminUserItem[] };
-    setUsers(payload.users);
-    router.refresh();
+  async function refreshUsers(): Promise<boolean> {
+    try {
+      const res = await fetch("/api/admin/users", { cache: "no-store" });
+      if (!res.ok) return false;
+      const payload = (await res.json()) as { users?: AdminUserItem[] };
+      if (!Array.isArray(payload.users)) return false;
+      setUsers(payload.users);
+      router.refresh();
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   async function handleAccountAction(
@@ -169,13 +184,14 @@ export default function AdminUsersView({
       }
 
       setSuspendReason("");
-      await refreshUsers();
+      const refreshed = await refreshUsers();
       setFeedback({
-        tone: "ok",
-        text:
-          action === "suspend"
+        tone: refreshed ? "ok" : "error",
+        text: refreshed
+          ? action === "suspend"
             ? `${user.displayName} has been suspended and blocked from signing in.`
-            : `${user.displayName}'s account has been reactivated.`,
+            : `${user.displayName}'s account has been reactivated.`
+          : "Account updated, but refreshing the list failed. Click Refresh to view the latest status.",
       });
     } catch (err) {
       setFeedback({

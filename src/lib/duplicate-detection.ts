@@ -60,13 +60,17 @@ function normalizeText(raw: string): string {
     .trim();
 }
 
-function tokenize(raw: string): Set<string> {
+function meaningfulTokens(raw: string): string[] {
   const normalized = normalizeText(raw);
-  if (!normalized) return new Set();
-  const tokens = normalized
+  if (!normalized) return [];
+  return normalized
     .split(" ")
     .filter((token) => token.length >= 2 && !STOP_WORDS.has(token));
-  return new Set(tokens.length > 0 ? tokens : normalized.split(" "));
+}
+
+function tokenize(raw: string): Set<string> {
+  const tokens = meaningfulTokens(raw);
+  return new Set(tokens);
 }
 
 function jaccard(a: Set<string>, b: Set<string>): number {
@@ -80,8 +84,8 @@ function jaccard(a: Set<string>, b: Set<string>): number {
 }
 
 /**
- * Scores a submission against existing cafes and peer suggestions to surface
- * likely duplicate listings before an admin publishes them.
+ * Scores a submission against existing cafes and open peer suggestions to
+ * surface likely duplicate listings before an admin publishes them.
  */
 export function findDuplicateMatches(
   target: {
@@ -97,7 +101,9 @@ export function findDuplicateMatches(
   candidates: DuplicateCandidate[],
 ): DuplicateMatch[] {
   const targetName = normalizeText(target.name);
-  const targetNameTokens = tokenize(target.name);
+  const targetMeaningful = meaningfulTokens(target.name);
+  const targetMeaningfulStr = targetMeaningful.join(" ");
+  const targetNameTokens = new Set(targetMeaningful);
   const targetAddrTokens = tokenize(target.address);
   const targetCity = normalizeText(target.city);
 
@@ -113,11 +119,12 @@ export function findDuplicateMatches(
     let score = 0;
     const reasons: string[] = [];
 
-    if (
+    const sameSpotKey = Boolean(
       target.spotKey &&
-      cand.spotKey &&
-      target.spotKey.toLowerCase() === cand.spotKey.toLowerCase()
-    ) {
+        cand.spotKey &&
+        target.spotKey.toLowerCase() === cand.spotKey.toLowerCase(),
+    );
+    if (sameSpotKey) {
       score += 90;
       reasons.push("Same OSM spot key");
     }
@@ -134,60 +141,91 @@ export function findDuplicateMatches(
         { lat: cand.lat, lng: cand.lng },
       );
       distanceMeters = Math.round(km * 1000);
-
-      if (distanceMeters <= 80) {
-        score += 55;
-        reasons.push(`${distanceMeters}m away`);
-      } else if (distanceMeters <= 200) {
-        score += 35;
-        reasons.push(`${distanceMeters}m away`);
-      } else if (distanceMeters <= 450) {
-        score += 15;
-        reasons.push(`${distanceMeters}m away`);
-      }
     }
 
+    const candCity = normalizeText(cand.city);
+    const sameCity = Boolean(targetCity && candCity && targetCity === candCity);
+    const differentCity = Boolean(
+      targetCity && candCity && targetCity !== candCity,
+    );
+
+    // If coordinates prove they are > 1.5 km apart (and not the same OSM spot key),
+    // treat them as separate branches rather than duplicates (e.g. Starbucks branches).
+    if (!sameSpotKey && distanceMeters !== null && distanceMeters > 1500) {
+      continue;
+    }
+
+    // If no coordinates exist and the cities explicitly differ, skip chain false positives.
+    if (!sameSpotKey && distanceMeters === null && differentCity) {
+      continue;
+    }
+
+    // Name similarity (excluding stop words like "cafe"/"coffee").
     const candName = normalizeText(cand.name);
+    const candMeaningful = meaningfulTokens(cand.name);
+    const candMeaningfulStr = candMeaningful.join(" ");
+    const candNameTokens = new Set(candMeaningful);
+    let nameScore = 0;
+
     if (targetName && candName) {
       if (targetName === candName) {
-        score += 55;
+        // Exact name alone is strong only when in the same area/city or without conflicting distance.
+        nameScore = 50;
         reasons.push("Exact name match");
       } else if (
-        targetName.length >= 4 &&
-        candName.length >= 4 &&
-        (targetName.includes(candName) || candName.includes(targetName))
+        targetMeaningfulStr.length >= 4 &&
+        candMeaningfulStr.length >= 4 &&
+        (targetMeaningfulStr.includes(candMeaningfulStr) ||
+          candMeaningfulStr.includes(targetMeaningfulStr))
       ) {
-        score += 40;
+        nameScore = 38;
         reasons.push("Similar name");
       } else {
-        const nameOverlap = jaccard(targetNameTokens, tokenize(cand.name));
+        const nameOverlap = jaccard(targetNameTokens, candNameTokens);
         if (nameOverlap >= 0.6) {
-          score += 38;
+          nameScore = 36;
           reasons.push("High name token overlap");
         } else if (nameOverlap >= 0.4) {
-          score += 22;
+          nameScore = 22;
           reasons.push("Partial name overlap");
         }
       }
     }
+    score += nameScore;
+
+    // Proximity bonus: never flag unrelated cafes inside the same mall/building on distance alone.
+    if (distanceMeters !== null) {
+      if (distanceMeters <= 80) {
+        score += 35;
+        reasons.push(`${distanceMeters}m away`);
+      } else if (distanceMeters <= 200) {
+        score += 25;
+        reasons.push(`${distanceMeters}m away`);
+      } else if (distanceMeters <= 450) {
+        score += 12;
+        reasons.push(`${distanceMeters}m away`);
+      }
+    }
 
     const addrOverlap = jaccard(targetAddrTokens, tokenize(cand.address));
-    const candCity = normalizeText(cand.city);
-    const sameCity = Boolean(targetCity && candCity && targetCity === candCity);
-
     if (addrOverlap >= 0.5) {
-      score += 30;
+      score += 24;
       reasons.push("Matching street address");
     } else if (addrOverlap >= 0.3 && sameCity) {
-      score += 18;
+      score += 14;
       reasons.push("Same area & street keywords");
-    } else if (sameCity && score >= 35) {
+    } else if (sameCity && nameScore >= 36) {
       score += 10;
       reasons.push("Same city");
     }
 
-    // Require strong combined evidence so unrelated cafes in the same city aren't flagged.
-    if (score >= 55) {
+    // Require either the same OSM spot key OR meaningful name similarity combined with location evidence.
+    const hasLocationSupport =
+      (distanceMeters !== null && distanceMeters <= 450) ||
+      addrOverlap >= 0.3 ||
+      sameCity;
+
+    if (sameSpotKey || (nameScore >= 22 && hasLocationSupport && score >= 58)) {
       matches.push({
         id: cand.id,
         kind: cand.kind,

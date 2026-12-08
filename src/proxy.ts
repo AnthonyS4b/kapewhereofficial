@@ -26,9 +26,19 @@ function passesDeveloperAllowlist(userId: string, email: string | null): boolean
   return true;
 }
 
-function denyAdminRequest(request: NextRequest, isAdminApi: boolean): NextResponse {
+function copyResponseCookies(source: NextResponse, target: NextResponse) {
+  for (const cookie of source.cookies.getAll()) {
+    target.cookies.set(cookie);
+  }
+}
+
+function denyAdminRequest(
+  request: NextRequest,
+  isAdminApi: boolean,
+  sourceResponse?: NextResponse,
+): NextResponse {
   if (isAdminApi) {
-    return NextResponse.json(
+    const denied = NextResponse.json(
       { error: "Not found." },
       {
         status: 404,
@@ -38,6 +48,8 @@ function denyAdminRequest(request: NextRequest, isAdminApi: boolean): NextRespon
         },
       },
     );
+    if (sourceResponse) copyResponseCookies(sourceResponse, denied);
+    return denied;
   }
 
   // Rewrite to an unmatched internal path so Next.js serves the standard public 404 page
@@ -45,6 +57,7 @@ function denyAdminRequest(request: NextRequest, isAdminApi: boolean): NextRespon
   const rewrite = NextResponse.rewrite(new URL("/__not-found__", request.url));
   rewrite.headers.set("Cache-Control", "no-store");
   rewrite.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+  if (sourceResponse) copyResponseCookies(sourceResponse, rewrite);
   return rewrite;
 }
 
@@ -176,11 +189,11 @@ export async function proxy(request: NextRequest) {
 
   if (isAdminRoute) {
     if (authError || !user) {
-      return denyAdminRequest(request, isAdminApi);
+      return denyAdminRequest(request, isAdminApi, response);
     }
 
     if (!passesDeveloperAllowlist(user.id, user.email ?? null)) {
-      return denyAdminRequest(request, isAdminApi);
+      return denyAdminRequest(request, isAdminApi, response);
     }
 
     let role: string | null = null;
@@ -205,7 +218,7 @@ export async function proxy(request: NextRequest) {
     }
 
     if (role !== "admin" || accountStatus !== "active") {
-      return denyAdminRequest(request, isAdminApi);
+      return denyAdminRequest(request, isAdminApi, response);
     }
 
     response.headers.set("Cache-Control", "no-store");

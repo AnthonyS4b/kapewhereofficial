@@ -143,8 +143,14 @@ export default function AdminAnalyticsView({
     );
   }, [data.searchedLocations, locationQuery]);
 
-  const maxLocationCount = data.searchedLocations[0]?.count ?? 1;
-  const maxCityCount = data.cityBreakdown[0]?.count ?? 1;
+  const maxLocationCount = Math.max(
+    1,
+    ...data.searchedLocations.map((l) => l.count),
+  );
+  const maxCityCount = Math.max(
+    1,
+    ...data.cityBreakdown.map((c) => c.count),
+  );
 
   return (
     <div className="space-y-6">
@@ -544,13 +550,13 @@ export default function AdminAnalyticsView({
         ) : (
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {data.cityBreakdown.map((item) => {
-              const widthPct = Math.max(
-                8,
-                Math.round((item.count / maxCityCount) * 100),
+              const widthPct = Math.min(
+                100,
+                Math.max(8, Math.round((item.count / maxCityCount) * 100)),
               );
               const publishedPct =
                 item.count > 0
-                  ? Math.round((item.published / item.count) * 100)
+                  ? Math.min(100, Math.round((item.published / item.count) * 100))
                   : 0;
               return (
                 <div

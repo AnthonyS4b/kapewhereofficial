@@ -52,7 +52,15 @@ export async function PATCH(
     .eq("id", id)
     .maybeSingle();
 
-  if (fetchErr || !existing) {
+  if (fetchErr) {
+    console.error("Admin cafe lookup error before update", fetchErr);
+    return NextResponse.json(
+      { error: "Could not load café." },
+      { status: 500 },
+    );
+  }
+
+  if (!existing) {
     return NextResponse.json({ error: "Cafe not found." }, { status: 404 });
   }
 
@@ -102,8 +110,8 @@ export async function PATCH(
     tags: data.tags,
     menuHighlights: [],
     commuteNote: data.commuteNote ?? "",
-    toneFrom: data.toneFrom,
-    toneTo: data.toneTo,
+    toneFrom: data.toneFrom ?? "#f3d9b1",
+    toneTo: data.toneTo ?? "#d99a5b",
     verifiedAt: new Date().toISOString(),
     confirmations: data.confirmations,
   };
@@ -164,8 +172,8 @@ export async function PATCH(
     { key: "seats", value: data.seats },
     { key: "tags", value: data.tags },
     { key: "commute_note", value: data.commuteNote ?? "" },
-    { key: "tone_from", value: data.toneFrom },
-    { key: "tone_to", value: data.toneTo },
+    ...(data.toneFrom ? [{ key: "tone_from", value: data.toneFrom }] : []),
+    ...(data.toneTo ? [{ key: "tone_to", value: data.toneTo }] : []),
   ].map((item) => ({
     cafe_id: id,
     key: item.key,
@@ -199,16 +207,31 @@ export async function PATCH(
     }
   }
 
-  await adminClient
+  const { error: attrUpsertErr } = await adminClient
     .from("cafe_attributes")
     .upsert(upsertAttrs, { onConflict: "cafe_id,key" });
 
+  if (attrUpsertErr) {
+    console.error("Admin cafe attribute upsert error", attrUpsertErr);
+    return NextResponse.json(
+      { error: "Café details saved, but updating work specs failed." },
+      { status: 500 },
+    );
+  }
+
   if (keysToDelete.length > 0) {
-    await adminClient
+    const { error: attrDelErr } = await adminClient
       .from("cafe_attributes")
       .delete()
       .eq("cafe_id", id)
       .in("key", keysToDelete);
+    if (attrDelErr) {
+      console.error("Admin cafe attribute cleanup error", attrDelErr);
+      return NextResponse.json(
+        { error: "Café details saved, but clearing old work specs failed." },
+        { status: 500 },
+      );
+    }
   }
 
   revalidateCafeCatalog(existing.slug);

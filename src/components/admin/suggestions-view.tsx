@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   Check,
@@ -176,6 +176,15 @@ export default function AdminSuggestionsView({
     [activeId, items],
   );
 
+  useEffect(() => {
+    if (!activeId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setActiveId(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeId]);
+
   const counts = useMemo(() => {
     let pending = 0;
     let needsInfo = 0;
@@ -187,10 +196,17 @@ export default function AdminSuggestionsView({
       else if (s.status === "needs_info") needsInfo += 1;
       else if (s.status === "approved") approved += 1;
       else if (s.status === "rejected") rejected += 1;
-      if (s.duplicates.length > 0 && s.status !== "rejected") duplicates += 1;
+
+      const matchesActiveStatus =
+        statusFilter === "all" || s.status === statusFilter;
+      const matchesActiveType =
+        typeFilter === "all" || s.type === typeFilter;
+      if (matchesActiveStatus && matchesActiveType && s.duplicates.length > 0) {
+        duplicates += 1;
+      }
     }
     return { pending, needsInfo, approved, rejected, duplicates };
-  }, [items]);
+  }, [items, statusFilter, typeFilter]);
 
   const filtered = useMemo(() => {
     const needle = search.trim().toLowerCase();
@@ -236,7 +252,10 @@ export default function AdminSuggestionsView({
 
   async function handleGeocode() {
     if (!form) return;
-    const query = [form.name, form.addressLine, form.city].filter(Boolean).join(", ");
+    const query = [form.name, form.addressLine, form.city]
+      .filter(Boolean)
+      .join(", ")
+      .slice(0, 160);
     if (query.trim().length < 2) return;
     setGeocoding(true);
     setFeedback(null);
@@ -855,10 +874,14 @@ export default function AdminSuggestionsView({
                   )}
 
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <label
+                      htmlFor="sug-mod-note-simple"
+                      className="mb-1 block text-[11px] font-semibold text-espresso/70"
+                    >
                       Moderator note (visible to contributor on My Account)
                     </label>
                     <textarea
+                      id="sug-mod-note-simple"
                       rows={2}
                       value={form.adminNote}
                       onChange={(e) =>
@@ -903,10 +926,11 @@ export default function AdminSuggestionsView({
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <label htmlFor="sug-name" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                       Café name
                     </label>
                     <input
+                      id="sug-name"
                       value={form.name}
                       onChange={(e) =>
                         setForm((prev) => prev && { ...prev, name: e.target.value })
@@ -915,10 +939,11 @@ export default function AdminSuggestionsView({
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <label htmlFor="sug-address" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                       Street address
                     </label>
                     <input
+                      id="sug-address"
                       value={form.addressLine}
                       onChange={(e) =>
                         setForm((prev) =>
@@ -929,10 +954,11 @@ export default function AdminSuggestionsView({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <label htmlFor="sug-city" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                       City / municipality
                     </label>
                     <input
+                      id="sug-city"
                       value={form.city}
                       onChange={(e) =>
                         setForm((prev) => prev && { ...prev, city: e.target.value })
@@ -941,10 +967,11 @@ export default function AdminSuggestionsView({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <label htmlFor="sug-barangay" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                       Barangay / neighborhood
                     </label>
                     <input
+                      id="sug-barangay"
                       value={form.barangay}
                       onChange={(e) =>
                         setForm((prev) =>
@@ -955,10 +982,11 @@ export default function AdminSuggestionsView({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <label htmlFor="sug-lat" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                       Latitude
                     </label>
                     <input
+                      id="sug-lat"
                       value={form.lat}
                       onChange={(e) =>
                         setForm((prev) => prev && { ...prev, lat: e.target.value })
@@ -968,10 +996,11 @@ export default function AdminSuggestionsView({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <label htmlFor="sug-lng" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                       Longitude
                     </label>
                     <input
+                      id="sug-lng"
                       value={form.lng}
                       onChange={(e) =>
                         setForm((prev) => prev && { ...prev, lng: e.target.value })
@@ -981,10 +1010,11 @@ export default function AdminSuggestionsView({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <label htmlFor="sug-wifi" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                       Wi-Fi (Mbps)
                     </label>
                     <input
+                      id="sug-wifi"
                       type="number"
                       value={form.wifiMbps}
                       onChange={(e) =>
@@ -996,10 +1026,11 @@ export default function AdminSuggestionsView({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <label htmlFor="sug-outlets" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                       Power outlets
                     </label>
                     <select
+                      id="sug-outlets"
                       value={form.outletCoverage}
                       onChange={(e) =>
                         setForm(
@@ -1021,10 +1052,11 @@ export default function AdminSuggestionsView({
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <label htmlFor="sug-noise" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                       Noise level
                     </label>
                     <select
+                      id="sug-noise"
                       value={form.noiseLevel}
                       onChange={(e) =>
                         setForm(
@@ -1046,11 +1078,12 @@ export default function AdminSuggestionsView({
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <span className="mb-1 block text-[11px] font-semibold text-espresso/70">
                       Opens / closes
-                    </label>
+                    </span>
                     <div className="flex items-center gap-1.5">
                       <input
+                        aria-label="Opening time"
                         type="time"
                         disabled={form.is24h}
                         value={form.opensAt}
@@ -1062,6 +1095,7 @@ export default function AdminSuggestionsView({
                         className="h-9 flex-1 rounded-lg border border-espresso/18 bg-white px-2 font-mono text-xs disabled:opacity-50"
                       />
                       <input
+                        aria-label="Closing time"
                         type="time"
                         disabled={form.is24h}
                         value={form.closesAt}
@@ -1088,10 +1122,11 @@ export default function AdminSuggestionsView({
                     </label>
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <label htmlFor="sug-price" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                       Price band
                     </label>
                     <select
+                      id="sug-price"
                       value={form.priceBand}
                       onChange={(e) =>
                         setForm((prev) =>
@@ -1107,10 +1142,11 @@ export default function AdminSuggestionsView({
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <label htmlFor="sug-fb" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                       Facebook / social URL
                     </label>
                     <input
+                      id="sug-fb"
                       type="url"
                       value={form.facebookUrl}
                       onChange={(e) =>
@@ -1123,12 +1159,13 @@ export default function AdminSuggestionsView({
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <label htmlFor="sug-desc" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                       {activeItem.type === "edit"
                         ? "Public café description"
                         : "Description / submitter notes"}
                     </label>
                     <textarea
+                      id="sug-desc"
                       rows={3}
                       value={form.description}
                       onChange={(e) =>
@@ -1140,10 +1177,11 @@ export default function AdminSuggestionsView({
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-[11px] font-semibold text-espresso/70">
+                    <label htmlFor="sug-mod-note" className="mb-1 block text-[11px] font-semibold text-espresso/70">
                       Moderator note (visible to contributor on My Account)
                     </label>
                     <textarea
+                      id="sug-mod-note"
                       rows={2}
                       value={form.adminNote}
                       onChange={(e) =>

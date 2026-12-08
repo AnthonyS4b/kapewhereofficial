@@ -28,23 +28,33 @@ async function AdminAuthorizedLayout({ children }: { children: ReactNode }) {
   await connection();
   const { actor, adminClient } = await requireAdminOrNotFound();
 
-  const [pendingSuggestionsRes, openReportsRes] = await Promise.all([
-    adminClient
-      .from("suggestions")
-      .select("id", { count: "exact", head: true })
-      .in("status", ["pending", "needs_info"]),
-    adminClient
-      .from("cafe_reports")
-      .select("id", { count: "exact", head: true })
-      .in("status", ["open", "investigating"]),
-  ]);
+  const [pendingSuggestionsRes, openReportsRes, openSuggestionReportsRes] =
+    await Promise.all([
+      adminClient
+        .from("suggestions")
+        .select("id", { count: "exact", head: true })
+        .in("status", ["pending", "needs_info"]),
+      adminClient
+        .from("cafe_reports")
+        .select("id", { count: "exact", head: true })
+        .in("status", ["open", "investigating"]),
+      adminClient
+        .from("suggestions")
+        .select("id", { count: "exact", head: true })
+        .in("type", ["edit", "closed", "duplicate"])
+        .in("status", ["pending", "needs_info"]),
+    ]);
+
+  const openReportsCount =
+    (openReportsRes.error ? 0 : (openReportsRes.count ?? 0)) +
+    (openSuggestionReportsRes.error ? 0 : (openSuggestionReportsRes.count ?? 0));
 
   return (
     <AdminShell
       actor={actor}
       badges={{
         pendingSuggestions: pendingSuggestionsRes.count ?? 0,
-        openReports: openReportsRes.error ? 0 : (openReportsRes.count ?? 0),
+        openReports: openReportsCount,
       }}
     >
       {children}

@@ -102,6 +102,15 @@ export default function AdminShell({ actor, badges, children }: AdminShellProps)
     };
   }, []);
 
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileNavOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileNavOpen]);
+
   const meta = PAGE_TITLES[pathname] ?? PAGE_TITLES["/admin"];
 
   function handleRefresh() {
@@ -254,6 +263,9 @@ export default function AdminShell({ actor, badges, children }: AdminShellProps)
       {/* Mobile Sidebar Drawer */}
       {mobileNavOpen && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Admin navigation"
           data-admin-no-print=""
           className="fixed inset-0 z-50 flex lg:hidden"
         >
@@ -297,6 +309,7 @@ export default function AdminShell({ actor, badges, children }: AdminShellProps)
             <button
               type="button"
               onClick={handleRefresh}
+              aria-label="Refresh page data"
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-espresso/15 bg-white px-3 text-xs font-semibold text-espresso/80 transition hover:border-espresso/30 hover:text-espresso"
             >
               <RefreshCw

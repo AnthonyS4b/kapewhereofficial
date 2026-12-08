@@ -114,11 +114,16 @@ export async function POST(request: Request) {
   const taken = new Set((existingSlugs ?? []).map((r) => r.slug));
   let uniqueSlug = desiredSlug;
   if (taken.has(uniqueSlug)) {
+    let found = false;
     for (let i = 2; i < 100; i += 1) {
       if (!taken.has(`${desiredSlug}-${i}`)) {
         uniqueSlug = `${desiredSlug}-${i}`;
+        found = true;
         break;
       }
+    }
+    if (!found) {
+      uniqueSlug = `${desiredSlug}-${Date.now().toString(36)}`;
     }
   }
 
@@ -180,8 +185,8 @@ export async function POST(request: Request) {
     { key: "seats", value: data.seats },
     { key: "tags", value: data.tags },
     { key: "commute_note", value: data.commuteNote ?? "" },
-    { key: "tone_from", value: data.toneFrom },
-    { key: "tone_to", value: data.toneTo },
+    { key: "tone_from", value: data.toneFrom ?? "#f3d9b1" },
+    { key: "tone_to", value: data.toneTo ?? "#d99a5b" },
     ...(data.wifiMbps !== null && data.wifiMbps !== undefined
       ? [{ key: "wifi_mbps", value: data.wifiMbps }]
       : []),
@@ -201,9 +206,13 @@ export async function POST(request: Request) {
     verified_by: actor.id,
   }));
 
-  await adminClient
+  const { error: attrErr } = await adminClient
     .from("cafe_attributes")
     .upsert(attrRows, { onConflict: "cafe_id,key" });
+
+  if (attrErr) {
+    console.error("Admin cafe create attribute upsert error", attrErr);
+  }
 
   revalidateCafeCatalog(created.slug);
 

@@ -374,9 +374,15 @@ export async function GET(request: Request) {
 
   const rawQuery = searchParams.get("q")?.trim() ?? "";
 
-  if (rawQuery.length < 2 || rawQuery.length > 80) {
+  if (rawQuery.length < 2) {
     return NextResponse.json(
       { error: "Enter at least 2 characters to search an area." },
+      { status: 400 },
+    );
+  }
+  if (rawQuery.length > 180) {
+    return NextResponse.json(
+      { error: "Location search is too long (maximum 180 characters)." },
       { status: 400 },
     );
   }

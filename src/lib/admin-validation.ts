@@ -69,7 +69,10 @@ export const adminCafeSchema = z.object({
     .string()
     .trim()
     .max(140)
-    .regex(/^[a-z0-9-]*$/, "Slug can only contain lowercase letters, numbers, and hyphens.")
+    .regex(
+      /^(?:[a-z0-9]+(?:-[a-z0-9]+)*)?$/,
+      "Slug must start and end with a letter or number and only use lowercase letters, numbers, and single hyphens.",
+    )
     .optional()
     .or(z.literal("")),
   description: z.string().trim().max(2000).nullable().optional(),
@@ -107,14 +110,12 @@ export const adminCafeSchema = z.object({
     .string()
     .trim()
     .regex(/^#[0-9a-fA-F]{6}$/)
-    .optional()
-    .default("#f3d9b1"),
+    .optional(),
   toneTo: z
     .string()
     .trim()
     .regex(/^#[0-9a-fA-F]{6}$/)
-    .optional()
-    .default("#d99a5b"),
+    .optional(),
 });
 
 export type AdminCafeInput = z.infer<typeof adminCafeSchema>;
@@ -129,7 +130,7 @@ export const adminSuggestionActionSchema = z.object({
         .string()
         .trim()
         .max(140)
-        .regex(/^[a-z0-9-]*$/)
+        .regex(/^(?:[a-z0-9]+(?:-[a-z0-9]+)*)?$/)
         .optional(),
       addressLine: z.string().trim().min(3).max(300).optional(),
       barangay: z.string().trim().max(120).nullable().optional(),
