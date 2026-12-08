@@ -2,13 +2,20 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import AdminAnalyticsView from "@/components/admin/analytics-view";
 import { requireAdminOrNotFound } from "@/lib/admin-auth";
-import { loadAdminAnalyticsData } from "@/lib/admin-data";
+import {
+  loadAdminAnalyticsData,
+  type AnalyticsGranularity,
+} from "@/lib/admin-data";
 
 export const metadata = {
   title: "Analytics & Reports",
 };
 
-export default function AdminAnalyticsPage() {
+export default function AdminAnalyticsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ granularity?: string }>;
+}) {
   return (
     <Suspense
       fallback={
@@ -26,14 +33,22 @@ export default function AdminAnalyticsPage() {
         </div>
       }
     >
-      <AdminAnalyticsContent />
+      <AdminAnalyticsContent searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function AdminAnalyticsContent() {
+async function AdminAnalyticsContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ granularity?: string }>;
+}) {
   await connection();
   const { adminClient } = await requireAdminOrNotFound();
-  const data = await loadAdminAnalyticsData(adminClient, "daily");
+  const resolved = await searchParams;
+  const raw = resolved.granularity;
+  const granularity: AnalyticsGranularity =
+    raw === "weekly" || raw === "monthly" ? raw : "daily";
+  const data = await loadAdminAnalyticsData(adminClient, granularity);
   return <AdminAnalyticsView initialData={data} />;
 }

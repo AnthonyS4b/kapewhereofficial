@@ -6,26 +6,38 @@ import { getServerClient } from "@/lib/supabase/server";
 
 const RATE_WINDOW_MS = 60_000;
 const RATE_MAX_EVENTS = 45;
+const MAX_RATE_BUCKETS = 2000;
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
 
-function checkRateLimit(key: string): boolean {
+function checkRateLimit(ipKey: string): boolean {
   const now = Date.now();
-  if (rateBuckets.size > 2000) {
-    for (const [k, v] of rateBuckets.entries()) {
-      if (v.resetAt <= now) rateBuckets.delete(k);
-    }
-  }
-  const current = rateBuckets.get(key);
-  if (!current || current.resetAt <= now) {
-    rateBuckets.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
+  const current = rateBuckets.get(ipKey);
+  if (current && current.resetAt > now) {
+    if (current.count >= RATE_MAX_EVENTS) return false;
+    current.count += 1;
     return true;
   }
-  if (current.count >= RATE_MAX_EVENTS) return false;
-  current.count += 1;
+
+  if (current) {
+    rateBuckets.delete(ipKey);
+  }
+
+  // O(1) bounded FIFO eviction so distinct keys can never grow unbounded or trigger O(N^2) scans.
+  if (rateBuckets.size >= MAX_RATE_BUCKETS) {
+    const oldestKey = rateBuckets.keys().next().value;
+    if (oldestKey) rateBuckets.delete(oldestKey);
+  }
+
+  rateBuckets.set(ipKey, { count: 1, resetAt: now + RATE_WINDOW_MS });
   return true;
 }
 
 export async function POST(request: Request) {
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (fetchSite === "cross-site") {
+    return NextResponse.json({ ok: false }, { status: 403 });
+  }
+
   const adminClient = getAdminClient();
   if (!adminClient) {
     return NextResponse.json({ ok: false }, { status: 202 });
@@ -36,13 +48,20 @@ export async function POST(request: Request) {
     request.headers.get("x-real-ip") ||
     "local";
   const ua = request.headers.get("user-agent") || "";
+
+  // Rate-limit strictly by IP (never by User-Agent) so UA rotation cannot bypass limits.
+  const ipHash = crypto
+    .createHash("sha256")
+    .update(ip)
+    .digest("hex")
+    .slice(0, 24);
   const sessionHash = crypto
     .createHash("sha256")
     .update(`${ip}:${ua.slice(0, 80)}`)
     .digest("hex")
     .slice(0, 24);
 
-  if (!checkRateLimit(sessionHash)) {
+  if (!checkRateLimit(ipHash)) {
     return NextResponse.json({ ok: true }, { status: 202 });
   }
 

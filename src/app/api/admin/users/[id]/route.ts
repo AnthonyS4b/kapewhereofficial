@@ -81,32 +81,46 @@ export async function PATCH(
   }
 
   const nextStatus = action === "suspend" ? "suspended" : "active";
+  const nextReason =
+    action === "suspend" ? reason || "Suspended by administrator" : null;
   const nowIso = new Date().toISOString();
+
+  // First enforce ban/unban in Supabase Auth and verify there is no error so
+  // `auth.users.banned_until` and `public.profiles.account_status` stay in sync.
+  const { error: authErr } = await adminClient.auth.admin.updateUserById(id, {
+    ban_duration: action === "suspend" ? "876000h" : "none",
+  });
+
+  if (authErr) {
+    console.error("Failed updating Supabase Auth ban state", authErr);
+    return NextResponse.json(
+      { error: "Could not update authentication access for this account." },
+      { status: 500 },
+    );
+  }
 
   const { error: updateErr } = await adminClient
     .from("profiles")
     .update({
       account_status: nextStatus,
       suspended_at: action === "suspend" ? nowIso : null,
-      suspended_reason: action === "suspend" ? reason || "Suspended by administrator" : null,
+      suspended_reason: nextReason,
     })
     .eq("id", id);
 
   if (updateErr) {
     console.error("Failed updating profile account_status", updateErr);
+    // Roll back Auth ban state so both stores remain synchronized.
+    await adminClient.auth.admin
+      .updateUserById(id, {
+        ban_duration:
+          target.account_status === "suspended" ? "876000h" : "none",
+      })
+      .catch(() => null);
     return NextResponse.json(
       { error: "Could not update user account status." },
       { status: 500 },
     );
-  }
-
-  // Also enforce ban/unban directly in Supabase Auth so suspended accounts cannot log in.
-  try {
-    await adminClient.auth.admin.updateUserById(id, {
-      ban_duration: action === "suspend" ? "876000h" : "none",
-    });
-  } catch (authErr) {
-    console.error("Auth ban update warning", authErr);
   }
 
   await writeAuditLog({
@@ -121,7 +135,7 @@ export async function PATCH(
     },
     after: {
       account_status: nextStatus,
-      suspended_reason: action === "suspend" ? reason || "Suspended by administrator" : null,
+      suspended_reason: nextReason,
     },
   });
 

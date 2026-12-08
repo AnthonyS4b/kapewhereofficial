@@ -72,10 +72,12 @@ export interface AdminOverviewData {
   topLocations: SearchedLocationStat[];
   recentAudit: AuditLogEntry[];
   schemaWarnings: string[];
+  generatedAt: string;
 }
 
 export interface AdminAnalyticsData {
   granularity: AnalyticsGranularity;
+  generatedAt: string;
   totals: {
     views: number;
     searches: number;
@@ -303,9 +305,12 @@ function bucketKeyForDate(iso: string, granularity: AnalyticsGranularity): strin
   return `${utc.getUTCFullYear()}-${pad2(utc.getUTCMonth() + 1)}-${pad2(utc.getUTCDate())}`;
 }
 
+const MANILA_OFFSET_MS = 8 * 60 * 60 * 1000;
+
 function buildEmptyBuckets(granularity: AnalyticsGranularity): {
   buckets: ActivityBucket[];
   sinceIso: string;
+  sinceMs: number;
 } {
   const now = new Date();
   const { year, month, day } = manilaDateParts(now);
@@ -334,9 +339,10 @@ function buildEmptyBuckets(granularity: AnalyticsGranularity): {
         saves: 0,
       });
     }
-    const since = new Date(base);
-    since.setUTCDate(since.getUTCDate() - count);
-    return { buckets, sinceIso: since.toISOString() };
+    // Exact Manila midnight (00:00+08:00) of the first bucket (today - 29 days).
+    const firstDayUtc = Date.UTC(year, month - 1, day - (count - 1));
+    const sinceMs = firstDayUtc - MANILA_OFFSET_MS;
+    return { buckets, sinceIso: new Date(sinceMs).toISOString(), sinceMs };
   }
 
   if (granularity === "weekly") {
@@ -365,9 +371,10 @@ function buildEmptyBuckets(granularity: AnalyticsGranularity): {
         saves: 0,
       });
     }
-    const since = new Date(base);
-    since.setUTCDate(since.getUTCDate() - count * 7);
-    return { buckets, sinceIso: since.toISOString() };
+    const firstWeek = new Date(base);
+    firstWeek.setUTCDate(firstWeek.getUTCDate() - (count - 1) * 7);
+    const sinceMs = firstWeek.getTime() - MANILA_OFFSET_MS;
+    return { buckets, sinceIso: new Date(sinceMs).toISOString(), sinceMs };
   }
 
   // Monthly (12 months)
@@ -391,8 +398,9 @@ function buildEmptyBuckets(granularity: AnalyticsGranularity): {
       saves: 0,
     });
   }
-  const since = new Date(Date.UTC(year, month - 1 - count, 1));
-  return { buckets, sinceIso: since.toISOString() };
+  const firstMonthUtc = Date.UTC(year, month - 1 - (count - 1), 1);
+  const sinceMs = firstMonthUtc - MANILA_OFFSET_MS;
+  return { buckets, sinceIso: new Date(sinceMs).toISOString(), sinceMs };
 }
 
 const POSTGREST_PAGE_SIZE = 1000;
@@ -527,7 +535,8 @@ export async function loadAdminAnalyticsData(
   granularity: AnalyticsGranularity = "daily",
 ): Promise<AdminAnalyticsData> {
   const schemaWarnings: string[] = [];
-  const { buckets, sinceIso } = buildEmptyBuckets(granularity);
+  const generatedAt = new Date().toISOString();
+  const { buckets, sinceIso, sinceMs } = buildEmptyBuckets(granularity);
   const bucketMap = new Map(buckets.map((b) => [b.key, b]));
 
   const [eventsRes, profilesRes, suggestionsRes, savedRes, cafesRes] =
@@ -653,10 +662,11 @@ export async function loadAdminAnalyticsData(
   for (const ev of events) {
     const bKey = bucketKeyForDate(ev.created_at, granularity);
     const bucket = bKey ? bucketMap.get(bKey) : undefined;
+    if (!bucket) continue;
 
     if (ev.event_type === "cafe_view") {
       totals.views += 1;
-      if (bucket) bucket.views += 1;
+      bucket.views += 1;
 
       const cafe = ev.cafe_id ? cafeById.get(ev.cafe_id) : undefined;
       const key = cafe
@@ -677,7 +687,7 @@ export async function loadAdminAnalyticsData(
       }
     } else if (ev.event_type === "location_search") {
       totals.searches += 1;
-      if (bucket) bucket.searches += 1;
+      bucket.searches += 1;
 
       const rawLabel = (ev.location_label || ev.search_query || "").trim();
       if (rawLabel) {
@@ -685,7 +695,7 @@ export async function loadAdminAnalyticsData(
         const existing = locationMap.get(normKey);
         if (existing) {
           existing.count += 1;
-          if (ev.created_at > existing.lastSearchedAt) {
+          if (Date.parse(ev.created_at) > Date.parse(existing.lastSearchedAt)) {
             existing.lastSearchedAt = ev.created_at;
           }
         } else {
@@ -698,30 +708,35 @@ export async function loadAdminAnalyticsData(
       }
     } else if (ev.event_type === "directions_request") {
       totals.directions += 1;
-      if (bucket) bucket.directions += 1;
+      bucket.directions += 1;
     }
   }
 
   for (const row of profiles) {
     const bKey = bucketKeyForDate(row.created_at, granularity);
     const bucket = bKey ? bucketMap.get(bKey) : undefined;
+    if (!bucket) continue;
     totals.registrations += 1;
-    if (bucket) bucket.registrations += 1;
+    bucket.registrations += 1;
   }
 
   for (const row of suggestions) {
     const bKey = bucketKeyForDate(row.created_at, granularity);
     const bucket = bKey ? bucketMap.get(bKey) : undefined;
+    if (!bucket) continue;
     totals.suggestions += 1;
-    if (bucket) bucket.suggestions += 1;
+    bucket.suggestions += 1;
   }
 
   for (const row of savedSpots) {
-    if (row.saved_at >= sinceIso) {
-      totals.saves += 1;
+    const savedAtMs = Date.parse(row.saved_at);
+    if (Number.isFinite(savedAtMs) && savedAtMs >= sinceMs) {
       const bKey = bucketKeyForDate(row.saved_at, granularity);
       const bucket = bKey ? bucketMap.get(bKey) : undefined;
-      if (bucket) bucket.saves += 1;
+      if (bucket) {
+        totals.saves += 1;
+        bucket.saves += 1;
+      }
     }
 
     const cafe = cafeById.get(row.spot_key);
@@ -758,6 +773,7 @@ export async function loadAdminAnalyticsData(
 
   return {
     granularity,
+    generatedAt,
     totals,
     series: buckets,
     popularCafes,
@@ -771,7 +787,9 @@ export async function loadAdminOverviewData(
   adminClient: SupabaseClient,
 ): Promise<AdminOverviewData> {
   const schemaWarnings: string[] = [];
-  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+  const nowMs = Date.now();
+  const generatedAt = new Date(nowMs).toISOString();
+  const thirtyDaysAgoMs = nowMs - 30 * 24 * 60 * 60 * 1000;
 
   const [
     profilesInfo,
@@ -828,7 +846,10 @@ export async function loadAdminOverviewData(
     (p) => p.account_status === "suspended",
   ).length;
   const activeUsers = totalUsers - suspendedUsers;
-  const newUsers30d = profileRows.filter((p) => p.created_at >= thirtyDaysAgo).length;
+  const newUsers30d = profileRows.filter((p) => {
+    const ts = Date.parse(p.created_at);
+    return Number.isFinite(ts) && ts >= thirtyDaysAgoMs;
+  }).length;
 
   const cafeRows = cafesRes.error ? [] : (cafesRes.data ?? []);
   const publishedCafes = cafeRows.filter((c) => c.status === "published").length;
@@ -872,6 +893,7 @@ export async function loadAdminOverviewData(
     topLocations: analytics.searchedLocations.slice(0, 8),
     recentAudit,
     schemaWarnings,
+    generatedAt,
   };
 }
 

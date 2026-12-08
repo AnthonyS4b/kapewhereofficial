@@ -4,6 +4,7 @@ import {
   revalidateCafeCatalog,
   writeAuditLog,
 } from "@/lib/admin-auth";
+import { invalidateCafePhotoCache } from "@/lib/cafe-photo-cache";
 import {
   SPOT_KEY_RE,
   adminSuggestionActionSchema,
@@ -760,6 +761,8 @@ export async function PATCH(
       if (dedupedNewPhotos.length > 0) {
         await adminClient.from("cafe_photos").insert(dedupedNewPhotos);
       }
+      invalidateCafePhotoCache(publishedCafeId);
+      if (safeSpotKey) invalidateCafePhotoCache(safeSpotKey);
     }
   }
 

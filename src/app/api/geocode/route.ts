@@ -1,9 +1,47 @@
 import { NextResponse } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 
-function recordSearchEvent(query: string, hit: GeocodeHit) {
+const GEOCODE_RATE_WINDOW_MS = 60_000;
+const GEOCODE_RATE_MAX = 45;
+const MAX_GEOCODE_RATE_BUCKETS = 1500;
+const geocodeRateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+const SEARCH_TELEMETRY_DEDUPE_MS = 5 * 60_000;
+const MAX_TELEMETRY_DEDUPE = 1000;
+const recentSearchTelemetry = new Map<string, number>();
+
+function checkGeocodeRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const current = geocodeRateBuckets.get(ip);
+  if (current && current.resetAt > now) {
+    if (current.count >= GEOCODE_RATE_MAX) return false;
+    current.count += 1;
+    return true;
+  }
+  if (current) geocodeRateBuckets.delete(ip);
+  if (geocodeRateBuckets.size >= MAX_GEOCODE_RATE_BUCKETS) {
+    const oldest = geocodeRateBuckets.keys().next().value;
+    if (oldest) geocodeRateBuckets.delete(oldest);
+  }
+  geocodeRateBuckets.set(ip, { count: 1, resetAt: now + GEOCODE_RATE_WINDOW_MS });
+  return true;
+}
+
+function recordSearchEvent(ip: string, query: string, hit: GeocodeHit) {
   const admin = getAdminClient();
   if (!admin) return;
+
+  // Dedupe identical IP + query searches within 5 minutes to prevent cache-hit DB write amplification.
+  const now = Date.now();
+  const dedupeKey = `${ip}|${query.toLowerCase()}`;
+  const expiresAt = recentSearchTelemetry.get(dedupeKey);
+  if (expiresAt && expiresAt > now) return;
+  if (recentSearchTelemetry.size >= MAX_TELEMETRY_DEDUPE) {
+    const oldest = recentSearchTelemetry.keys().next().value;
+    if (oldest) recentSearchTelemetry.delete(oldest);
+  }
+  recentSearchTelemetry.set(dedupeKey, now + SEARCH_TELEMETRY_DEDUPE_MS);
+
   void admin
     .from("analytics_events")
     .insert({
@@ -266,7 +304,20 @@ async function reversePhoton(
  * GPS coordinates (`?lat=...&lng=...`) into a readable local label.
  */
 export async function GET(request: Request) {
+  const ip =
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip") ||
+    "local";
+
+  if (!checkGeocodeRateLimit(ip)) {
+    return NextResponse.json(
+      { error: "Too many location lookups. Please wait a moment and try again." },
+      { status: 429 },
+    );
+  }
+
   const { searchParams } = new URL(request.url);
+  const skipTelemetry = searchParams.get("track") === "0";
   const rawLat = searchParams.get("lat");
   const rawLng = searchParams.get("lng");
 
@@ -339,7 +390,9 @@ export async function GET(request: Request) {
         { status: 404 },
       );
     }
-    recordSearchEvent(rawQuery, cached.value);
+    if (!skipTelemetry) {
+      recordSearchEvent(ip, rawQuery, cached.value);
+    }
     return NextResponse.json(cached.value);
   }
 
@@ -379,6 +432,8 @@ export async function GET(request: Request) {
   }
 
   remember(key, resolved);
-  recordSearchEvent(rawQuery, resolved);
+  if (!skipTelemetry) {
+    recordSearchEvent(ip, rawQuery, resolved);
+  }
   return NextResponse.json(resolved);
 }

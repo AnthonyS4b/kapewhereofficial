@@ -88,11 +88,17 @@ export default function AdminShell({ actor, badges, children }: AdminShellProps)
   // Use a layout effect (whose cleanup runs immediately when Next.js 16 hides
   // this route inside <Activity mode="hidden">) instead of CSS `:has()`, so
   // public header/footer/nav reliably reappear upon navigating back to `/`.
+  // Also enforce light native `color-scheme` while inside the light Admin Console
+  // so <select> popups and <input type="time"> icons remain readable even when OS/site is dark.
   useIsomorphicLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.adminActive = "true";
+    root.style.colorScheme = "light";
     return () => {
       delete root.dataset.adminActive;
+      root.style.colorScheme = root.classList.contains("dark")
+        ? "dark"
+        : "light";
     };
   }, []);
 
@@ -105,7 +111,9 @@ export default function AdminShell({ actor, badges, children }: AdminShellProps)
   }
 
   async function handleSignOut() {
-    delete document.documentElement.dataset.adminActive;
+    const root = document.documentElement;
+    delete root.dataset.adminActive;
+    root.style.colorScheme = root.classList.contains("dark") ? "dark" : "light";
     await signOutUser();
     router.push("/");
     router.refresh();

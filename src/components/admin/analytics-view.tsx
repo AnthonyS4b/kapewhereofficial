@@ -56,6 +56,18 @@ function formatTimestamp(iso: string): string {
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    timeZone: "Asia/Manila",
+  });
+}
+
+function formatManilaDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString("en-PH", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "Asia/Manila",
   });
 }
 
@@ -65,6 +77,12 @@ export default function AdminAnalyticsView({
   initialData: AdminAnalyticsData;
 }) {
   const [data, setData] = useState<AdminAnalyticsData>(initialData);
+  const [prevInitialData, setPrevInitialData] =
+    useState<AdminAnalyticsData>(initialData);
+  if (prevInitialData !== initialData) {
+    setPrevInitialData(initialData);
+    setData(initialData);
+  }
   const [loadingGranularity, setLoadingGranularity] =
     useState<AnalyticsGranularity | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -92,6 +110,13 @@ export default function AdminAnalyticsView({
       }
       const payload = (await res.json()) as AdminAnalyticsData;
       setData(payload);
+      if (typeof window !== "undefined") {
+        const nextUrl =
+          next === "daily"
+            ? "/admin/analytics"
+            : `/admin/analytics?granularity=${encodeURIComponent(next)}`;
+        window.history.replaceState(window.history.state, "", nextUrl);
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not load analytics.",
@@ -136,11 +161,7 @@ export default function AdminAnalyticsView({
             </p>
           </div>
           <p className="font-mono text-xs text-espresso/60">
-            Generated {new Date().toLocaleDateString("en-PH", {
-              year: "numeric",
-              month: "short",
-              day: "numeric",
-            })}
+            Generated {formatManilaDate(data.generatedAt)}
           </p>
         </div>
       </div>

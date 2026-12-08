@@ -149,6 +149,12 @@ export default function AdminSuggestionsView({
 }) {
   const router = useRouter();
   const [items, setItems] = useState<AdminSuggestionItem[]>(initialSuggestions);
+  const [prevInitial, setPrevInitial] =
+    useState<AdminSuggestionItem[]>(initialSuggestions);
+  if (prevInitial !== initialSuggestions) {
+    setPrevInitial(initialSuggestions);
+    setItems(initialSuggestions);
+  }
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("pending");
   const [typeFilter, setTypeFilter] = useState<string>("all");
@@ -235,7 +241,9 @@ export default function AdminSuggestionsView({
     setGeocoding(true);
     setFeedback(null);
     try {
-      const res = await fetch(`/api/geocode?q=${encodeURIComponent(query)}`);
+      const res = await fetch(
+        `/api/geocode?q=${encodeURIComponent(query)}&track=0`,
+      );
       const json = (await res.json()) as { lat?: number; lng?: number; error?: string };
       if (!res.ok || typeof json.lat !== "number" || typeof json.lng !== "number") {
         setFeedback({
@@ -590,6 +598,7 @@ export default function AdminSuggestionsView({
                           month: "short",
                           day: "numeric",
                           year: "numeric",
+                          timeZone: "Asia/Manila",
                         })}
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">

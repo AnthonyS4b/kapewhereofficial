@@ -158,8 +158,14 @@ export async function POST(request: Request) {
 
   if (insertErr || !created) {
     console.error("Admin cafe create error", insertErr);
+    if (insertErr?.code === "23505") {
+      return NextResponse.json(
+        { error: "A café with that slug already exists. Choose a different slug." },
+        { status: 409 },
+      );
+    }
     return NextResponse.json(
-      { error: insertErr?.message || "Could not create cafe." },
+      { error: "Could not create café." },
       { status: 500 },
     );
   }

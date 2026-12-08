@@ -30,6 +30,7 @@ function formatDate(iso: string | null): string {
     year: "numeric",
     month: "short",
     day: "numeric",
+    timeZone: "Asia/Manila",
   });
 }
 
@@ -43,6 +44,7 @@ function formatDateTime(iso: string | null): string {
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    timeZone: "Asia/Manila",
   });
 }
 
@@ -70,6 +72,12 @@ export default function AdminUsersView({
 }) {
   const router = useRouter();
   const [users, setUsers] = useState<AdminUserItem[]>(initialUsers);
+  const [prevInitialUsers, setPrevInitialUsers] =
+    useState<AdminUserItem[]>(initialUsers);
+  if (prevInitialUsers !== initialUsers) {
+    setPrevInitialUsers(initialUsers);
+    setUsers(initialUsers);
+  }
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<
     "all" | "active" | "suspended"

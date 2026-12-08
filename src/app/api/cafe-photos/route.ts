@@ -3,25 +3,14 @@ import {
   buildStoragePhotoUrl,
   type CafeRealPhoto,
 } from "@/lib/cafe-photos";
+import {
+  getCachedCafePhotos,
+  rememberCafePhotos,
+} from "@/lib/cafe-photo-cache";
 import { getPublicClient } from "@/lib/supabase/public";
 
 const USER_AGENT =
   "KapeWhere/0.1 (cafe photo resolver; https://kapewhere.ph)";
-const CACHE_TTL_MS = 10 * 60 * 1000;
-const MAX_CACHE_ENTRIES = 200;
-
-const photoCache = new Map<
-  string,
-  { expiresAt: number; photos: CafeRealPhoto[] }
->();
-
-function rememberPhotos(key: string, photos: CafeRealPhoto[]) {
-  if (photoCache.size >= MAX_CACHE_ENTRIES) {
-    const oldest = photoCache.keys().next().value;
-    if (oldest) photoCache.delete(oldest);
-  }
-  photoCache.set(key, { expiresAt: Date.now() + CACHE_TTL_MS, photos });
-}
 
 function stripHtml(raw: string | undefined): string {
   if (!raw) return "";
@@ -332,14 +321,13 @@ export async function GET(request: Request) {
   const wikidata = searchParams.get("wikidata")?.trim() ?? "";
 
   const cacheKey = `${spotKey}|${osmImage}|${commons}|${wikidata}`;
-  const cached = photoCache.get(cacheKey);
-  if (cached && cached.expiresAt > Date.now()) {
+  const cached = getCachedCafePhotos(cacheKey);
+  if (cached) {
     return NextResponse.json(
-      { photos: cached.photos },
+      { photos: cached },
       { headers: { "Cache-Control": "public, max-age=60" } },
     );
   }
-  if (cached) photoCache.delete(cacheKey);
 
   const [communityResult, commonsTagResult, commonsImageResult] =
     await Promise.all([
@@ -393,7 +381,7 @@ export async function GET(request: Request) {
   }
 
   if (!hadUpstreamError) {
-    rememberPhotos(cacheKey, collected);
+    rememberCafePhotos(cacheKey, collected);
   }
 
   return NextResponse.json(

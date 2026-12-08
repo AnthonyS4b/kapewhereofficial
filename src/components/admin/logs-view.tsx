@@ -41,6 +41,7 @@ function formatDateTime(iso: string | null): string {
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    timeZone: "Asia/Manila",
   });
 }
 
@@ -99,6 +100,18 @@ export default function AdminLogsView({
 
   const [reports, setReports] = useState<AdminReportItem[]>(initialReports);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(initialAuditLogs);
+  const [prevInitialReports, setPrevInitialReports] =
+    useState<AdminReportItem[]>(initialReports);
+  const [prevInitialAuditLogs, setPrevInitialAuditLogs] =
+    useState<AuditLogEntry[]>(initialAuditLogs);
+  if (prevInitialReports !== initialReports) {
+    setPrevInitialReports(initialReports);
+    setReports(initialReports);
+  }
+  if (prevInitialAuditLogs !== initialAuditLogs) {
+    setPrevInitialAuditLogs(initialAuditLogs);
+    setAuditLogs(initialAuditLogs);
+  }
 
   // Reports filters
   const [reportSearch, setReportSearch] = useState("");
@@ -801,6 +814,14 @@ export default function AdminLogsView({
                 </p>
 
                 <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-espresso/10 pt-3">
+                  {selectedReport.source === "suggestion_report" && (
+                    <Link
+                      href="/admin/suggestions"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 font-semibold text-amber-950 hover:bg-amber-100"
+                    >
+                      Open in Suggestions
+                    </Link>
+                  )}
                   {selectedReport.cafeId && (
                     <Link
                       href={`/admin/cafes?edit=${encodeURIComponent(selectedReport.cafeId)}`}

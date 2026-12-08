@@ -5,6 +5,7 @@ import {
   revalidateCafeCatalog,
   writeAuditLog,
 } from "@/lib/admin-auth";
+import { invalidateCafePhotoCache } from "@/lib/cafe-photo-cache";
 import {
   buildStoragePhotoUrl,
   CAFE_PHOTOS_BUCKET,
@@ -144,6 +145,7 @@ export async function POST(
     );
   }
 
+  invalidateCafePhotoCache(id);
   revalidateCafeCatalog(cafe.slug);
 
   await writeAuditLog({

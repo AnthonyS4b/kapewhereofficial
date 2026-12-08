@@ -4,6 +4,8 @@ import {
   revalidateCafeCatalog,
   writeAuditLog,
 } from "@/lib/admin-auth";
+import { invalidateCafePhotoCache } from "@/lib/cafe-photo-cache";
+import { CAFE_PHOTOS_BUCKET } from "@/lib/cafe-photos";
 import { adminCafeSchema } from "@/lib/admin-validation";
 import { getWorkScore } from "@/lib/cafes";
 import type { Cafe, PriceBand } from "@/lib/types";
@@ -140,8 +142,14 @@ export async function PATCH(
 
   if (updateErr) {
     console.error("Admin cafe update error", updateErr);
+    if (updateErr.code === "23505") {
+      return NextResponse.json(
+        { error: "A café with that slug already exists. Choose a different slug." },
+        { status: 409 },
+      );
+    }
     return NextResponse.json(
-      { error: updateErr.message || "Could not update cafe." },
+      { error: "Could not update café." },
       { status: 500 },
     );
   }
@@ -248,15 +256,36 @@ export async function DELETE(
   }
 
   const { adminClient, actor } = guard;
-  const { data: existing } = await adminClient
+  const { data: existing, error: fetchErr } = await adminClient
     .from("cafes")
     .select("id, slug, name, city, status")
     .eq("id", id)
     .maybeSingle();
 
+  if (fetchErr) {
+    console.error("Admin cafe lookup error before delete", fetchErr);
+    return NextResponse.json(
+      { error: "Could not load café." },
+      { status: 500 },
+    );
+  }
+
   if (!existing) {
     return NextResponse.json({ error: "Cafe not found." }, { status: 404 });
   }
+
+  // Collect all Storage paths linked to this cafe before cascading deletes.
+  const [cafePhotoRowsRes, spotPhotoRowsRes] = await Promise.all([
+    adminClient.from("cafe_photos").select("storage_path").eq("cafe_id", id),
+    adminClient.from("spot_photos").select("storage_path").eq("spot_key", id),
+  ]);
+
+  const candidatePaths = [
+    ...new Set([
+      ...(cafePhotoRowsRes.data ?? []).map((r) => r.storage_path),
+      ...(spotPhotoRowsRes.data ?? []).map((r) => r.storage_path),
+    ]),
+  ].filter(Boolean);
 
   const { error: deleteErr } = await adminClient
     .from("cafes")
@@ -271,6 +300,35 @@ export async function DELETE(
     );
   }
 
+  // Also clean up unlinked spot_photos rows referencing this cafe UUID.
+  await adminClient.from("spot_photos").delete().eq("spot_key", id);
+
+  // Remove orphaned files from Storage when no other photo record references them.
+  if (candidatePaths.length > 0) {
+    const [remainingCafePhotos, remainingSpotPhotos] = await Promise.all([
+      adminClient
+        .from("cafe_photos")
+        .select("storage_path")
+        .in("storage_path", candidatePaths),
+      adminClient
+        .from("spot_photos")
+        .select("storage_path")
+        .in("storage_path", candidatePaths),
+    ]);
+    const stillUsed = new Set([
+      ...(remainingCafePhotos.data ?? []).map((r) => r.storage_path),
+      ...(remainingSpotPhotos.data ?? []).map((r) => r.storage_path),
+    ]);
+    const orphanPaths = candidatePaths.filter((p) => !stillUsed.has(p));
+    if (orphanPaths.length > 0) {
+      await adminClient.storage
+        .from(CAFE_PHOTOS_BUCKET)
+        .remove(orphanPaths)
+        .catch(() => null);
+    }
+  }
+
+  invalidateCafePhotoCache(id);
   revalidateCafeCatalog(existing.slug);
 
   await writeAuditLog({

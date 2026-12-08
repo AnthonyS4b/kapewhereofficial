@@ -1,9 +1,28 @@
 import { NextResponse } from "next/server";
-import { requireAdminApi, writeAuditLog } from "@/lib/admin-auth";
+import {
+  requireAdminApi,
+  revalidateCafeCatalog,
+  writeAuditLog,
+} from "@/lib/admin-auth";
 import { adminReportActionSchema } from "@/lib/admin-validation";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function reportAuditAction(
+  status: "open" | "investigating" | "resolved" | "dismissed",
+): string {
+  switch (status) {
+    case "resolved":
+      return "resolve_report";
+    case "dismissed":
+      return "dismiss_report";
+    case "investigating":
+      return "investigate_report";
+    case "open":
+      return "reopen_report";
+  }
+}
 
 export async function PATCH(
   request: Request,
@@ -36,6 +55,7 @@ export async function PATCH(
   const { adminClient, actor } = guard;
   const { status, resolutionNote } = parsed.data;
   const nowIso = new Date().toISOString();
+  const isClosed = status === "resolved" || status === "dismissed";
 
   if (source === "suggestion_report") {
     const mappedStatus =
@@ -47,14 +67,52 @@ export async function PATCH(
             ? "needs_info"
             : "pending";
 
-    const { data: existing } = await adminClient
+    const { data: existing, error: lookupErr } = await adminClient
       .from("suggestions")
-      .select("id, status, admin_note")
+      .select("id, type, cafe_id, status, admin_note, submitted_by")
       .eq("id", id)
+      .in("type", ["edit", "closed", "duplicate"])
       .maybeSingle();
+
+    if (lookupErr) {
+      return NextResponse.json(
+        { error: "Could not load report." },
+        { status: 500 },
+      );
+    }
 
     if (!existing) {
       return NextResponse.json({ error: "Report not found." }, { status: 404 });
+    }
+
+    let targetCafeSlug: string | null = null;
+    if (existing.cafe_id) {
+      const { data: targetCafe } = await adminClient
+        .from("cafes")
+        .select("id, slug")
+        .eq("id", existing.cafe_id)
+        .maybeSingle();
+      targetCafeSlug = targetCafe?.slug ?? null;
+    }
+
+    // Resolving a closure report applies the closure to the live cafe listing.
+    if (status === "resolved" && existing.type === "closed" && existing.cafe_id) {
+      const { error: closeErr } = await adminClient
+        .from("cafes")
+        .update({
+          status: "closed",
+          last_verified_at: nowIso,
+          verified_by: actor.id,
+        })
+        .eq("id", existing.cafe_id);
+
+      if (closeErr) {
+        console.error("Failed closing cafe from report resolution", closeErr);
+        return NextResponse.json(
+          { error: "Could not mark target café as closed." },
+          { status: 500 },
+        );
+      }
     }
 
     const { error: updateErr } = await adminClient
@@ -62,23 +120,58 @@ export async function PATCH(
       .update({
         status: mappedStatus,
         admin_note: resolutionNote || null,
-        reviewed_by: actor.id,
-        reviewed_at: nowIso,
+        reviewed_by: status === "open" ? null : actor.id,
+        reviewed_at: status === "open" ? null : nowIso,
       })
       .eq("id", id);
 
     if (updateErr) {
-      return NextResponse.json({ error: "Could not update report." }, { status: 500 });
+      return NextResponse.json(
+        { error: "Could not update report." },
+        { status: 500 },
+      );
+    }
+
+    if (
+      status === "resolved" &&
+      existing.status !== "approved" &&
+      existing.submitted_by
+    ) {
+      const { data: subProfile } = await adminClient
+        .from("profiles")
+        .select("accepted_edits")
+        .eq("id", existing.submitted_by)
+        .maybeSingle();
+      if (subProfile) {
+        await adminClient
+          .from("profiles")
+          .update({ accepted_edits: Number(subProfile.accepted_edits ?? 0) + 1 })
+          .eq("id", existing.submitted_by);
+      }
+    }
+
+    if (targetCafeSlug && status === "resolved") {
+      revalidateCafeCatalog(targetCafeSlug);
     }
 
     await writeAuditLog({
       adminClient,
       actorId: actor.id,
-      action: status === "dismissed" ? "dismiss_report" : "resolve_report",
+      action: reportAuditAction(status),
       entity: "report",
       entityId: id,
-      before: { status: existing.status, admin_note: existing.admin_note },
-      after: { status: mappedStatus, resolution_note: resolutionNote || null },
+      before: {
+        source: "suggestion_report",
+        type: existing.type,
+        status: existing.status,
+        admin_note: existing.admin_note,
+      },
+      after: {
+        source: "suggestion_report",
+        type: existing.type,
+        status: mappedStatus,
+        resolution_note: resolutionNote || null,
+      },
     });
 
     return NextResponse.json({ ok: true, status });
@@ -90,11 +183,17 @@ export async function PATCH(
     .eq("id", id)
     .maybeSingle();
 
-  if (fetchErr || !existing) {
+  if (fetchErr) {
+    return NextResponse.json(
+      { error: "Could not load report." },
+      { status: 500 },
+    );
+  }
+
+  if (!existing) {
     return NextResponse.json({ error: "Report not found." }, { status: 404 });
   }
 
-  const isClosed = status === "resolved" || status === "dismissed";
   const { error: updateErr } = await adminClient
     .from("cafe_reports")
     .update({
@@ -106,13 +205,16 @@ export async function PATCH(
     .eq("id", id);
 
   if (updateErr) {
-    return NextResponse.json({ error: "Could not update report." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Could not update report." },
+      { status: 500 },
+    );
   }
 
   await writeAuditLog({
     adminClient,
     actorId: actor.id,
-    action: status === "dismissed" ? "dismiss_report" : "update_report",
+    action: reportAuditAction(status),
     entity: "report",
     entityId: id,
     before: { status: existing.status, resolution_note: existing.resolution_note },

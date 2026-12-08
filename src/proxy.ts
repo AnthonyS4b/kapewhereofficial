@@ -55,12 +55,86 @@ function denyAdminRequest(request: NextRequest, isAdminApi: boolean): NextRespon
  *    `/api/admin*` before any PPR shell streams (backed by defense-in-depth
  *    checks in every Server Component and Route Handler).
  */
+function isAllowedMutationOrigin(request: NextRequest): boolean {
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
+    return false;
+  }
+
+  const origin = request.headers.get("origin");
+  if (origin) {
+    const allowedOrigins = new Set<string>([request.nextUrl.origin]);
+    const host =
+      request.headers.get("x-forwarded-host") || request.headers.get("host");
+    const proto =
+      request.headers.get("x-forwarded-proto") ||
+      request.nextUrl.protocol.replace(/:$/, "");
+    if (host) {
+      allowedOrigins.add(`${proto}://${host}`);
+    }
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+    if (siteUrl) {
+      try {
+        allowedOrigins.add(new URL(siteUrl).origin);
+      } catch {
+        // ignore invalid env URL
+      }
+    }
+    if (!allowedOrigins.has(origin)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function isMutatingMethod(method: string): boolean {
+  const upper = method.toUpperCase();
+  return (
+    upper === "POST" ||
+    upper === "PUT" ||
+    upper === "PATCH" ||
+    upper === "DELETE"
+  );
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isAdminPage = pathname === "/admin" || pathname.startsWith("/admin/");
   const isAdminApi =
     pathname === "/api/admin" || pathname.startsWith("/api/admin/");
   const isAdminRoute = isAdminPage || isAdminApi;
+  const isCookieProtectedMutation =
+    isMutatingMethod(request.method) &&
+    (isAdminApi ||
+      pathname === "/api/suggestions" ||
+      pathname === "/api/reports");
+
+  if (isCookieProtectedMutation) {
+    if (!isAllowedMutationOrigin(request)) {
+      return NextResponse.json(
+        { error: "Cross-origin request rejected." },
+        { status: 403, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+
+    // Require explicit application/json Content-Type on JSON endpoints to block
+    // CORS simple-request CSRF (text/plain, form-urlencoded). Multipart photo
+    // upload route explicitly uses multipart/form-data.
+    const isPhotoUpload = /^\/api\/admin\/cafes\/[^/]+\/photos$/.test(pathname);
+    if (
+      !isPhotoUpload &&
+      request.method.toUpperCase() !== "DELETE"
+    ) {
+      const contentType = (request.headers.get("content-type") || "").toLowerCase();
+      if (!contentType.includes("application/json")) {
+        return NextResponse.json(
+          { error: "Unsupported content type." },
+          { status: 415, headers: { "Cache-Control": "no-store" } },
+        );
+      }
+    }
+  }
 
   let response = NextResponse.next({ request });
 

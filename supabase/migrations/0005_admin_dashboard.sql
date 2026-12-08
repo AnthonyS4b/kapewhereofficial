@@ -205,6 +205,71 @@ create index if not exists saved_spots_spot_key_idx
 create index if not exists saved_spots_saved_at_idx
   on public.saved_spots (saved_at desc);
 
+-- Remove leftover unrestricted 0001 Storage upload policy that bypassed folder scoping
+-- and enforce active (non-suspended) user status on contributor uploads & writes.
+drop policy if exists "Authed users upload cafe photos" on storage.objects;
+drop policy if exists "Signed-in users upload cafe photos" on storage.objects;
+create policy "Signed-in users upload cafe photos"
+  on storage.objects for insert
+  to authenticated
+  with check (
+    bucket_id = 'cafe-photos'
+    and (select auth.uid())::text = (storage.foldername(name))[1]
+    and (select public.is_active_user())
+  );
+
+drop policy if exists "Contributors submit pending spot photos" on public.spot_photos;
+create policy "Contributors submit pending spot photos"
+  on public.spot_photos for insert
+  to authenticated
+  with check (
+    (select auth.uid()) = uploaded_by
+    and status = 'pending'
+    and (select public.is_active_user())
+  );
+
+drop policy if exists "Users insert their own reviews" on public.reviews;
+create policy "Users insert their own reviews"
+  on public.reviews for insert
+  to authenticated
+  with check (
+    (select auth.uid()) = user_id
+    and (select public.is_active_user())
+  );
+
+drop policy if exists "Users update their own reviews" on public.reviews;
+create policy "Users update their own reviews"
+  on public.reviews for update
+  to authenticated
+  using (
+    (select auth.uid()) = user_id
+    and (select public.is_active_user())
+  )
+  with check (
+    (select auth.uid()) = user_id
+    and (select public.is_active_user())
+  );
+
+drop policy if exists "Users manage their own saved spots" on public.saved_spots;
+create policy "Users manage their own saved spots"
+  on public.saved_spots for all
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check (
+    (select auth.uid()) = user_id
+    and (select public.is_active_user())
+  );
+
+drop policy if exists "Users manage their own lists" on public.lists;
+create policy "Users manage their own lists"
+  on public.lists for all
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check (
+    (select auth.uid()) = user_id
+    and (select public.is_active_user())
+  );
+
 -- Allow admins to manage cafe photos inside Supabase Storage.
 drop policy if exists "Admins manage cafe photo objects" on storage.objects;
 create policy "Admins manage cafe photo objects"

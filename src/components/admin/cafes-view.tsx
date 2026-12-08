@@ -155,22 +155,31 @@ export default function AdminCafesView({
   const searchParams = useSearchParams();
 
   const [cafes, setCafes] = useState<AdminCafeItem[]>(initialCafes);
+  const [prevInitialCafes, setPrevInitialCafes] =
+    useState<AdminCafeItem[]>(initialCafes);
+  if (prevInitialCafes !== initialCafes) {
+    setPrevInitialCafes(initialCafes);
+    setCafes(initialCafes);
+  }
+
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [cityFilter, setCityFilter] = useState<string>("all");
   const [page, setPage] = useState(1);
 
-  const initialEditCafe = (() => {
-    const editId = searchParams.get("edit");
-    if (!editId) return null;
-    return initialCafes.find((c) => c.id === editId) ?? null;
-  })();
+  const editParam = searchParams.get("edit");
+  const newParam = searchParams.get("new");
+  const urlDrawerKey = `${newParam ?? ""}|${editParam ?? ""}`;
+
+  const initialEditCafe = editParam
+    ? initialCafes.find((c) => c.id === editParam) ?? null
+    : null;
 
   const [drawerMode, setDrawerMode] = useState<"closed" | "create" | "edit">(
     () =>
       initialEditCafe
         ? "edit"
-        : searchParams.get("new") === "1"
+        : newParam === "1"
           ? "create"
           : "closed",
   );
@@ -183,6 +192,7 @@ export default function AdminCafesView({
   const [form, setForm] = useState<CafeFormState>(() =>
     initialEditCafe ? formFromCafe(initialEditCafe) : emptyCafeForm(),
   );
+  const [prevUrlDrawerKey, setPrevUrlDrawerKey] = useState(urlDrawerKey);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -194,6 +204,28 @@ export default function AdminCafesView({
     tone: "ok" | "error";
     text: string;
   } | null>(null);
+
+  if (prevUrlDrawerKey !== urlDrawerKey) {
+    setPrevUrlDrawerKey(urlDrawerKey);
+    if (editParam) {
+      const target = cafes.find((c) => c.id === editParam);
+      if (target) {
+        setEditingId(target.id);
+        setForm(formFromCafe(target));
+        setDrawerTab("details");
+        setDrawerMode("edit");
+        setConfirmDelete(false);
+        setFeedback(null);
+      }
+    } else if (newParam === "1") {
+      setEditingId(null);
+      setForm(emptyCafeForm());
+      setDrawerTab("details");
+      setDrawerMode("create");
+      setConfirmDelete(false);
+      setFeedback(null);
+    }
+  }
 
   const editingCafe = useMemo(
     () => (editingId ? cafes.find((c) => c.id === editingId) ?? null : null),
@@ -232,6 +264,14 @@ export default function AdminCafesView({
   const safePage = Math.min(page, totalPages);
   const paged = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
+  function closeDrawer() {
+    setDrawerMode("closed");
+    setConfirmDelete(false);
+    if (editParam || newParam) {
+      router.replace("/admin/cafes", { scroll: false });
+    }
+  }
+
   function openCreate() {
     setEditingId(null);
     setForm(emptyCafeForm());
@@ -265,7 +305,9 @@ export default function AdminCafesView({
     setGeocoding(true);
     setFeedback(null);
     try {
-      const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`);
+      const res = await fetch(
+        `/api/geocode?q=${encodeURIComponent(q)}&track=0`,
+      );
       const json = (await res.json()) as { lat?: number; lng?: number; error?: string };
       if (!res.ok || typeof json.lat !== "number" || typeof json.lng !== "number") {
         setFeedback({
@@ -291,10 +333,15 @@ export default function AdminCafesView({
     setSaving(true);
     setFeedback(null);
 
-    const lat = Number(form.lat);
-    const lng = Number(form.lng);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-      setFeedback({ tone: "error", text: "Enter valid numeric coordinates." });
+    const latStr = form.lat.trim();
+    const lngStr = form.lng.trim();
+    const lat = Number(latStr);
+    const lng = Number(lngStr);
+    if (!latStr || !lngStr || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+      setFeedback({
+        tone: "error",
+        text: "Enter valid numeric latitude and longitude coordinates.",
+      });
       setSaving(false);
       return;
     }
@@ -693,7 +740,7 @@ export default function AdminCafesView({
         >
           <div
             aria-hidden="true"
-            onClick={() => setDrawerMode("closed")}
+            onClick={closeDrawer}
             className="fixed inset-0 bg-espresso/35 backdrop-blur-[1px]"
           />
           <div className="relative z-10 flex h-full w-full max-w-2xl flex-col bg-white shadow-2xl">
@@ -708,7 +755,7 @@ export default function AdminCafesView({
               </div>
               <button
                 type="button"
-                onClick={() => setDrawerMode("closed")}
+                onClick={closeDrawer}
                 aria-label="Close editor"
                 className="grid size-9 place-items-center rounded-lg text-espresso/55 hover:bg-stone-100 hover:text-espresso"
               >
@@ -1387,7 +1434,7 @@ export default function AdminCafesView({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setDrawerMode("closed")}
+                  onClick={closeDrawer}
                   className="h-9 rounded-lg border border-espresso/15 bg-white px-3.5 text-xs font-semibold text-espresso/75 hover:text-espresso"
                 >
                   Close

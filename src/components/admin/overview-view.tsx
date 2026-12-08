@@ -25,8 +25,8 @@ const ACTIVITY_SERIES: ChartSeriesConfig[] = [
   { key: "registrations", label: "Signups", color: "#2563eb" },
 ];
 
-function formatRelativeTime(iso: string): string {
-  const diffMs = Date.now() - new Date(iso).getTime();
+function formatRelativeTime(iso: string, referenceIso: string): string {
+  const diffMs = Date.parse(referenceIso) - Date.parse(iso);
   if (!Number.isFinite(diffMs) || diffMs < 0) return "Just now";
   const mins = Math.floor(diffMs / 60_000);
   if (mins < 1) return "Just now";
@@ -38,6 +38,7 @@ function formatRelativeTime(iso: string): string {
   return new Date(iso).toLocaleDateString("en-PH", {
     month: "short",
     day: "numeric",
+    timeZone: "Asia/Manila",
   });
 }
 
@@ -319,7 +320,7 @@ export default function AdminOverviewView({
                   </span>
                 </div>
                 <span className="font-mono text-[11px] text-espresso/50">
-                  {formatRelativeTime(entry.createdAt)}
+                  {formatRelativeTime(entry.createdAt, data.generatedAt)}
                 </span>
               </li>
             ))}
