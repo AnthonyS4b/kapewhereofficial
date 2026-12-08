@@ -92,8 +92,8 @@ export async function POST(request: Request) {
 
   const ev = parsed.data;
 
-  // Non-blocking best-effort insert; ignores missing table if migration 0005 isn't applied yet.
-  await adminClient
+  // Best-effort insert; ignores missing table (migration 0005) and invalid FK references.
+  const { error: insertErr } = await adminClient
     .from("analytics_events")
     .insert({
       event_type: ev.eventType,
@@ -106,8 +106,16 @@ export async function POST(request: Request) {
       lng: ev.lng ?? null,
       user_id: userId,
       session_hash: sessionHash,
-    })
-    .then(() => null, () => null);
+    });
+
+  if (
+    insertErr &&
+    insertErr.code !== "42P01" &&
+    insertErr.code !== "PGRST205" &&
+    insertErr.code !== "23503"
+  ) {
+    console.error("Analytics event insert error", insertErr);
+  }
 
   return NextResponse.json({ ok: true }, { status: 202 });
 }

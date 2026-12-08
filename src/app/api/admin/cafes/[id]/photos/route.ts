@@ -23,12 +23,16 @@ function detectImageExtension(
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
     return { ext: "jpg", mime: "image/jpeg" };
   }
-  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  // PNG: 89 50 4E 47 0D 0A 1A 0A (all 8 signature bytes)
   if (
     bytes[0] === 0x89 &&
     bytes[1] === 0x50 &&
     bytes[2] === 0x4e &&
-    bytes[3] === 0x47
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
   ) {
     return { ext: "png", mime: "image/png" };
   }
@@ -79,8 +83,14 @@ export async function POST(
   }
 
   const file = formData.get("file");
-  const alt = String(formData.get("alt") ?? "").trim().slice(0, 180) || `${cafe.name} photo`;
-  const credit = String(formData.get("credit") ?? "").trim().slice(0, 120) || "KapeWhere";
+  const rawAlt = formData.get("alt");
+  const rawCredit = formData.get("credit");
+  const alt =
+    (typeof rawAlt === "string" ? rawAlt.trim().slice(0, 180) : "") ||
+    `${cafe.name} photo`;
+  const credit =
+    (typeof rawCredit === "string" ? rawCredit.trim().slice(0, 120) : "") ||
+    "KapeWhere";
 
   if (!(file instanceof File)) {
     return NextResponse.json({ error: "Select an image file to upload." }, { status: 400 });
@@ -119,10 +129,18 @@ export async function POST(
     );
   }
 
-  const { count } = await adminClient
+  const { data: lastPhoto } = await adminClient
     .from("cafe_photos")
-    .select("id", { count: "exact", head: true })
-    .eq("cafe_id", id);
+    .select("sort_order")
+    .eq("cafe_id", id)
+    .order("sort_order", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const nextSortOrder =
+    lastPhoto && typeof lastPhoto.sort_order === "number"
+      ? lastPhoto.sort_order + 1
+      : 0;
 
   const { data: inserted, error: insertErr } = await adminClient
     .from("cafe_photos")
@@ -131,7 +149,7 @@ export async function POST(
       storage_path: storagePath,
       alt,
       credit,
-      sort_order: count ?? 0,
+      sort_order: nextSortOrder,
       created_by: actor.id,
     })
     .select("id, storage_path, alt, credit, sort_order, created_at")

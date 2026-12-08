@@ -207,11 +207,15 @@ export function slugifyCafeName(name: string, city?: string | null): string {
 }
 
 /**
- * Escapes a CSV cell and neutralizes spreadsheet formula prefixes (=, +, -, @).
+ * Escapes a CSV cell and neutralizes spreadsheet formula prefixes (=, +, -, @, leading control/space triggers).
  */
 export function escapeCsvCell(raw: unknown): string {
-  const str = raw === null || raw === undefined ? "" : String(raw);
-  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  if (raw === null || raw === undefined) return "";
+  if (typeof raw === "number") {
+    return Number.isFinite(raw) ? String(raw) : "";
+  }
+  const str = String(raw);
+  const safe = /^[\t\r\n]|^\s*[=+\-@]/.test(str) ? `'${str}` : str;
   if (/[",\r\n]/.test(safe)) {
     return `"${safe.replaceAll('"', '""')}"`;
   }

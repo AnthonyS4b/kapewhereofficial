@@ -181,8 +181,20 @@ export function ActivityChart({
               );
             })}
 
-            {/* Area + Line paths */}
+            {/* Area + Line paths (or single-point dots when data.length === 1) */}
             {visibleSeries.map((s) => {
+              if (data.length === 1) {
+                return (
+                  <circle
+                    key={s.key}
+                    cx={xFor(0)}
+                    cy={yFor(data[0][s.key])}
+                    r={4}
+                    fill={s.color}
+                  />
+                );
+              }
+
               const points = data.map((row, idx) => `${xFor(idx)},${yFor(row[s.key])}`);
               const linePath = `M ${points.join(" L ")}`;
               const areaPath = `${linePath} L ${xFor(data.length - 1)},${yFor(0)} L ${xFor(0)},${yFor(0)} Z`;
@@ -227,9 +239,13 @@ export function ActivityChart({
               </g>
             )}
 
-            {/* X-axis labels */}
+            {/* X-axis labels (avoid crowding the penultimate label against the last label) */}
             {data.map((row, idx) => {
-              const show = idx % labelStep === 0 || idx === data.length - 1;
+              const isLast = idx === data.length - 1;
+              const minGapBeforeLast = Math.max(1, Math.ceil(labelStep * 0.7));
+              const show =
+                isLast ||
+                (idx % labelStep === 0 && idx <= data.length - 1 - minGapBeforeLast);
               if (!show) return null;
               return (
                 <text
@@ -273,7 +289,7 @@ export function ActivityChart({
         </div>
       )}
 
-      {maxValue === 0 && (
+      {data.length > 0 && maxValue === 0 && (
         <p className="mt-2 text-xs text-espresso/55">{emptyLabel}</p>
       )}
     </div>

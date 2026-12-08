@@ -363,7 +363,9 @@ export async function GET(request: Request) {
 
     if (revHit) {
       remember(revKey, revHit);
-      return NextResponse.json(revHit);
+      return NextResponse.json(revHit, {
+        headers: { "Cache-Control": "public, max-age=300" },
+      });
     }
 
     return NextResponse.json(
@@ -387,7 +389,7 @@ export async function GET(request: Request) {
     );
   }
 
-  const key = rawQuery.toLowerCase();
+  const key = `fwd:${rawQuery.toLowerCase()}`;
   const cached = cache.get(key);
   if (cached && cached.expiresAt > Date.now()) {
     if (!cached.value) {
@@ -399,7 +401,9 @@ export async function GET(request: Request) {
     if (!skipTelemetry) {
       recordSearchEvent(ip, rawQuery, cached.value);
     }
-    return NextResponse.json(cached.value);
+    return NextResponse.json(cached.value, {
+      headers: { "Cache-Control": "public, max-age=300" },
+    });
   }
 
   let resolved: GeocodeHit | null = null;
@@ -441,5 +445,7 @@ export async function GET(request: Request) {
   if (!skipTelemetry) {
     recordSearchEvent(ip, rawQuery, resolved);
   }
-  return NextResponse.json(resolved);
+  return NextResponse.json(resolved, {
+    headers: { "Cache-Control": "public, max-age=300" },
+  });
 }

@@ -123,7 +123,12 @@ async function fetchCommonsFiles(
     for (const page of pages) {
       const info = page.imageinfo?.[0];
       if (!info) continue;
-      if (info.mime && !info.mime.startsWith("image/")) continue;
+      if (
+        info.mime &&
+        (!info.mime.startsWith("image/") || info.mime.toLowerCase().includes("svg"))
+      ) {
+        continue;
+      }
       const rawUrl = info.thumburl ?? info.url;
       if (!rawUrl || !rawUrl.startsWith("https://")) continue;
 
@@ -315,10 +320,10 @@ async function loadCommunitySpotPhotos(
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const spotKey = searchParams.get("spotKey")?.trim() ?? "";
-  const osmImage = searchParams.get("image")?.trim() ?? "";
-  const commons = searchParams.get("commons")?.trim() ?? "";
-  const wikidata = searchParams.get("wikidata")?.trim() ?? "";
+  const spotKey = (searchParams.get("spotKey")?.trim() ?? "").slice(0, 180);
+  const osmImage = (searchParams.get("image")?.trim() ?? "").slice(0, 500);
+  const commons = (searchParams.get("commons")?.trim() ?? "").slice(0, 500);
+  const wikidata = (searchParams.get("wikidata")?.trim() ?? "").slice(0, 64);
 
   const cacheKey = `${spotKey}|${osmImage}|${commons}|${wikidata}`;
   const cached = getCachedCafePhotos(cacheKey);

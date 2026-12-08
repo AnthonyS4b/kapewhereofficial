@@ -65,14 +65,19 @@ export async function PATCH(
     return NextResponse.json({ error: "User not found." }, { status: 404 });
   }
 
-  if (action === "suspend" && target.role === "admin") {
+  if (
+    action === "suspend" &&
+    target.role === "admin" &&
+    target.account_status !== "suspended"
+  ) {
     const { count } = await adminClient
       .from("profiles")
       .select("id", { count: "exact", head: true })
       .eq("role", "admin")
-      .eq("account_status", "active");
+      .eq("account_status", "active")
+      .neq("id", id);
 
-    if ((count ?? 0) <= 1) {
+    if ((count ?? 0) < 1) {
       return NextResponse.json(
         { error: "Cannot suspend the last active admin account." },
         { status: 400 },

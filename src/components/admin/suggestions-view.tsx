@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Check,
@@ -165,11 +165,18 @@ export default function AdminSuggestionsView({
   const [form, setForm] = useState<ReviewFormState | null>(null);
   const [submitting, setSubmitting] = useState<string | null>(null);
   const [geocoding, setGeocoding] = useState(false);
+  const drawerBodyRef = useRef<HTMLDivElement | null>(null);
   const [feedback, setFeedback] = useState<{
     tone: "ok" | "error";
     text: string;
     slug?: string | null;
   } | null>(null);
+
+  useEffect(() => {
+    if (feedback && drawerBodyRef.current) {
+      drawerBodyRef.current.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [feedback]);
 
   const activeItem = useMemo(
     () => items.find((s) => s.id === activeId) ?? null,
@@ -717,7 +724,10 @@ export default function AdminSuggestionsView({
               </button>
             </div>
 
-            <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
+            <div
+              ref={drawerBodyRef}
+              className="flex-1 space-y-5 overflow-y-auto px-5 py-5"
+            >
               {feedback && (
                 <div
                   role="status"

@@ -126,7 +126,9 @@ export default function AdminLogsView({
     null,
   );
   const [resolutionNote, setResolutionNote] = useState("");
-  const [updatingReport, setUpdatingReport] = useState(false);
+  const [updatingAction, setUpdatingAction] = useState<
+    AdminReportItem["status"] | null
+  >(null);
   const [feedback, setFeedback] = useState<{
     tone: "ok" | "error";
     text: string;
@@ -258,7 +260,7 @@ export default function AdminLogsView({
     report: AdminReportItem,
     status: AdminReportItem["status"],
   ) {
-    setUpdatingReport(true);
+    setUpdatingAction(status);
     setFeedback(null);
     try {
       const res = await fetch(
@@ -296,7 +298,7 @@ export default function AdminLogsView({
             : "Could not update report status.",
       });
     } finally {
-      setUpdatingReport(false);
+      setUpdatingAction(null);
     }
   }
 
@@ -915,43 +917,52 @@ export default function AdminLogsView({
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    disabled={updatingReport}
+                    disabled={updatingAction !== null}
                     onClick={() =>
                       handleUpdateReport(selectedReport, "resolved")
                     }
                     className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
                   >
-                    {updatingReport && (
+                    {updatingAction === "resolved" && (
                       <Loader2 className="size-3.5 animate-spin" />
                     )}
                     Mark resolved
                   </button>
                   <button
                     type="button"
-                    disabled={updatingReport}
+                    disabled={updatingAction !== null}
                     onClick={() =>
                       handleUpdateReport(selectedReport, "investigating")
                     }
                     className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 font-semibold text-amber-950 hover:bg-amber-100 disabled:opacity-50"
                   >
+                    {updatingAction === "investigating" && (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    )}
                     Investigating
                   </button>
                   <button
                     type="button"
-                    disabled={updatingReport}
+                    disabled={updatingAction !== null}
                     onClick={() =>
                       handleUpdateReport(selectedReport, "dismissed")
                     }
                     className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-espresso/15 bg-white px-3 py-2 font-semibold text-espresso/80 hover:bg-espresso/5 disabled:opacity-50"
                   >
+                    {updatingAction === "dismissed" && (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    )}
                     Dismiss report
                   </button>
                   <button
                     type="button"
-                    disabled={updatingReport}
+                    disabled={updatingAction !== null}
                     onClick={() => handleUpdateReport(selectedReport, "open")}
                     className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 font-semibold text-rose-800 hover:bg-rose-100 disabled:opacity-50"
                   >
+                    {updatingAction === "open" && (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    )}
                     Reopen
                   </button>
                 </div>

@@ -1,9 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   BarChart3,
   Coffee,
@@ -84,6 +83,16 @@ export default function AdminShell({ actor, badges, children }: AdminShellProps)
   const router = useRouter();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const refreshTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (refreshTimerRef.current !== null) {
+        window.clearTimeout(refreshTimerRef.current);
+      }
+    };
+  }, []);
 
   // Use a layout effect (whose cleanup runs immediately when Next.js 16 hides
   // this route inside <Activity mode="hidden">) instead of CSS `:has()`, so
@@ -116,16 +125,29 @@ export default function AdminShell({ actor, badges, children }: AdminShellProps)
   function handleRefresh() {
     setRefreshing(true);
     router.refresh();
-    window.setTimeout(() => setRefreshing(false), 650);
+    if (refreshTimerRef.current !== null) {
+      window.clearTimeout(refreshTimerRef.current);
+    }
+    refreshTimerRef.current = window.setTimeout(() => {
+      setRefreshing(false);
+      refreshTimerRef.current = null;
+    }, 650);
   }
 
   async function handleSignOut() {
-    const root = document.documentElement;
-    delete root.dataset.adminActive;
-    root.style.colorScheme = root.classList.contains("dark") ? "dark" : "light";
-    await signOutUser();
-    router.push("/");
-    router.refresh();
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      const root = document.documentElement;
+      delete root.dataset.adminActive;
+      root.style.colorScheme = root.classList.contains("dark") ? "dark" : "light";
+      await signOutUser();
+      router.push("/");
+      router.refresh();
+    } catch (err) {
+      console.error("Admin sign-out failed", err);
+      setSigningOut(false);
+    }
   }
 
   const sidebarContent = (
@@ -202,7 +224,8 @@ export default function AdminShell({ actor, badges, children }: AdminShellProps)
       <div className="border-t border-espresso/12 p-3.5">
         <div className="flex items-center gap-2.5 rounded-xl bg-white/80 px-3 py-2.5 ring-1 ring-espresso/10">
           {actor.avatarUrl ? (
-            <Image
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
               src={actor.avatarUrl}
               alt={actor.name}
               width={32}
@@ -236,11 +259,12 @@ export default function AdminShell({ actor, badges, children }: AdminShellProps)
           </Link>
           <button
             type="button"
+            disabled={signingOut}
             onClick={() => void handleSignOut()}
-            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-espresso/15 bg-white px-2.5 text-xs font-medium text-espresso/80 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-800"
+            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-espresso/15 bg-white px-2.5 text-xs font-medium text-espresso/80 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-800 disabled:opacity-60"
           >
             <LogOut className="size-3.5 text-espresso/55" />
-            Sign out
+            {signingOut ? "Signing out…" : "Sign out"}
           </button>
         </div>
       </div>

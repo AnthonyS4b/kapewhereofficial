@@ -26,6 +26,17 @@ export async function GET(request: Request) {
       ? rawGranularity
       : "daily";
   const dataset = searchParams.get("dataset") || "activity";
+  if (
+    dataset !== "activity" &&
+    dataset !== "cafes" &&
+    dataset !== "locations" &&
+    dataset !== "audit"
+  ) {
+    return NextResponse.json(
+      { error: "Unknown export dataset." },
+      { status: 400 },
+    );
+  }
   const stamp = new Date().toISOString().slice(0, 10);
 
   try {

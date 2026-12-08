@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -198,12 +198,20 @@ export default function AdminCafesView({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [geocoding, setGeocoding] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [deletingPhotoId, setDeletingPhotoId] = useState<string | null>(null);
   const [photoAlt, setPhotoAlt] = useState("");
   const [photoCredit, setPhotoCredit] = useState("");
+  const drawerBodyRef = useRef<HTMLDivElement | null>(null);
   const [feedback, setFeedback] = useState<{
     tone: "ok" | "error";
     text: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (feedback && drawerBodyRef.current) {
+      drawerBodyRef.current.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [feedback]);
 
   if (prevUrlDrawerKey !== urlDrawerKey) {
     setPrevUrlDrawerKey(urlDrawerKey);
@@ -472,6 +480,8 @@ export default function AdminCafesView({
       });
       const json = (await res.json()) as {
         ok?: boolean;
+        id?: string;
+        slug?: string;
         cafe?: { id: string; slug: string };
         error?: string;
         issues?: Record<string, string[]>;
@@ -498,6 +508,9 @@ export default function AdminCafesView({
           text: "Café created. You can now upload photos in the Photos tab.",
         });
       } else {
+        if (json.slug) {
+          setForm((prev) => ({ ...prev, slug: json.slug ?? prev.slug }));
+        }
         setFeedback({ tone: "ok", text: "Café changes saved and published cache refreshed." });
       }
     } catch {
@@ -565,7 +578,8 @@ export default function AdminCafesView({
   }
 
   async function handleDeletePhoto(photoId: string, source: "cafe_photos" | "spot_photos") {
-    if (!editingId) return;
+    if (!editingId || deletingPhotoId) return;
+    setDeletingPhotoId(photoId);
     setFeedback(null);
     try {
       const res = await fetch(
@@ -580,6 +594,8 @@ export default function AdminCafesView({
       setFeedback({ tone: "ok", text: "Photo deleted." });
     } catch {
       setFeedback({ tone: "error", text: "Network error while removing photo." });
+    } finally {
+      setDeletingPhotoId(null);
     }
   }
 
@@ -837,7 +853,7 @@ export default function AdminCafesView({
             </div>
 
             {/* Editor Sub-tabs */}
-            <div className="flex items-center gap-1 border-b border-espresso/10 bg-[#faf7f2] px-5 pt-2">
+            <div className="flex items-center gap-1 overflow-x-auto whitespace-nowrap border-b border-espresso/10 bg-[#faf7f2] px-5 pt-2">
               {(
                 [
                   { id: "details", label: "Details & hours" },
@@ -867,7 +883,10 @@ export default function AdminCafesView({
               ))}
             </div>
 
-            <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
+            <div
+              ref={drawerBodyRef}
+              className="flex-1 space-y-4 overflow-y-auto px-5 py-5"
+            >
               {feedback && (
                 <div
                   role="status"
@@ -1478,13 +1497,18 @@ export default function AdminCafesView({
                             </span>
                             <button
                               type="button"
+                              disabled={deletingPhotoId !== null}
                               onClick={() =>
                                 void handleDeletePhoto(photo.id, photo.source)
                               }
                               aria-label="Delete photo"
-                              className="grid size-7 shrink-0 place-items-center rounded-md text-rose-700 hover:bg-rose-50"
+                              className="grid size-7 shrink-0 place-items-center rounded-md text-rose-700 hover:bg-rose-50 disabled:opacity-40"
                             >
-                              <Trash2 className="size-3.5" />
+                              {deletingPhotoId === photo.id ? (
+                                <Loader2 className="size-3.5 animate-spin" />
+                              ) : (
+                                <Trash2 className="size-3.5" />
+                              )}
                             </button>
                           </div>
                         </div>

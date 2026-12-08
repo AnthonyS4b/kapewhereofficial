@@ -142,8 +142,14 @@ export async function requireAdminApi(): Promise<
     return {
       ok: false,
       response: NextResponse.json(
-        { error: "Not found" },
-        { status: 404, headers: { "Cache-Control": "no-store" } },
+        { error: "Not found." },
+        {
+          status: 404,
+          headers: {
+            "Cache-Control": "no-store",
+            "X-Robots-Tag": "noindex, nofollow, noarchive",
+          },
+        },
       ),
     };
   }
