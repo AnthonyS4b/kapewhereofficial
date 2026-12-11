@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, Bookmark, Camera, Clock } from "lucide-react";
 import DitherBackground from "@/components/dither-background";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { safeNextPath } from "@/lib/auth";
+import { getServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -53,9 +55,20 @@ async function SignInWithParams({
   searchParams: Promise<SignInSearchParams>;
 }) {
   const params = await searchParams;
+  const nextPath = safeNextPath(params.next);
+
+  const supabase = await getServerClient();
+  const {
+    data: { user },
+  } = supabase ? await supabase.auth.getUser() : { data: { user: null } };
+
+  if (user) {
+    redirect(nextPath === "/" ? "/me" : nextPath);
+  }
+
   return (
     <SignInShell
-      nextPath={safeNextPath(params.next)}
+      nextPath={nextPath}
       errorCode={params.error ?? null}
     />
   );
@@ -92,8 +105,8 @@ function SignInShell({
             Sign in with Google
           </h1>
           <p className="mt-2 text-sm leading-6 text-espresso/65 dark:text-[#b8a998]">
-            Browsing cafes and routes never requires an account. Sign in to
-            sync saved spots and track your cafe edits.
+            Browsing cafes and opening hours never requires an account. Sign in
+            to sync saved spots and track your cafe edits.
           </p>
 
           {errorText && (

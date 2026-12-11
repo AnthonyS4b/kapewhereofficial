@@ -1906,14 +1906,14 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
           <div
             id="explorer-results"
-            className={`order-2 min-w-0 scroll-mt-20 space-y-4 lg:order-1 ${
+            className={`order-2 min-w-0 scroll-mt-20 space-y-3 lg:order-1 lg:space-y-4 ${
               mobileView === "list" ? "block" : "hidden lg:block"
             }`}
           >
             {/* Compact List Header */}
-            <div className="flex items-baseline justify-between gap-2 border-b border-espresso/12 pb-3 dark:border-white/12">
-              <div>
-                <h1 className="font-display text-xl font-bold tracking-tight text-espresso dark:text-[#f5efe6] sm:text-2xl">
+            <div className="flex items-end justify-between gap-3 border-b border-espresso/12 pb-2.5 dark:border-white/12">
+              <div className="min-w-0 flex-1">
+                <h1 className="font-display text-lg font-bold tracking-tight text-espresso dark:text-[#f5efe6] sm:text-2xl">
                   {!hasArea && cafes.length === 0
                     ? "Discover cafes on the map"
                     : hasArea && nearbyLoading && totalMapPins === 0
@@ -1930,14 +1930,23 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                     : hasArea && hasWorkAttributeFilter && showNearby
                       ? "Work-attribute filters only apply to work-rated listings."
                       : hasArea && totalMapPins > 0
-                        ? "Select a spot or map pin for routes and hours."
-                        : "Live opening hours, routes, and cafe details."}
+                        ? "Tap any cafe for hours, specs, and directions."
+                        : "Live opening hours, work specs, and cafe details."}
                 </p>
               </div>
+              {hasArea && totalMapPins > 0 && (
+                <span className="shrink-0 rounded-md border border-espresso/12 bg-white px-2 py-0.5 font-mono text-[10px] font-medium text-espresso/65 dark:border-white/12 dark:bg-[#1c1612] dark:text-[#b8a998] lg:hidden">
+                  {effectiveSort === "distance"
+                    ? "Nearest"
+                    : effectiveSort === "work"
+                      ? "Top score"
+                      : "Lowest ₱"}
+                </span>
+              )}
             </div>
 
             {filtered.length > 0 ? (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-1">
                 {filtered.map((cafe) => (
                   <CafeCard
                     key={cafe.id}
@@ -2045,7 +2054,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                   )}
                 </div>
 
-                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
                   {visibleNearby.map((cafe) => {
                     const dist = distanceKm(coords ?? areaCenter, cafe);
                     const openStatus = getOsmOpenStatus(cafe.openingHours, now);
@@ -2070,16 +2079,16 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                             );
                           }
                         }}
-                        className={`group flex cursor-pointer flex-col justify-between rounded-xl border bg-white p-3.5 transition dark:bg-[#1c1612] ${
+                        className={`group flex min-w-0 cursor-pointer flex-col justify-between rounded-xl border bg-white p-3.5 transition dark:bg-[#1c1612] ${
                           isSelected
                             ? "border-caramel ring-2 ring-caramel/20 dark:border-amber-400 dark:ring-amber-400/25"
                             : "border-espresso/14 hover:border-espresso/30 dark:border-white/12 dark:hover:border-white/28"
                         }`}
                       >
-                        <div>
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <h3 className="truncate font-display text-base font-bold leading-snug text-espresso group-hover:text-caramel-ink dark:text-[#f5efe6] dark:group-hover:text-amber-400">
+                        <div className="min-w-0">
+                          <div className="flex items-start justify-between gap-2.5">
+                            <div className="min-w-0 flex-1">
+                              <h3 className="truncate font-display text-[15px] font-bold leading-snug text-espresso group-hover:text-caramel-ink dark:text-[#f5efe6] dark:group-hover:text-amber-400 sm:text-base">
                                 {cafe.name}
                               </h3>
                               <p className="mt-0.5 truncate text-xs text-espresso/65 dark:text-[#b8a998]">
@@ -2088,7 +2097,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                               </p>
                             </div>
                             <div className="flex shrink-0 items-center gap-1.5">
-                              <span className="font-mono text-[11px] font-medium tabular-nums text-espresso/65 dark:text-[#b8a998]">
+                              <span className="rounded-md bg-amber-100/80 px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-amber-950 dark:bg-amber-950/60 dark:text-amber-300">
                                 {formatDistance(dist)}
                               </span>
                               <SaveCafeButton
@@ -2098,41 +2107,40 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                             </div>
                           </div>
 
-                          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                          <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                             <OsmStatusBadge status={openStatus} />
                             {cafe.openingHours && (
-                              <span className="truncate text-[11px] text-espresso/60 dark:text-[#b8a998]">
+                              <span className="min-w-0 max-w-full truncate text-[11px] text-espresso/60 dark:text-[#b8a998]">
                                 {cafe.openingHours}
                               </span>
                             )}
+                            {extraTags.length > 0 && (
+                              <span className="min-w-0 max-w-full truncate text-[11px] capitalize text-espresso/60 dark:text-[#b8a998]">
+                                {extraTags.join(" · ")}
+                              </span>
+                            )}
                           </div>
-
-                          {extraTags.length > 0 && (
-                            <p className="mt-1.5 truncate text-[11px] text-espresso/60 dark:text-[#b8a998]">
-                              {extraTags.join(", ")}
-                            </p>
-                          )}
                         </div>
 
-                        <div className="mt-3 flex items-center justify-between gap-2 border-t border-espresso/10 pt-2 dark:border-white/10">
+                        <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-espresso/10 pt-2 dark:border-white/10">
                           <button
                             type="button"
                             onClick={(event) => {
                               event.stopPropagation();
                               selectNearbyCafe(cafe.id);
                             }}
-                            className="inline-flex min-h-9 items-center gap-1.5 py-1 text-xs font-semibold text-espresso transition group-hover:text-caramel-ink dark:text-[#f5efe6] dark:group-hover:text-amber-400 sm:min-h-0"
+                            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-espresso transition group-hover:text-caramel-ink dark:text-[#f5efe6] dark:group-hover:text-amber-400 touch-manipulation"
                           >
-                            <Navigation className="size-3.5 text-caramel dark:text-amber-400" />
-                            Route &amp; details
+                            <Navigation className="size-3.5 shrink-0 text-caramel dark:text-amber-400" />
+                            Hours &amp; details
                           </button>
                           <Link
                             href={buildSuggestUrlFromNearby(cafe)}
                             onClick={(event) => event.stopPropagation()}
                             aria-label={`Add cafe details for ${cafe.name}`}
-                            className="inline-flex min-h-9 items-center gap-1 py-1 text-xs font-medium text-caramel-ink transition hover:text-espresso dark:text-amber-400 dark:hover:text-amber-300 sm:min-h-0"
+                            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-dashed border-espresso/20 bg-[#faf7f2] px-2.5 text-[11px] font-semibold text-caramel-ink transition hover:border-caramel/45 hover:bg-white hover:text-espresso dark:border-white/18 dark:bg-[#251d17] dark:text-amber-400 dark:hover:border-amber-400/50 touch-manipulation"
                           >
-                            <Plus className="size-3" />
+                            <Plus className="size-3 shrink-0" />
                             Add specs
                           </Link>
                         </div>
@@ -2162,7 +2170,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                     <p className="truncate text-[11px] text-espresso/65 dark:text-[#b8a998]">
                       {!hasArea && totalMapPins === 0
                         ? "Drag anywhere and select Search this area"
-                        : "Select any pin for route and hours"}
+                        : "Select any pin for hours and details"}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
@@ -2321,7 +2329,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                     className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-espresso px-3.5 text-xs font-bold text-cream transition active:scale-[0.98] dark:bg-amber-400 dark:text-[#14100d]"
                   >
                     <Navigation className="size-3.5 text-amber-300 dark:text-[#14100d]" />
-                    Route &amp; details
+                    Hours &amp; details
                   </button>
                   <Link
                     href={buildSuggestUrlFromNearby(mobilePeekNearby)}

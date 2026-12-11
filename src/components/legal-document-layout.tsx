@@ -15,10 +15,11 @@ export interface LegalSectionItem {
 }
 
 interface LegalDocumentLayoutProps {
-  activePath: "/privacy" | "/terms";
+  activePath: "/privacy" | "/terms" | "/disclaimer";
   title: string;
   subtitle: string;
   effectiveDate: string;
+  badgeText?: string;
   summaryPoints: readonly LegalSummaryPoint[];
   sections: readonly LegalSectionItem[];
 }
@@ -26,6 +27,7 @@ interface LegalDocumentLayoutProps {
 const RELATED_DOCS = [
   { href: "/privacy", label: "Privacy Policy" },
   { href: "/terms", label: "Terms & Conditions" },
+  { href: "/disclaimer", label: "Disclaimer" },
   { href: "/cookies", label: "Cookie Policy" },
   { href: "/faq", label: "FAQ" },
 ] as const;
@@ -35,6 +37,7 @@ export default function LegalDocumentLayout({
   title,
   subtitle,
   effectiveDate,
+  badgeText = "Philippines (RA 10173 aligned)",
   summaryPoints,
   sections,
 }: LegalDocumentLayoutProps) {
@@ -49,7 +52,7 @@ export default function LegalDocumentLayout({
               Effective {effectiveDate}
             </span>
             <span className="rounded-md border border-espresso/15 bg-white px-2.5 py-0.5 font-mono text-[11px] font-medium text-caramel-ink dark:border-white/14 dark:bg-[#1c1612] dark:text-amber-400">
-              Philippines (RA 10173 aligned)
+              {badgeText}
             </span>
           </div>
 

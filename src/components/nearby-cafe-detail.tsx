@@ -5,8 +5,13 @@ import { useEffect } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
+  Banknote,
   ExternalLink,
+  Navigation,
+  Plug,
   Plus,
+  Volume2,
+  Wifi,
 } from "lucide-react";
 import { BusinessHoursCard } from "@/components/business-hours-card";
 import { CafeShareCopyActions } from "@/components/cafe-share-copy-actions";
@@ -22,6 +27,11 @@ import {
   getOsmSchedule,
   type NearbyCafe,
 } from "@/lib/nearby";
+import {
+  buildGoogleMapsDirectionsUrl,
+  estimateTravelMinutes,
+  recommendedTravelMode,
+} from "@/lib/routing";
 import { toSavedFromNearby } from "@/lib/saved-cafes";
 
 export interface OpenAlternativeCafe {
@@ -56,11 +66,11 @@ function formatLinkLabel(url: string): string {
   return "Website";
 }
 
-const MISSING_WORK_SPECS = [
-  "Wi-Fi speed",
-  "Outlets",
-  "Noise level",
-  "3-hr budget",
+const EXTRA_LISTING_DETAILS = [
+  "Commute tip",
+  "Drink prices",
+  "Laptop policy",
+  "Seat count",
 ] as const;
 
 export default function NearbyCafeDetail({
@@ -86,21 +96,61 @@ export default function NearbyCafeDetail({
     });
   }, [cafe.city, cafe.id, cafe.lat, cafe.lng, cafe.name]);
 
-  const distance = distanceOrigin
-    ? formatDistance(distanceKm(distanceOrigin, cafe))
-    : null;
+  const rawDistanceKm = distanceOrigin ? distanceKm(distanceOrigin, cafe) : null;
+  const distance = rawDistanceKm !== null ? formatDistance(rawDistanceKm) : null;
+  const approxMode =
+    rawDistanceKm !== null ? recommendedTravelMode(rawDistanceKm) : "walking";
+  const approxMinutes =
+    rawDistanceKm !== null
+      ? estimateTravelMinutes(rawDistanceKm, approxMode)
+      : null;
+  const googleMapsHref = buildGoogleMapsDirectionsUrl(
+    cafe,
+    userLocation,
+    approxMode,
+  );
   const fullAddress = `${cafe.address}${cafe.city ? `, ${cafe.city}` : ""}`;
   const schedule = getOsmSchedule(cafe.openingHours, now);
   const suggestHref = buildSuggestUrlFromNearby(cafe);
   const sharePath = buildExploreFocusUrl(cafe, areaTitle ?? undefined);
-  const wifiSummary = cafe.wifiTag
-    ? cafe.wifiFee
-      ? `${cafe.wifiTag} (${cafe.wifiFee})`
-      : cafe.wifiTag
+  const wifiLabel = cafe.wifiTag
+    ? cafe.wifiTag.toLowerCase() === "yes"
+      ? cafe.wifiFee
+        ? `Available (${cafe.wifiFee})`
+        : "Available · speed unverified"
+      : cafe.wifiFee
+        ? `${cafe.wifiTag} (${cafe.wifiFee})`
+        : cafe.wifiTag
     : null;
 
-  const knownFacts = [
-    wifiSummary ? { label: "Wi-Fi", value: wifiSummary } : null,
+  const workSpecTiles = [
+    {
+      label: "Wi-Fi",
+      value: wifiLabel ?? "Not verified yet",
+      known: wifiLabel !== null,
+      icon: Wifi,
+    },
+    {
+      label: "Outlets",
+      value: "Not verified yet",
+      known: false,
+      icon: Plug,
+    },
+    {
+      label: "Room noise",
+      value: "Not verified yet",
+      known: false,
+      icon: Volume2,
+    },
+    {
+      label: "3-hr stay & budget",
+      value: "Not verified yet",
+      known: false,
+      icon: Banknote,
+    },
+  ] as const;
+
+  const venueFacts = [
     cafe.aircon !== null
       ? {
           label: "Aircon",
@@ -148,49 +198,58 @@ export default function NearbyCafeDetail({
         </span>
       </div>
 
-      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
-        <div className="order-1 min-w-0 rounded-xl border border-espresso/18 bg-white p-4 shadow-[0_10px_24px_-12px_rgba(35,26,18,0.16)] dark:border-white/14 dark:bg-[#1c1612] dark:shadow-[0_14px_34px_rgba(0,0,0,0.45)] sm:p-5 sm:shadow-[5px_5px_0_0_rgba(35,26,18,0.08)] lg:order-2 lg:self-start">
-          <DirectionsPanel
-            key={cafe.id}
-            cafe={{
-              name: cafe.name,
-              lat: cafe.lat,
-              lng: cafe.lng,
-              commuteNote: "",
-            }}
-            initialOrigin={userLocation}
-            prioritizeMap
-            mapClassName="h-[280px] sm:h-[420px] lg:h-[480px]"
-          />
-        </div>
-
-        <aside className="order-2 min-w-0 space-y-4 lg:order-1 lg:self-start">
-          <div className="rounded-xl border border-espresso/14 bg-white p-5 dark:border-white/14 dark:bg-[#1c1612]">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+        <div className="min-w-0 space-y-5">
+          <div className="rounded-xl border border-espresso/14 bg-white p-4 dark:border-white/14 dark:bg-[#1c1612] sm:p-6">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                 <OsmStatusBadge status={schedule.status} />
                 {distance && (
                   <span className="rounded-md bg-amber-100/80 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-950 dark:bg-amber-950/60 dark:text-amber-300">
-                    {distance} {userLocation ? "from you" : "from search"}
+                    {distance}
+                    {approxMinutes !== null
+                      ? ` · ~${approxMinutes}m ${approxMode === "walking" ? "walk" : "drive"}`
+                      : ""}
                   </span>
                 )}
               </div>
-              <SaveCafeButton cafe={toSavedFromNearby(cafe)} variant="pill" />
+              <div className="shrink-0">
+                <SaveCafeButton cafe={toSavedFromNearby(cafe)} variant="pill" />
+              </div>
             </div>
 
             <h1
               id="selected-nearby-heading"
-              className="mt-3 break-words font-display text-3xl font-bold leading-[1.08] tracking-tight text-espresso dark:text-[#f5efe6]"
+              className="mt-2.5 break-words font-display text-[1.75rem] font-bold leading-[1.08] tracking-tight text-espresso dark:text-[#f5efe6] sm:mt-3 sm:text-4xl"
             >
               {cafe.name}
             </h1>
 
-            <p className="mt-2 text-sm leading-snug text-espresso/70 dark:text-[#b8a998]">
+            <p className="mt-1.5 text-sm leading-snug text-espresso/70 dark:text-[#b8a998] sm:mt-2">
               {fullAddress}
             </p>
 
             {/* Quick Utility Actions */}
-            <div className="mt-3.5">
+            <div className="mt-3.5 flex flex-col gap-2.5 sm:mt-4 sm:flex-row sm:flex-wrap sm:items-center">
+              <a
+                href={googleMapsHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => {
+                  trackAnalyticsEvent({
+                    eventType: "directions_request",
+                    cafeName: cafe.name,
+                    lat: cafe.lat,
+                    lng: cafe.lng,
+                  });
+                }}
+                className="inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90 dark:bg-amber-400 dark:text-[#14100d] dark:hover:bg-amber-300 sm:h-10 sm:w-auto"
+              >
+                <Navigation className="size-3.5 shrink-0 text-amber-300 dark:text-[#14100d]" />
+                <span>Directions in Google Maps</span>
+                <ExternalLink className="size-3 shrink-0 opacity-75" aria-hidden="true" />
+              </a>
+
               <CafeShareCopyActions
                 cafeName={cafe.name}
                 fullAddress={fullAddress}
@@ -198,10 +257,64 @@ export default function NearbyCafeDetail({
               />
             </div>
 
-            {knownFacts.length > 0 && (
+            {/* Above-the-fold Work & Stay Specs */}
+            <div className="mt-5 border-t border-espresso/10 pt-4 dark:border-white/10">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-espresso/65 dark:text-[#b8a998]">
+                  Work &amp; stay specs
+                </p>
+                <Link
+                  href={suggestHref}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-caramel-ink transition hover:text-espresso dark:text-amber-400 dark:hover:text-amber-300"
+                >
+                  Been here? Verify specs
+                  <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+
+              <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {workSpecTiles.map((spec) => {
+                  const Icon = spec.icon;
+                  if (spec.known) {
+                    return (
+                      <div
+                        key={spec.label}
+                        className="rounded-xl border border-espresso/12 bg-stone-50 p-3 dark:border-white/12 dark:bg-[#251d17]"
+                      >
+                        <p className="flex items-center gap-1.5 text-[11px] font-medium text-espresso/65 dark:text-[#b8a998]">
+                          <Icon className="size-3 text-caramel dark:text-amber-400" aria-hidden="true" />
+                          {spec.label}
+                        </p>
+                        <p className="mt-1 text-xs font-semibold capitalize text-espresso dark:text-[#f5efe6]">
+                          {spec.value}
+                        </p>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <Link
+                      key={spec.label}
+                      href={suggestHref}
+                      className="group rounded-xl border border-dashed border-espresso/20 bg-[#faf7f2]/80 p-3 transition hover:border-caramel/50 hover:bg-white dark:border-white/16 dark:bg-[#211a14] dark:hover:border-amber-400/50 dark:hover:bg-[#251d17]"
+                    >
+                      <p className="flex items-center gap-1.5 text-[11px] font-medium text-espresso/60 dark:text-[#b8a998]">
+                        <Icon className="size-3 text-espresso/45 transition group-hover:text-caramel dark:text-[#b8a998]/70 dark:group-hover:text-amber-400" aria-hidden="true" />
+                        {spec.label}
+                      </p>
+                      <p className="mt-1 text-xs font-medium text-espresso/65 transition group-hover:text-caramel-ink dark:text-[#b8a998] dark:group-hover:text-amber-400">
+                        {spec.value}
+                      </p>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+
+            {venueFacts.length > 0 && (
               <div className="mt-4 border-t border-espresso/10 pt-4 dark:border-white/10">
                 <dl className="divide-y divide-espresso/8 text-sm dark:divide-white/8">
-                  {knownFacts.map((fact) => (
+                  {venueFacts.map((fact) => (
                     <div
                       key={fact.label}
                       className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0"
@@ -316,8 +429,6 @@ export default function NearbyCafeDetail({
             </div>
           )}
 
-          <BusinessHoursCard schedule={schedule} />
-
           <SamplePhotoGallery
             key={cafe.id}
             seed={cafe.id}
@@ -328,16 +439,20 @@ export default function NearbyCafeDetail({
             wikimediaCommons={cafe.wikimediaCommons}
             wikidataId={cafe.wikidataId}
           />
+        </div>
+
+        <aside className="min-w-0 space-y-4 lg:sticky lg:top-24">
+          <BusinessHoursCard schedule={schedule} />
 
           <div className="rounded-xl border border-espresso/14 bg-[#f4efe6] p-5 dark:border-white/14 dark:bg-[#191410]">
             <h2 className="font-display text-base font-bold text-espresso dark:text-[#f5efe6]">
-              Help complete this listing
+              Upgrade to a Work-rated spot
             </h2>
             <p className="mt-1 text-xs leading-5 text-espresso/70 dark:text-[#b8a998]">
-              Visited recently? Tap a missing detail to contribute:
+              Share field notes to unlock a full 5-point Work Score:
             </p>
             <div className="mt-2.5 flex flex-wrap gap-1.5">
-              {MISSING_WORK_SPECS.map((spec) => (
+              {EXTRA_LISTING_DETAILS.map((spec) => (
                 <Link
                   key={spec}
                   href={suggestHref}
@@ -355,6 +470,26 @@ export default function NearbyCafeDetail({
               <Plus className="size-3.5" />
               Add cafe details
             </Link>
+          </div>
+
+          <div className="rounded-xl border border-espresso/14 bg-white p-5 dark:border-white/14 dark:bg-[#1c1612]">
+            <h2 className="font-display text-base font-bold text-espresso dark:text-[#f5efe6]">
+              Getting there
+            </h2>
+            <p className="mt-0.5 mb-3 text-xs text-espresso/65 dark:text-[#b8a998]">
+              Proximity estimate and live navigation via Google Maps.
+            </p>
+            <DirectionsPanel
+              key={cafe.id}
+              cafe={{
+                name: cafe.name,
+                lat: cafe.lat,
+                lng: cafe.lng,
+                commuteNote: "",
+              }}
+              initialOrigin={userLocation}
+              compact
+            />
           </div>
         </aside>
       </div>

@@ -29,11 +29,11 @@ export function CafeCard({ cafe, openNow, distance }: CafeCardProps) {
   const leadPhoto = getSamplePhotosFor(cafe.slug)[0];
 
   return (
-    <div className="group relative flex flex-col overflow-hidden rounded-xl border border-espresso/14 bg-white transition hover:border-espresso/30 hover:shadow-[4px_4px_0_0_rgba(35,26,18,0.06)] dark:border-white/12 dark:bg-[#1c1612] dark:hover:border-white/28 dark:hover:shadow-[0_12px_28px_rgba(0,0,0,0.4)]">
+    <div className="group relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-espresso/14 bg-white transition hover:border-espresso/30 hover:shadow-[4px_4px_0_0_rgba(35,26,18,0.06)] dark:border-white/12 dark:bg-[#1c1612] dark:hover:border-white/28 dark:hover:shadow-[0_12px_28px_rgba(0,0,0,0.4)]">
       <div className="absolute right-3 bottom-3 z-10">
         <SaveCafeButton cafe={toSavedFromCurated(cafe)} variant="icon" />
       </div>
-      <Link href={`/cafes/${cafe.slug}`} className="flex flex-1 flex-col">
+      <Link href={`/cafes/${cafe.slug}`} className="flex min-w-0 flex-1 flex-col">
       <div
         className="relative h-40 overflow-hidden"
         style={{

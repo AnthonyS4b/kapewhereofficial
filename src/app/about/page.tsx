@@ -8,7 +8,7 @@ import DitherBackground from "@/components/dither-background";
 export const metadata: Metadata = {
   title: "About",
   description:
-    "How KapeWhere helps you find open cafes, walking routes, and work-friendly coffee spots across the Philippines.",
+    "How KapeWhere helps you find open cafes, commute tips, and work-friendly coffee spots across the Philippines.",
 };
 
 const WORK_SCORE_WEIGHTS = [
@@ -56,9 +56,9 @@ const PLATFORM_PRINCIPLES = [
       "Work-rated listings sit beside live OpenStreetMap coffee shops across the Philippines. Any OpenStreetMap spot can be upgraded with real Wi-Fi and outlet specs.",
   },
   {
-    title: "In-app walking and driving routes",
+    title: "Proximity estimates plus Google Maps handoff",
     detail:
-      "Check real street walking time against driving time with turn-by-turn steps synced to the map, without bouncing out to another app.",
+      "See how far a cafe is from your location with last-mile commute notes, then launch turn-by-turn navigation in Google Maps when you're ready to go.",
   },
   {
     title: "Free to browse, moderated to edit",
@@ -145,8 +145,8 @@ export default function AboutPage() {
               What KapeWhere checks for you
             </h2>
             <p className="mt-2 max-w-[54ch] text-sm leading-6 text-espresso/70 dark:text-[#b8a998]">
-              Every page shares the same live schedule checks, routing engine,
-              and local saved shortlist.
+              Every page shares the same live schedule checks, work score
+              rubric, and local saved shortlist.
             </p>
 
             <dl className="mt-6 divide-y divide-espresso/12 border-y border-espresso/15 dark:divide-white/12 dark:border-white/15">
@@ -200,9 +200,8 @@ export default function AboutPage() {
               >
                 OpenStreetMap
               </a>
-              , and street routing from Valhalla with OSRM fallback. Because
-              public map data can miss new openings or holiday hours, community
-              submissions keep listings current.
+              . Because public map data can miss new openings or holiday hours,
+              community submissions keep listings current.
             </p>
           </div>
 

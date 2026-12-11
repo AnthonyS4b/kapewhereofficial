@@ -27,7 +27,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     category: "Accounts & Privacy",
     question: "Do I need an account to use the map and check cafes?",
     answer:
-      "No. You can search districts across the Philippines, toggle Open now, filter by Wi-Fi speed or outlets, inspect 3-hour cost estimates, and view walking or driving routes completely free without signing in. A Google account is only needed when you want to sync saved cafes across devices or submit cafe updates for review.",
+      "No. You can search districts across the Philippines, toggle Open now, filter by Wi-Fi speed or outlets, inspect 3-hour cost estimates, and open Google Maps directions completely free without signing in. A Google account is only needed when you want to sync saved cafes across devices or submit cafe updates for review.",
     actionHref: "/explore",
     actionLabel: "Launch live map",
     featured: true,
@@ -84,9 +84,9 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
   {
     id: "routing-and-gps-accuracy",
     category: "Map & Routes",
-    question: "How do walking and driving directions work?",
+    question: "How do directions and distance estimates work?",
     answer:
-      "Routes are computed via KapeWhere's routing endpoint backed by Valhalla with OSRM fallback, showing real street distance, estimated travel minutes, and turn-by-turn steps on the map. Your GPS coordinates are used strictly in-session to calculate distance and center the map.",
+      "KapeWhere estimates straight-line distance and rough walk or drive times in-browser using your optional GPS location, alongside curated commute notes (landmarks, floors, and transit exits). When you tap Directions or Open in Google Maps, turn-by-turn navigation hands off directly to Google Maps for live Philippine traffic and street routing.",
   },
   {
     id: "no-spots-in-district",

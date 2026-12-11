@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Banknote, Plug, Volume2, Wifi } from "lucide-react";
 import { CafeHoursCard } from "@/components/cafe-hours-card";
 import { CafeShareCopyActions } from "@/components/cafe-share-copy-actions";
 import { CafeViewTracker } from "@/components/cafe-view-tracker";
@@ -60,6 +60,29 @@ export default async function CafePage({
   const { score, breakdown } = getWorkScore(cafe);
   const budget = estimateStay(cafe);
   const suggestUrl = `/suggest?edit=${encodeURIComponent(cafe.slug)}`;
+
+  const heroWorkSpecs = [
+    {
+      label: "Wi-Fi",
+      value: cafe.wifiMbps ? `${cafe.wifiMbps} Mbps` : "No Wi-Fi",
+      icon: Wifi,
+    },
+    {
+      label: "Outlets",
+      value: outletLabel(cafe.outletCoverage),
+      icon: Plug,
+    },
+    {
+      label: "Room noise",
+      value: noiseLabel(cafe.noiseLevel),
+      icon: Volume2,
+    },
+    {
+      label: "3-hr stay",
+      value: `~₱${budget} · ${cafe.timeLimitMins ? `${cafe.timeLimitMins}m cap` : "No limit"}`,
+      icon: Banknote,
+    },
+  ] as const;
 
   const essentials = [
     {
@@ -209,8 +232,32 @@ export default async function CafePage({
               {cafe.description}
             </p>
 
+            <dl className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              {heroWorkSpecs.map((spec) => {
+                const Icon = spec.icon;
+                return (
+                  <div
+                    key={spec.label}
+                    className="rounded-xl border border-espresso/10 bg-stone-50/80 px-3 py-2.5 dark:border-white/10 dark:bg-[#251d17]"
+                  >
+                    <dt className="flex items-center gap-1.5 text-[11px] font-medium text-espresso/60 dark:text-[#b8a998]">
+                      <Icon className="size-3 text-caramel dark:text-amber-400" aria-hidden="true" />
+                      {spec.label}
+                    </dt>
+                    <dd className="mt-1 text-xs font-semibold text-espresso dark:text-[#f5efe6] sm:text-sm">
+                      {spec.value}
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+
             <div className="mt-5 flex flex-wrap items-center gap-2.5">
-              <DirectionsButton />
+              <DirectionsButton
+                cafeName={cafe.name}
+                lat={cafe.lat}
+                lng={cafe.lng}
+              />
               <SaveCafeButton cafe={toSavedFromCurated(cafe)} variant="button" />
               <CafeShareCopyActions
                 cafeName={cafe.name}
@@ -317,11 +364,10 @@ export default async function CafePage({
               className="scroll-mt-24 rounded-xl border border-espresso/14 bg-white p-5 dark:border-white/14 dark:bg-[#1c1612] sm:p-6"
             >
               <h2 className="font-display text-xl font-semibold text-espresso dark:text-[#f5efe6]">
-                How to get there
+                Arrival &amp; commute
               </h2>
               <p className="mt-1 text-xs text-espresso/65 dark:text-[#b8a998]">
-                Get a walking or driving route inside KapeWhere — no external
-                maps app.
+                Local landmarks, proximity estimate, and Google Maps navigation.
               </p>
               <DirectionsPanel
                 cafe={{

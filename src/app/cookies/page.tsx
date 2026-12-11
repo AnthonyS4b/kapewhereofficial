@@ -57,9 +57,9 @@ export default function CookiesPage() {
             How KapeWhere uses cookies.
           </h1>
           <p className="mt-2.5 max-w-[58ch] text-sm leading-6 text-espresso/75 dark:text-[#b8a998] sm:text-base sm:leading-7">
-            Browsing cafes, opening hours, and walking routes works without an
-            account. We keep cookies minimal and let you change your preferences
-            at any time.
+            Browsing cafes, opening hours, and neighborhood maps works without
+            an account. We keep cookies minimal and let you change your
+            preferences at any time.
           </p>
         </div>
       </section>
@@ -131,13 +131,13 @@ export default function CookiesPage() {
 
         <div className="rounded-xl border border-espresso/15 bg-[#f4efe6] p-5 dark:border-white/14 dark:bg-[#191410] sm:p-6">
           <h2 className="font-display text-lg font-semibold text-espresso dark:text-[#f5efe6]">
-            Third-party map &amp; routing services
+            Third-party map &amp; navigation services
           </h2>
           <p className="mt-1.5 text-xs leading-6 text-espresso/70 dark:text-[#b8a998]">
-            Map tiles load from OpenFreeMap, live cafe points from
-            OpenStreetMap, and turn-by-turn routes from Valhalla / OSRM. When
-            you choose &ldquo;Open in Google Maps instead&rdquo;, you leave
-            KapeWhere and Google&apos;s own cookie and privacy policies apply.
+            Map tiles load from OpenFreeMap and live cafe points load from
+            OpenStreetMap. When you choose &ldquo;Open in Google Maps&rdquo; or
+            &ldquo;Directions&rdquo;, you leave KapeWhere and Google&apos;s own
+            cookie and privacy policies apply.
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <Link

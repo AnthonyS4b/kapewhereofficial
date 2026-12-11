@@ -202,7 +202,7 @@ export const BLOG_POSTS: readonly BlogPost[] = [
       "Cushioned bench seating along a bright cafe wall with plants and afternoon sunlight",
     imageCaption:
       "Side-street coffee shops tucked a block off major avenues are often fastest to reach on foot.",
-    ctaLabel: "Try turn-by-turn routes",
+    ctaLabel: "Explore the live map",
     ctaHref: "/explore",
     sections: [
       {
@@ -217,16 +217,16 @@ export const BLOG_POSTS: readonly BlogPost[] = [
       },
       {
         id: "valhalla-profiles",
-        heading: "Comparing Walk and Drive profiles in one view",
+        heading: "Checking distance before switching to Google Maps",
         blocks: [
           {
             type: "paragraph",
-            text: "Inside KapeWhere's route panel, switching between Walk and Drive fetches real street-network paths rather than crow-flies lines. Pedestrian routing follows footpaths, crosswalks, and alleyways; driving routing honors one-way streets and turn restrictions.",
+            text: "Inside each cafe page, KapeWhere pairs straight-line distance estimates with local commute notes so you know whether a spot sits right across the street or across a major highway. When you are ready to head out, one tap hands off directly to Google Maps for live traffic and street routing.",
           },
           {
             type: "callout",
             title: "Tip for rain-season commutes",
-            body: "Preview the first three turn-by-turn steps before leaving your building. Knowing whether a cafe sits on the same side of EDSA, Taft, or Aguinaldo Highway saves awkward U-turns and soaked walks.",
+            body: "Read the cafe commute note before opening Google Maps. Knowing which building entrance, footbridge, or side street to take on EDSA, Taft, or Aguinaldo Highway saves awkward U-turns and soaked walks.",
           },
         ],
       },

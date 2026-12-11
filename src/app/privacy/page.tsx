@@ -15,12 +15,12 @@ const SUMMARY_POINTS: readonly LegalSummaryPoint[] = [
   {
     title: "Guest browsing stays anonymous",
     detail:
-      "Searching Philippine districts, filtering cafes, and loading routes require no account or login.",
+      "Searching Philippine districts, filtering cafes, and checking hours require no account or login.",
   },
   {
     title: "In-session location only",
     detail:
-      "GPS coordinates center the map and compute walking routes for your request without saving location history.",
+      "GPS coordinates center the map and estimate cafe distances for your request without saving location history.",
   },
   {
     title: "No third-party ad trackers",
@@ -48,11 +48,6 @@ const THIRD_PARTY_SERVICES = [
   {
     provider: "OpenFreeMap / OpenMapTiles",
     purpose: "Serves vector map tiles displayed inside the interactive map.",
-  },
-  {
-    provider: "Valhalla & OSRM Routing",
-    purpose:
-      "Calculates walking and driving routes between your chosen origin and selected cafe.",
   },
 ] as const;
 
@@ -102,8 +97,8 @@ const SECTIONS: readonly LegalSectionItem[] = [
           <li>
             <strong>Location and search inputs:</strong> If you tap &ldquo;Near
             me&rdquo; or grant browser GPS permission, or type a district name
-            or map center, those coordinates are passed to our discovery and
-            routing endpoints to return nearby cafes and route steps.
+            or map center, those coordinates center the map and locate nearby
+            cafes without saving location history.
           </li>
           <li>
             <strong>Essential browser storage and cookies:</strong> Consent
@@ -129,14 +124,14 @@ const SECTIONS: readonly LegalSectionItem[] = [
         <p>
           When you share browser geolocation or drag the map to search an area,
           KapeWhere sends the active latitude and longitude strictly to locate
-          nearby coffee shops and calculate pedestrian or driving directions. We
-          do not build background movement logs or continuous GPS tracking
+          nearby coffee shops and calculate in-browser distance estimates. We do
+          not build background movement logs or continuous GPS tracking
           profiles.
         </p>
         <p>
           If you explicitly choose an external link such as &ldquo;Open in
-          Google Maps instead&rdquo;, you leave KapeWhere and Google&apos;s own
-          privacy terms apply.
+          Google Maps&rdquo;, you leave KapeWhere and Google&apos;s own privacy
+          terms apply.
         </p>
       </>
     ),
@@ -243,7 +238,7 @@ export default function PrivacyPolicyPage() {
     <LegalDocumentLayout
       activePath="/privacy"
       title="Privacy Policy"
-      subtitle="Plain-language explanation of what information KapeWhere needs to run maps, walking routes, and optional Google sign-in—and what we leave untouched."
+      subtitle="Plain-language explanation of what information KapeWhere needs to run maps, distance checks, and optional Google sign-in—and what we leave untouched."
       effectiveDate="December 4, 2026"
       summaryPoints={SUMMARY_POINTS}
       sections={SECTIONS}

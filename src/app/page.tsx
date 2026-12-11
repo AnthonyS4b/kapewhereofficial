@@ -1,12 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Clock, Compass, Plus, ShieldCheck } from "lucide-react";
-import BrandLogo from "@/components/brand-logo";
+import { ArrowRight, CheckCircle2, Clock, Compass, ShieldCheck } from "lucide-react";
 import { CafeCard } from "@/components/cafe-card";
 import CorridorDirectory from "@/components/corridor-directory";
 import DitherBackground from "@/components/dither-background";
 import FaqAccordion from "@/components/faq-accordion";
 import HeroPhoneDemo from "@/components/hero-phone-demo";
+import LandingClosingCta from "@/components/landing-closing-cta";
 import LandingHeroSearch from "@/components/landing-hero-search";
 import { ScrollReveal } from "@/components/scroll-reveal";
 import { FAQ_ITEMS } from "@/data/faq-items";
@@ -391,36 +391,7 @@ export default async function LandingPage() {
       {/* 6. Grounded Closing Band + Moderation Transparency */}
       <section className="border-t border-espresso/15 bg-white/75 dark:border-white/12 dark:bg-[#1c1612]/80">
         <ScrollReveal className="mx-auto max-w-6xl px-4 py-10 sm:py-12">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-            <div className="max-w-xl">
-              <BrandLogo variant="mark" alt="" className="h-8 w-auto" />
-              <h2 className="mt-3 font-display text-2xl font-bold leading-tight tracking-[-0.02em] text-espresso dark:text-[#f5efe6] sm:text-3xl">
-                Keep your neighborhood cafe map accurate
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-espresso/70 dark:text-[#b8a998]">
-                Browse freely as a guest, or sign in with Google to save
-                favorites across devices and submit hours, seating, or vibe
-                updates for review.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <Link
-                href="/explore"
-                className="inline-flex h-11 items-center gap-2 rounded-lg bg-espresso px-5 text-sm font-semibold text-cream transition hover:bg-espresso/90 dark:bg-amber-400 dark:text-[#14100d] dark:hover:bg-amber-300"
-              >
-                <Compass className="size-4 text-amber-300 dark:text-[#14100d]" />
-                Launch live map
-              </Link>
-              <Link
-                href="/suggest"
-                className="inline-flex h-11 items-center gap-2 rounded-lg border border-espresso/20 bg-white px-5 text-sm font-semibold text-espresso transition hover:border-espresso/40 dark:border-white/16 dark:bg-[#251d17] dark:text-[#f5efe6] dark:hover:border-white/30"
-              >
-                <Plus className="size-4 text-caramel dark:text-amber-400" />
-                Suggest a cafe
-              </Link>
-            </div>
-          </div>
+          <LandingClosingCta />
 
           <div className="mt-8 border-t border-espresso/12 pt-6 dark:border-white/12">
             <div className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-espresso/75 dark:text-[#b8a998]">

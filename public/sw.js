@@ -4,7 +4,7 @@
  * This file is served with no-cache by next.config.ts, so browsers pick up the
  * new worker on the next visit and show the in-app update prompt.
  */
-const CACHE_VERSION = "v3";
+const CACHE_VERSION = "v4";
 
 const PRECACHE_CACHE = `kapewhere-precache-${CACHE_VERSION}`;
 const PAGE_CACHE = `kapewhere-pages-${CACHE_VERSION}`;
@@ -52,7 +52,6 @@ const BRAND_ASSET_PATHS = [
 const PUBLIC_API_PATHS = new Set([
   "/api/nearby-cafes",
   "/api/geocode",
-  "/api/directions",
   "/api/cafe-photos",
 ]);
 

@@ -550,7 +550,12 @@ export default function SiteHeader() {
                     </div>
                   </div>
 
-                  {!auth.user ? (
+                  {!auth.user && auth.loading ? (
+                    <div className="mt-3 rounded-2xl bg-[#f4efe6] p-4 text-center dark:bg-[#231c16]">
+                      <div className="mx-auto h-4 w-32 animate-pulse rounded bg-espresso/12 dark:bg-white/12" />
+                      <div className="mx-auto mt-2 h-3 w-48 animate-pulse rounded bg-espresso/10 dark:bg-white/10" />
+                    </div>
+                  ) : !auth.user ? (
                     <div className="mt-3 rounded-2xl bg-[#f4efe6] p-4 text-center dark:bg-[#231c16]">
                       <p className="font-display text-sm font-bold text-espresso dark:text-[#f5efe6]">
                         Sign in to save cafés
@@ -765,6 +770,11 @@ export default function SiteHeader() {
                   <span className="max-w-[90px] truncate">
                     {auth.user.name.split(" ")[0]}
                   </span>
+                ) : auth.loading ? (
+                  <span
+                    aria-hidden="true"
+                    className="h-3.5 w-11 animate-pulse rounded bg-espresso/15 dark:bg-white/15"
+                  />
                 ) : (
                   <span>Sign in</span>
                 )}
@@ -950,6 +960,14 @@ export default function SiteHeader() {
                 aria-hidden="true"
               />
             </Link>
+          ) : auth.loading ? (
+            <div className="mt-3 flex items-center gap-3 rounded-2xl bg-[#f4efe6] px-3.5 py-3 dark:bg-[#231c16]">
+              <span className="size-10 shrink-0 animate-pulse rounded-full bg-espresso/12 dark:bg-white/12" />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="h-3.5 w-28 animate-pulse rounded bg-espresso/12 dark:bg-white/12" />
+                <div className="h-3 w-40 animate-pulse rounded bg-espresso/10 dark:bg-white/10" />
+              </div>
+            </div>
           ) : (
             <div className="mt-3 rounded-2xl bg-[#f4efe6] p-3.5 dark:bg-[#231c16]">
               <div className="flex items-center gap-3">

@@ -25,8 +25,8 @@ export default function SiteFooter() {
               <BrandLogo className="h-7 w-auto" />
             </Link>
             <p className="mt-3 max-w-[38ch] text-xs leading-5 text-espresso/70 dark:text-[#b8a998]">
-              A Philippine coffee finder for checking Manila opening hours,
-              walking routes, Wi-Fi speeds, and power outlets before you head
+              A Philippine coffee finder for checking live Philippine hours,
+              commute tips, Wi-Fi speeds, and power outlets before you head
               out.
             </p>
           </div>
@@ -127,6 +127,14 @@ export default function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link
+                  href="/disclaimer"
+                  className="transition hover:text-espresso"
+                >
+                  Disclaimer
+                </Link>
+              </li>
+              <li>
                 <Link href="/cookies" className="transition hover:text-espresso">
                   Cookies &amp; privacy
                 </Link>
@@ -157,7 +165,6 @@ export default function SiteFooter() {
             >
               OpenFreeMap
             </a>
-            <span>Valhalla routing</span>
           </p>
         </div>
       </div>

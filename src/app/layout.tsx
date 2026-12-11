@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     template: "%s · KapeWhere",
   },
   description:
-    "Live cafe hours, walking routes, photos, and local cafe details across the Philippines.",
+    "Live cafe hours, commute tips, photos, and local cafe details across the Philippines.",
   keywords: [
     "coffee shops Philippines",
     "cafes near me Philippines",
@@ -64,7 +64,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "KapeWhere — Find a cafe worth the trip",
     description:
-      "Live cafe hours, walking routes, photos, and local cafe details across the Philippines.",
+      "Live cafe hours, commute tips, photos, and local cafe details across the Philippines.",
     type: "website",
     locale: "en_PH",
     siteName: "KapeWhere",
@@ -73,7 +73,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "KapeWhere — Find a cafe worth the trip",
     description:
-      "Live cafe hours, walking routes, photos, and local cafe details across the Philippines.",
+      "Live cafe hours, commute tips, photos, and local cafe details across the Philippines.",
   },
 };
 

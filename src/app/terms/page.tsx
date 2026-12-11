@@ -8,7 +8,7 @@ import LegalDocumentLayout, {
 export const metadata: Metadata = {
   title: "Terms & Conditions",
   description:
-    "Terms of service for using KapeWhere maps, Work Score ratings, opening hours, walking routes, and contributing cafe updates.",
+    "Terms of service for using KapeWhere maps, Work Score ratings, opening hours, commute notes, and contributing cafe updates.",
 };
 
 const SUMMARY_POINTS: readonly LegalSummaryPoint[] = [
@@ -57,7 +57,7 @@ const SECTIONS: readonly LegalSectionItem[] = [
           KapeWhere provides neighborhood cafe discovery across the Philippines,
           combining curated work-rated listings with live OpenStreetMap coffee
           shop points, Asia/Manila schedule checks, estimated 3-hour stay
-          budgets, and walking or driving route previews.
+          budgets, and commute notes with Google Maps handoff.
         </p>
         <p>
           The Work Score rubric is an editorial summary of study and remote-work
@@ -75,16 +75,16 @@ const SECTIONS: readonly LegalSectionItem[] = [
   },
   {
     id: "informational-disclaimer",
-    heading: "3. Accuracy of hours, prices, and routes",
+    heading: "3. Accuracy of hours, prices, and estimates",
     content: (
       <>
         <p>
           Coffee shops frequently adjust holiday hours, seating rules, drink
           prices, and Wi-Fi quality without public notice. While KapeWhere
           evaluates schedules against Asia/Manila time and reviews community
-          edits, <strong>all cafe details, stay estimates, and routes are provided for
-          informational planning only and without warranty of real-time
-          availability.</strong>
+          edits, <strong>all cafe details, stay estimates, and distance
+          estimates are provided for informational planning only and without
+          warranty of real-time availability.</strong>
         </p>
         <p>
           Always follow local traffic laws, pedestrian signage, and venue house
@@ -105,7 +105,7 @@ const SECTIONS: readonly LegalSectionItem[] = [
         <ul className="list-disc space-y-2 pl-5">
           <li>
             Scrape, mirror, or automate excessive requests against KapeWhere or
-            upstream map/routing APIs (Overpass, Nominatim, Valhalla, OSRM).
+            upstream map APIs (Overpass and Nominatim).
           </li>
           <li>
             Submit fabricated closures, false Wi-Fi speeds, promotional spam, or
@@ -145,11 +145,11 @@ const SECTIONS: readonly LegalSectionItem[] = [
     content: (
       <p>
         Map tiles and neighborhood pins incorporate open data from OpenStreetMap
-        contributors (&copy; OpenStreetMap contributors), OpenFreeMap,
-        OpenMapTiles, and routing via Valhalla / OSRM, each governed by their
-        respective open licenses and terms. External links (such as cafe social
-        pages or &ldquo;Open in Google Maps instead&rdquo;) are operated by
-        third parties outside KapeWhere&apos;s control.
+        contributors (&copy; OpenStreetMap contributors), OpenFreeMap, and
+        OpenMapTiles, each governed by their respective open licenses and terms.
+        External links (such as cafe social pages or &ldquo;Open in Google
+        Maps&rdquo;) are operated by third parties outside KapeWhere&apos;s
+        control.
       </p>
     ),
   },

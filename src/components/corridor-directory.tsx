@@ -87,8 +87,8 @@ export default function CorridorDirectory() {
               aria-selected={active}
               onClick={() => setRegion(tab)}
               className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-xs font-medium transition touch-manipulation ${active
-                  ? "border-espresso bg-espresso text-cream dark:border-amber-400 dark:bg-amber-400 dark:text-[#14100d]"
-                  : "border-espresso/14 bg-white/85 text-espresso/75 hover:border-espresso/30 hover:bg-white hover:text-espresso dark:border-white/14 dark:bg-[#1c1612] dark:text-[#b8a998] dark:hover:border-white/30 dark:hover:bg-[#251d17] dark:hover:text-[#f5efe6]"
+                ? "border-espresso bg-espresso text-cream dark:border-amber-400 dark:bg-amber-400 dark:text-[#14100d]"
+                : "border-espresso/14 bg-white/85 text-espresso/75 hover:border-espresso/30 hover:bg-white hover:text-espresso dark:border-white/14 dark:bg-[#1c1612] dark:text-[#b8a998] dark:hover:border-white/30 dark:hover:bg-[#251d17] dark:hover:text-[#f5efe6]"
                 }`}
             >
               <span>{tab}</span>

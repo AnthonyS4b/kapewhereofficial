@@ -9,12 +9,14 @@ import { invalidateCafePhotoCache } from "@/lib/cafe-photo-cache";
 import {
   buildStoragePhotoUrl,
   CAFE_PHOTOS_BUCKET,
+  detectImageExtension,
   MAX_PHOTO_BYTES,
 } from "@/lib/cafe-photos";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+<<<<<<< Updated upstream
 function detectImageExtension(
   bytes: Uint8Array,
 ): { ext: "jpg" | "png" | "webp"; mime: string } | null {
@@ -52,6 +54,8 @@ function detectImageExtension(
   return null;
 }
 
+=======
+>>>>>>> Stashed changes
 export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> },

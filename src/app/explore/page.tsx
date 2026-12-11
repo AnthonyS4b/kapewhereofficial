@@ -5,7 +5,7 @@ import { getPublishedCafes } from "@/lib/queries";
 export const metadata: Metadata = {
   title: "Explore Map",
   description:
-    "Interactive cafe map with live Philippine open hours, work-friendly filters, OpenStreetMap spots, and turn-by-turn walking or driving directions.",
+    "Interactive cafe map with live Philippine open hours, work-friendly filters, OpenStreetMap spots, and commute tips.",
 };
 
 export default async function ExplorePage() {

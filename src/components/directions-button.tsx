@@ -1,20 +1,41 @@
 "use client";
 
-import { Navigation } from "lucide-react";
+import { ExternalLink, Navigation } from "lucide-react";
 
-import { START_DIRECTIONS_EVENT } from "@/lib/routing";
+import { trackAnalyticsEvent } from "@/lib/analytics-client";
+import { buildGoogleMapsDirectionsUrl } from "@/lib/routing";
 
-export function DirectionsButton() {
+interface DirectionsButtonProps {
+  cafeName: string;
+  lat: number;
+  lng: number;
+}
+
+export function DirectionsButton({
+  cafeName,
+  lat,
+  lng,
+}: DirectionsButtonProps) {
+  const href = buildGoogleMapsDirectionsUrl({ lat, lng });
+
   return (
     <a
-      href="#directions"
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
       onClick={() => {
-        window.dispatchEvent(new Event(START_DIRECTIONS_EVENT));
+        trackAnalyticsEvent({
+          eventType: "directions_request",
+          cafeName,
+          lat,
+          lng,
+        });
       }}
-      className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-espresso px-5 text-sm font-semibold text-cream transition hover:bg-espresso/90"
+      className="inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-espresso px-5 text-sm font-semibold text-cream transition hover:bg-espresso/90 dark:bg-amber-400 dark:text-[#14100d] dark:hover:bg-amber-300 sm:w-auto"
     >
-      <Navigation className="size-4" />
-      Directions
+      <Navigation className="size-4 shrink-0 text-amber-300 dark:text-[#14100d]" />
+      <span>Directions</span>
+      <ExternalLink className="size-3.5 shrink-0 opacity-75" aria-hidden="true" />
     </a>
   );
 }

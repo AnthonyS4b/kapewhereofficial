@@ -7,7 +7,7 @@ import DitherBackground from "@/components/dither-background";
 export const metadata: Metadata = {
   title: "Blog & Field Notes",
   description:
-    "Practical guides on Philippine study cafes, opening hours, walking routes, and how KapeWhere scores work-friendly coffee shops.",
+    "Practical guides on Philippine study cafes, opening hours, commute tips, and how KapeWhere scores work-friendly coffee shops.",
 };
 
 export default function BlogPage() {

@@ -8,7 +8,7 @@ import { FAQ_ITEMS } from "@/data/faq-items";
 export const metadata: Metadata = {
   title: "FAQ",
   description:
-    "Answers to common questions about KapeWhere opening hours, the 5-point Work Score, 3-hour cafe stay budgets, walking routes, and contributing listings.",
+    "Answers to common questions about KapeWhere opening hours, the 5-point Work Score, 3-hour cafe stay budgets, directions, and contributing listings.",
 };
 
 export default function FaqPage() {
