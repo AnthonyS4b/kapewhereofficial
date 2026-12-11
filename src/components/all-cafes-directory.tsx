@@ -33,7 +33,12 @@ import {
   type AreaPreset,
   type AreaRegion,
 } from "@/lib/areas";
-import { distanceKm, formatDistance, isOpenNow } from "@/lib/cafes";
+import {
+  distanceKm,
+  formatDistance,
+  hasValidCoordinates,
+  isOpenNow,
+} from "@/lib/cafes";
 import {
   getServerUrlSnapshot,
   getUrlSnapshot,
@@ -45,6 +50,8 @@ import {
   buildSuggestUrlFromNearby,
   getOsmOpenStatus,
   getOsmSchedule,
+  hasOsmWifi,
+  isSameCafeSpot,
   rememberFocusedNearbyCafe,
   type NearbyCafe,
 } from "@/lib/nearby";
@@ -159,7 +166,12 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
     hubResult?.hubName === selectedHub.name ? hubResult.error : null;
 
   const rawHubCafes = useMemo(
-    () => (hubResult?.hubName === selectedHub.name ? hubResult.cafes : []),
+    () =>
+      hubResult?.hubName === selectedHub.name
+        ? hubResult.cafes.filter((cafe) =>
+            hasValidCoordinates(cafe.lat, cafe.lng),
+          )
+        : [],
     [hubResult, selectedHub.name],
   );
 
@@ -173,6 +185,7 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
   const filteredCurated = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return cafes
+      .filter((cafe) => hasValidCoordinates(cafe.lat, cafe.lng))
       .map((cafe) => ({ cafe, dist: distanceKm(selectedHub, cafe) }))
       .filter(({ cafe, dist }) => {
         if (dist > CURATED_HUB_RADIUS_KM) return false;
@@ -181,7 +194,13 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
         if (airconOnly && !cafe.aircon) return false;
         if (outdoorOnly) return false;
         if (!needle) return true;
-        return [cafe.name, cafe.neighborhood, cafe.city, cafe.address]
+        return [
+          cafe.name,
+          cafe.neighborhood,
+          cafe.city,
+          cafe.address,
+          ...cafe.tags,
+        ]
           .join(" ")
           .toLowerCase()
           .includes(needle);
@@ -202,6 +221,9 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
     const needle = query.trim().toLowerCase();
 
     const matches = rawHubCafes.filter((cafe) => {
+      if (cafes.some((verified) => isSameCafeSpot(verified, cafe))) {
+        return false;
+      }
       if (
         openOnly &&
         now &&
@@ -209,11 +231,11 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
       ) {
         return false;
       }
-      if (wifiOnly && !cafe.wifiTag) return false;
+      if (wifiOnly && !hasOsmWifi(cafe.wifiTag)) return false;
       if (airconOnly && cafe.aircon !== true) return false;
       if (outdoorOnly && cafe.outdoorSeating !== true) return false;
       if (!needle) return true;
-      return [cafe.name, cafe.address, cafe.city]
+      return [cafe.name, cafe.address, cafe.city, ...cafe.cuisine]
         .join(" ")
         .toLowerCase()
         .includes(needle);
@@ -235,6 +257,7 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
     });
   }, [
     airconOnly,
+    cafes,
     now,
     openOnly,
     outdoorOnly,
@@ -244,6 +267,22 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
     sortBy,
     wifiOnly,
   ]);
+
+  const buildExploreHubUrl = useCallback(
+    (radius: "5" | "any") => {
+      const next = new URLSearchParams({
+        preset: selectedHub.name,
+        radius,
+      });
+      const trimmedQuery = query.trim();
+      if (trimmedQuery) next.set("q", trimmedQuery);
+      if (openOnly) next.set("openNow", "1");
+      if (wifiOnly) next.set("fastWifi", "1");
+      if (airconOnly) next.set("aircon", "1");
+      return `/explore?${next.toString()}`;
+    },
+    [airconOnly, openOnly, query, selectedHub.name, wifiOnly],
+  );
 
   const visibleHubCafes = useMemo(
     () => filteredHubCafes.slice(0, visibleLimit),
@@ -475,7 +514,7 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
               </p>
             </div>
             <Link
-              href={`/explore?preset=${encodeURIComponent(selectedHub.name)}`}
+              href={buildExploreHubUrl("any")}
               className="inline-flex items-center gap-1 text-xs font-semibold text-caramel-ink transition hover:text-espresso dark:text-amber-400 dark:hover:text-amber-300"
             >
               Compare on map
@@ -535,7 +574,7 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
           </div>
 
           <Link
-            href={`/explore?preset=${encodeURIComponent(selectedHub.name)}`}
+            href={buildExploreHubUrl("5")}
             className="inline-flex h-10 shrink-0 items-center gap-1.5 self-start rounded-lg border border-espresso/18 bg-white px-3.5 text-xs font-semibold text-espresso transition hover:border-espresso/35 dark:border-white/16 dark:bg-[#1c1612] dark:text-[#f5efe6] dark:hover:border-white/30 sm:h-9 sm:self-auto"
           >
             <Navigation className="size-3.5 text-caramel dark:text-amber-400" />

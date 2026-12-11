@@ -1,4 +1,4 @@
-import { getManilaClock } from "@/lib/cafes";
+import { distanceKm, getManilaClock, hasValidCoordinates } from "@/lib/cafes";
 import type { Cafe } from "@/lib/types";
 
 export interface NearbyCafe {
@@ -22,6 +22,119 @@ export interface NearbyCafe {
 }
 
 const FOCUSED_NEARBY_KEY = "kapewhere:focused-nearby";
+
+const CAFE_MATCH_STOP_WORDS = new Set([
+  "cafe",
+  "coffee",
+  "kape",
+  "kapehan",
+  "shop",
+  "roasters",
+  "roastery",
+  "bar",
+  "house",
+  "co",
+  "the",
+  "and",
+  "ph",
+  "philippines",
+  "branch",
+]);
+
+/**
+ * Normalizes a cafe name for cross-source deduplication (strips diacritics,
+ * punctuation, and repeated whitespace).
+ */
+export function normalizeCafeNameForMatch(raw: string): string {
+  return raw
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function meaningfulCafeTokens(raw: string): string[] {
+  const normalized = normalizeCafeNameForMatch(raw);
+  if (!normalized) return [];
+  return normalized
+    .split(" ")
+    .filter((token) => token.length >= 2 && !CAFE_MATCH_STOP_WORDS.has(token));
+}
+
+/**
+ * Checks whether two cafe names refer to the same brand/shop without merging
+ * unrelated neighboring independent cafes in the same street or mall.
+ */
+export function areLikelySameCafeName(nameA: string, nameB: string): boolean {
+  const normA = normalizeCafeNameForMatch(nameA);
+  const normB = normalizeCafeNameForMatch(nameB);
+  if (!normA || !normB) return false;
+  if (normA === normB) return true;
+
+  const tokensA = meaningfulCafeTokens(nameA);
+  const tokensB = meaningfulCafeTokens(nameB);
+
+  // If one side consists solely of generic cafe words (e.g. "Kape" or "The Coffee Shop"),
+  // require exact normalized equality rather than collapsing everything.
+  if (tokensA.length === 0 || tokensB.length === 0) {
+    return false;
+  }
+
+  const joinedA = tokensA.join(" ");
+  const joinedB = tokensB.join(" ");
+  if (joinedA === joinedB) return true;
+
+  if (
+    joinedA.length >= 4 &&
+    joinedB.length >= 4 &&
+    (joinedA.includes(joinedB) || joinedB.includes(joinedA))
+  ) {
+    return true;
+  }
+
+  const setA = new Set(tokensA);
+  const setB = new Set(tokensB);
+  let shared = 0;
+  for (const token of setA) {
+    if (setB.has(token)) shared += 1;
+  }
+  const union = setA.size + setB.size - shared;
+  return union > 0 && shared / union >= 0.6;
+}
+
+/**
+ * Determines whether a curated cafe and a live OpenStreetMap cafe represent
+ * the same physical establishment. Requires name correspondence so adjacent
+ * independent coffee shops in the same building or street block are never hidden.
+ */
+export function isSameCafeSpot(
+  verified: { name: string; lat: number; lng: number },
+  nearby: { name: string; lat: number; lng: number },
+): boolean {
+  if (
+    !hasValidCoordinates(verified.lat, verified.lng) ||
+    !hasValidCoordinates(nearby.lat, nearby.lng)
+  ) {
+    return false;
+  }
+
+  const km = distanceKm(verified, nearby);
+  if (km > 0.14) return false;
+  return areLikelySameCafeName(verified.name, nearby.name);
+}
+
+/**
+ * Returns true when an OSM cafe explicitly lists Wi-Fi availability (excluding
+ * `"OSM lists no wifi"`).
+ */
+export function hasOsmWifi(wifiTag: string | null | undefined): boolean {
+  if (!wifiTag) return false;
+  const lower = wifiTag.trim().toLowerCase();
+  if (!lower || lower.includes("no wifi") || lower === "no") return false;
+  return true;
+}
 
 export function buildSuggestUrlFromNearby(cafe: NearbyCafe): string {
   const params = new URLSearchParams();

@@ -247,6 +247,20 @@ export function getScoreTone(score: number): {
   };
 }
 
+/**
+ * Validates that a lat/lng pair is finite, in range, and not Null Island (0, 0).
+ */
+export function hasValidCoordinates(
+  lat: number | null | undefined,
+  lng: number | null | undefined,
+): boolean {
+  if (typeof lat !== "number" || typeof lng !== "number") return false;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return false;
+  if (Math.abs(lat) < 0.0001 && Math.abs(lng) < 0.0001) return false;
+  return true;
+}
+
 export function distanceKm(
   from: { lat: number; lng: number },
   to: { lat: number; lng: number },

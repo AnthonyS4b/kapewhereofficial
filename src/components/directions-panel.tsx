@@ -21,6 +21,7 @@ import {
 import { trackAnalyticsEvent } from "@/lib/analytics-client";
 import { distanceKm, formatDistance } from "@/lib/cafes";
 import {
+  buildAppleMapsDirectionsUrl,
   buildGoogleMapsDirectionsUrl,
   estimateTravelMinutes,
   recommendedTravelMode,
@@ -100,12 +101,12 @@ export default function DirectionsPanel({
         const insecureContext =
           typeof window !== "undefined" && !window.isSecureContext;
         const message = insecureContext
-          ? "Browser GPS requires HTTPS on mobile. Open Google Maps directly instead."
+          ? "Browser GPS requires HTTPS on mobile. Open Google Maps or Apple Maps directly instead."
           : geoErr.code === geoErr.PERMISSION_DENIED
-            ? "Location permission denied. You can still open Google Maps directly."
+            ? "Location permission denied. You can still open Google Maps or Apple Maps directly."
             : geoErr.code === geoErr.TIMEOUT
-              ? "Getting your location timed out. Try again or open Google Maps."
-              : "Could not read your location. Open Google Maps directly instead.";
+              ? "Getting your location timed out. Try again or open Google Maps or Apple Maps."
+              : "Could not read your location. Open Google Maps or Apple Maps directly instead.";
 
         setGeoError(message);
         setLocating(false);
@@ -115,6 +116,7 @@ export default function DirectionsPanel({
   }, []);
 
   const googleMapsUrl = buildGoogleMapsDirectionsUrl(cafe, origin, mode);
+  const appleMapsUrl = buildAppleMapsDirectionsUrl(cafe, origin, mode);
 
   const trackExternalDirections = () => {
     trackAnalyticsEvent({
@@ -168,8 +170,8 @@ export default function DirectionsPanel({
                   Turn-by-turn navigation
                 </p>
                 <p className="mt-0.5 text-xs text-espresso/65 dark:text-[#b8a998]">
-                  Hand off to Google Maps for live PH traffic, sidewalks, and
-                  transit.
+                  Hand off to Google Maps or Apple Maps for live PH traffic,
+                  sidewalks, and transit.
                 </p>
               </div>
             )}
@@ -201,7 +203,7 @@ export default function DirectionsPanel({
 
         <div
           className={`mt-3.5 flex flex-col gap-2 ${
-            compact ? "" : "sm:flex-row sm:items-center"
+            compact ? "" : "sm:flex-row sm:flex-wrap sm:items-center"
           }`}
         >
           <a
@@ -216,6 +218,20 @@ export default function DirectionsPanel({
             <Navigation className="size-3.5 shrink-0 text-amber-300 dark:text-[#14100d]" />
             <span>Open in Google Maps</span>
             <ExternalLink className="size-3.5 shrink-0 opacity-75" aria-hidden="true" />
+          </a>
+
+          <a
+            href={appleMapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={trackExternalDirections}
+            className={`inline-flex h-10 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-espresso/18 bg-white px-4 text-xs font-semibold text-espresso transition hover:border-espresso/35 hover:bg-stone-50 dark:border-white/16 dark:bg-[#1c1612] dark:text-[#f5efe6] dark:hover:border-white/30 ${
+              compact ? "" : "sm:w-auto"
+            }`}
+          >
+            <Navigation className="size-3.5 shrink-0 text-caramel dark:text-amber-400" />
+            <span>Open in Apple Maps</span>
+            <ExternalLink className="size-3.5 shrink-0 opacity-60" aria-hidden="true" />
           </a>
 
           <button

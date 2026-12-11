@@ -2,8 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
-  // Allow the local network address used by phones on the same Wi-Fi.
-  allowedDevOrigins: ["192.168.18.25"],
+  allowedDevOrigins: ["192.168.18.19", "192.168.18.20", "192.168.18.25", "192.168.18.*"],
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {

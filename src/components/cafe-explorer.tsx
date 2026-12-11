@@ -43,6 +43,7 @@ import {
   estimateStay,
   formatDistance,
   getWorkScore,
+  hasValidCoordinates,
   hoursLabel,
   isOpenNow,
 } from "@/lib/cafes";
@@ -63,6 +64,9 @@ import {
 import {
   buildSuggestUrlFromNearby,
   getOsmOpenStatus,
+  hasOsmWifi,
+  isSameCafeSpot,
+  normalizeCafeNameForMatch,
   readFocusedNearbyCafe,
   type NearbyCafe,
   type OsmOpenStatus,
@@ -168,15 +172,30 @@ function buildUrlFallbackNearby(
   };
 }
 
-function isSameCafeSpot(verified: Cafe, nearby: NearbyCafe): boolean {
-  const km = distanceKm(verified, nearby);
-  if (km < 0.04) return true;
-  if (km < 0.12) {
-    const a = verified.name.trim().toLowerCase();
-    const b = nearby.name.trim().toLowerCase();
-    return a === b || a.includes(b) || b.includes(a);
+function parseRadiusParam(raw: string | null): number | null | undefined {
+  if (raw === null) return undefined;
+  const trimmed = raw.trim().toLowerCase();
+  if (trimmed === "any" || trimmed === "all") return null;
+  const parsed = Number(trimmed);
+  if (
+    parsed === 1 ||
+    parsed === 3 ||
+    parsed === 5 ||
+    parsed === 10
+  ) {
+    return parsed;
   }
-  return false;
+  if (Number.isFinite(parsed) && parsed > 10) return null;
+  return undefined;
+}
+
+function viewportKmToRadiusBucket(viewportKm: number | undefined): number | null | undefined {
+  if (viewportKm === undefined || !Number.isFinite(viewportKm)) return undefined;
+  if (viewportKm <= 1.5) return 1;
+  if (viewportKm <= 3.5) return 3;
+  if (viewportKm <= 6.5) return 5;
+  if (viewportKm <= 11.5) return 10;
+  return null;
 }
 
 export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
@@ -260,13 +279,18 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
   }, [mobileFiltersOpen]);
 
   const areaCenter = searchCenter ?? coords;
+  const areaCenterRef = useRef(areaCenter);
+  useEffect(() => {
+    areaCenterRef.current = areaCenter;
+  }, [areaCenter]);
   const hasArea = Boolean(areaCenter);
   const effectiveSort: SortKey =
     cafes.length === 0 && hasArea ? "distance" : sort;
   const isCustomArea = Boolean(
     coords && searchCenter && distanceKm(coords, searchCenter) > 0.5,
   );
-  const fetchRadius = radiusKm !== null && radiusKm <= 5 ? 5 : 10;
+  const fetchRadius =
+    radiusKm === null ? 15 : radiusKm <= 5 ? 5 : Math.min(15, radiusKm);
 
   const activeNearbyKey =
     areaCenter && showNearby
@@ -339,9 +363,13 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
 
   const distances = useMemo(() => {
     if (!areaCenter) return null;
-    return new Map(
-      cafes.map((cafe) => [cafe.id, distanceKm(areaCenter, cafe)] as const),
-    );
+    const map = new Map<string, number>();
+    for (const cafe of cafes) {
+      if (hasValidCoordinates(cafe.lat, cafe.lng)) {
+        map.set(cafe.id, distanceKm(areaCenter, cafe));
+      }
+    }
+    return map;
   }, [areaCenter, cafes]);
 
   const activeFilterCount = Object.values(filters).filter(Boolean).length;
@@ -398,21 +426,30 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
     );
   }, [areaCenter, cafes, distances, effectiveSort, filters, now, query, radiusKm]);
 
-  const hasWorkAttributeFilter =
+  const hasCuratedOnlyFilter =
     cafes.length > 0 &&
     (filters.outlets ||
       filters.quiet ||
-      filters.fastWifi ||
-      filters.aircon ||
       filters.budget ||
       filters.student);
 
   const visibleNearby = useMemo(() => {
-    if (!areaCenter || !showNearby || hasWorkAttributeFilter) return [];
+    if (!areaCenter || !showNearby || hasCuratedOnlyFilter) return [];
 
     const needle = query.trim().toLowerCase();
+    const sortOrigin = coords ?? areaCenter;
 
-    return nearbyCafes.filter((nearby) => {
+    const mergedPool: NearbyCafe[] = [...nearbyCafes];
+    if (
+      focusedFallback &&
+      hasValidCoordinates(focusedFallback.lat, focusedFallback.lng) &&
+      !mergedPool.some((spot) => spot.id === focusedFallback.id)
+    ) {
+      mergedPool.push(focusedFallback);
+    }
+
+    const matches = mergedPool.filter((nearby) => {
+      if (!hasValidCoordinates(nearby.lat, nearby.lng)) return false;
       if (cafes.some((verified) => isSameCafeSpot(verified, nearby))) {
         return false;
       }
@@ -426,19 +463,38 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
       ) {
         return false;
       }
+      if (filters.aircon && nearby.aircon !== true) {
+        return false;
+      }
+      if (filters.fastWifi && !hasOsmWifi(nearby.wifiTag)) {
+        return false;
+      }
       if (needle) {
-        const haystack = [nearby.name, nearby.address, nearby.city]
+        const haystack = [
+          nearby.name,
+          nearby.address,
+          nearby.city,
+          ...nearby.cuisine,
+        ]
           .join(" ")
           .toLowerCase();
         if (!haystack.includes(needle)) return false;
       }
       return true;
     });
+
+    return matches.sort(
+      (a, b) => distanceKm(sortOrigin, a) - distanceKm(sortOrigin, b),
+    );
   }, [
     areaCenter,
     cafes,
+    coords,
+    filters.aircon,
+    filters.fastWifi,
     filters.openNow,
-    hasWorkAttributeFilter,
+    focusedFallback,
+    hasCuratedOnlyFilter,
     nearbyCafes,
     now,
     query,
@@ -477,6 +533,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
     next.delete("lat");
     next.delete("lng");
     next.delete("label");
+    next.delete("radius");
     clearFocusParams(next);
     next.delete("locate");
     writeUrl(next);
@@ -495,13 +552,24 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
   }, [sort]);
 
   const geocodeAndFocusArea = useCallback(
-    async (needle: string, signal?: AbortSignal) => {
+    async (
+      needle: string,
+      signal?: AbortSignal,
+      options?: { silentIfLocalMatch?: boolean },
+    ) => {
       setAreaSearching(true);
       setAreaSearchError(null);
 
       try {
+        const geocodeParams = new URLSearchParams({ q: needle });
+        const bias = areaCenterRef.current;
+        if (bias && hasValidCoordinates(bias.lat, bias.lng)) {
+          geocodeParams.set("nearLat", bias.lat.toFixed(4));
+          geocodeParams.set("nearLng", bias.lng.toFixed(4));
+        }
+
         const response = await fetch(
-          `/api/geocode?q=${encodeURIComponent(needle)}`,
+          `/api/geocode?${geocodeParams.toString()}`,
           { signal },
         );
         const json = (await response.json()) as {
@@ -518,10 +586,12 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
           typeof json.lat !== "number" ||
           typeof json.lng !== "number"
         ) {
-          setAreaSearchError(
-            json.error ??
-              `No area matching "${needle}" was found. Try picking a neighborhood below.`,
-          );
+          if (!options?.silentIfLocalMatch) {
+            setAreaSearchError(
+              json.error ??
+                `No area matching "${needle}" was found. Try picking a neighborhood below.`,
+            );
+          }
           return;
         }
 
@@ -529,6 +599,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
         const next = new URLSearchParams(window.location.search);
         next.delete("q");
         next.delete("preset");
+        next.delete("radius");
         clearFocusParams(next);
         next.set("lat", json.lat.toFixed(5));
         next.set("lng", json.lng.toFixed(5));
@@ -545,9 +616,11 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
         if (coordsRef.current) setSort("distance");
       } catch (err) {
         if ((err as Error).name === "AbortError" || signal?.aborted) return;
-        setAreaSearchError(
-          "Area lookup failed. Pick a neighborhood or drag the map instead.",
-        );
+        if (!options?.silentIfLocalMatch) {
+          setAreaSearchError(
+            "Area lookup failed. Pick a neighborhood or drag the map instead.",
+          );
+        }
       } finally {
         if (!signal?.aborted) setAreaSearching(false);
       }
@@ -580,6 +653,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
           next.delete("lat");
           next.delete("lng");
           next.delete("label");
+          next.delete("radius");
           clearFocusParams(next);
           next.delete("locate");
           writeUrl(next);
@@ -658,16 +732,17 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
       const urlFocus = urlParams.get("focus");
       const urlLocate = urlParams.get("locate") === "1";
       const urlQuery = urlParams.get("q")?.trim() ?? "";
+      const urlRadius = parseRadiusParam(urlParams.get("radius"));
 
       if (preset) {
         setSearchCenter({ lat: preset.lat, lng: preset.lng });
         setAreaLabel(preset.name);
-        setRadiusKm(5);
+        setRadiusKm(urlRadius !== undefined ? urlRadius : 5);
         setShowNearby(true);
       } else if (hasUrlCoords) {
         setSearchCenter({ lat: urlLat, lng: urlLng });
         setAreaLabel(urlParams.get("label") || null);
-        setRadiusKm(5);
+        setRadiusKm(urlRadius !== undefined ? urlRadius : 5);
         setShowNearby(true);
         if (urlFocus) {
           const savedMatch = findSavedCafeById(urlFocus);
@@ -782,6 +857,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
       next.delete("lat");
       next.delete("lng");
       next.delete("label");
+      next.delete("radius");
       clearFocusParams(next);
       next.set("preset", preset.name);
       writeUrl(next);
@@ -818,39 +894,63 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
         return;
       }
 
-      const shouldGeocodeArea =
-        !hasArea || (filtered.length === 0 && visibleNearby.length === 0);
-      if (!shouldGeocodeArea) return;
+      const normNeedle = normalizeCafeNameForMatch(needle);
+      if (normNeedle) {
+        const exactCurated = filtered.find(
+          (cafe) => normalizeCafeNameForMatch(cafe.name) === normNeedle,
+        );
+        if (exactCurated) {
+          setSelectedId(exactCurated.id);
+          return;
+        }
+        const exactNearby = visibleNearby.find(
+          (spot) => normalizeCafeNameForMatch(spot.name) === normNeedle,
+        );
+        if (exactNearby) {
+          setSelectedId(exactNearby.id);
+          return;
+        }
+      }
 
-      await geocodeAndFocusArea(needle);
+      await geocodeAndFocusArea(needle, undefined, {
+        silentIfLocalMatch: filtered.length + visibleNearby.length > 0,
+      });
     },
     [
-      filtered.length,
+      filtered,
       geocodeAndFocusArea,
-      hasArea,
       query,
       selectAreaPreset,
-      visibleNearby.length,
+      visibleNearby,
     ],
   );
 
-  const handleSearchArea = useCallback((center: { lat: number; lng: number }) => {
-    const next = new URLSearchParams(window.location.search);
-    next.delete("preset");
-    next.delete("lat");
-    next.delete("lng");
-    next.delete("label");
-    clearFocusParams(next);
-    writeUrl(next);
-    setHoveredId(null);
-    setSelectedId(null);
-    setFocusedFallback(null);
-    setSearchCenter(center);
-    setAreaLabel(null);
-    setAreaSearchError(null);
-    setRadiusKm((prev) => prev ?? 5);
-    setShowNearby(true);
-  }, []);
+  const handleSearchArea = useCallback(
+    (center: { lat: number; lng: number }, viewportRadiusKm?: number) => {
+      const next = new URLSearchParams(window.location.search);
+      next.delete("preset");
+      next.delete("lat");
+      next.delete("lng");
+      next.delete("label");
+      next.delete("radius");
+      clearFocusParams(next);
+      writeUrl(next);
+      setHoveredId(null);
+      setSelectedId(null);
+      setFocusedFallback(null);
+      setSearchCenter(center);
+      setAreaLabel(null);
+      setAreaSearchError(null);
+      const nextBucket = viewportKmToRadiusBucket(viewportRadiusKm);
+      if (nextBucket !== undefined) {
+        setRadiusKm(nextBucket);
+      } else {
+        setRadiusKm((prev) => prev ?? 5);
+      }
+      setShowNearby(true);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!areaCenter) {
@@ -935,6 +1035,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
         urlLng >= -180 &&
         urlLng <= 180;
       const urlFocus = urlParams.get("focus");
+      const urlRadius = parseRadiusParam(urlParams.get("radius"));
 
       setHoveredId(null);
       setAreaSearchError(null);
@@ -942,7 +1043,9 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
       if (preset) {
         setSearchCenter({ lat: preset.lat, lng: preset.lng });
         setAreaLabel(preset.name);
-        setRadiusKm((prev) => prev ?? 5);
+        setRadiusKm((prev) =>
+          urlRadius !== undefined ? urlRadius : (prev ?? 5),
+        );
         setShowNearby(true);
         setSelectedId(null);
         setFocusedFallback(null);
@@ -952,7 +1055,9 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
       if (hasUrlCoords) {
         setSearchCenter({ lat: urlLat, lng: urlLng });
         setAreaLabel(urlParams.get("label") || null);
-        setRadiusKm((prev) => prev ?? 5);
+        setRadiusKm((prev) =>
+          urlRadius !== undefined ? urlRadius : (prev ?? 5),
+        );
         setShowNearby(true);
         if (urlFocus) {
           const savedMatch = findSavedCafeById(urlFocus);
@@ -1006,7 +1111,12 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
     selectAreaPreset,
   ]);
 
-  const totalMapPins = filtered.length + visibleNearby.length;
+  const mapCafes = useMemo(
+    () => filtered.filter((cafe) => hasValidCoordinates(cafe.lat, cafe.lng)),
+    [filtered],
+  );
+  const totalMapPins = mapCafes.length + visibleNearby.length;
+  const totalListedCafes = filtered.length + visibleNearby.length;
   const selectedNearby = useMemo(
     () =>
       nearbyCafes.find((cafe) => cafe.id === selectedId) ??
@@ -1088,7 +1198,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
 
     const candidates: OpenAlternativeCafe[] = [];
 
-    for (const cafe of filtered) {
+    for (const cafe of mapCafes) {
       if (isOpenNow(cafe, now)) {
         candidates.push({
           id: cafe.id,
@@ -1120,7 +1230,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
     return candidates
       .sort((a, b) => a.distanceKm - b.distanceKm)
       .slice(0, 3);
-  }, [areaCenter, filtered, now, selectedNearby, visibleNearby]);
+  }, [areaCenter, mapCafes, now, selectedNearby, visibleNearby]);
 
   const mobilePeekCurated = useMemo(
     () =>
@@ -1158,7 +1268,12 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
   const visibleFilters =
     cafes.length > 0
       ? FILTERS
-      : FILTERS.filter((filter) => filter.key === "openNow");
+      : FILTERS.filter(
+          (filter) =>
+            filter.key === "openNow" ||
+            filter.key === "fastWifi" ||
+            filter.key === "aircon",
+        );
 
   const mobileAreaLabel =
     areaTitle === "Near your location" ? "Near you" : areaTitle;
@@ -1166,7 +1281,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
     activeFilterCount +
     (hasArea && radiusKm !== 5 ? 1 : 0) +
     (hasArea && !showNearby ? 1 : 0);
-  const singleRowDesktopBar = cafes.length === 0 && hasArea;
+  const singleRowDesktopBar = visibleFilters.length <= 1 && hasArea;
 
   const sortControl =
     cafes.length > 0 || hasArea ? (
@@ -1208,6 +1323,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
     next.delete("lat");
     next.delete("lng");
     next.delete("label");
+    next.delete("radius");
     clearFocusParams(next);
     writeUrl(next);
     setSelectedId(null);
@@ -1468,8 +1584,8 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                 onClick={() => setMobileFiltersOpen(false)}
                 className="flex h-11 flex-1 items-center justify-center rounded-2xl bg-espresso text-sm font-bold text-cream shadow-sm transition active:scale-[0.99] dark:bg-amber-400 dark:text-[#14100d]"
               >
-                Show {totalMapPins > 0 ? totalMapPins : filtered.length}{" "}
-                {(totalMapPins > 0 ? totalMapPins : filtered.length) === 1
+                Show {totalListedCafes > 0 ? totalListedCafes : filtered.length}{" "}
+                {(totalListedCafes > 0 ? totalListedCafes : filtered.length) === 1
                   ? "café"
                   : "cafés"}
               </button>
@@ -1899,7 +2015,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
             }`}
           >
             <List className="size-3.5" aria-hidden="true" />
-            List ({totalMapPins > 0 ? totalMapPins : filtered.length})
+            List ({totalListedCafes > 0 ? totalListedCafes : filtered.length})
           </button>
         </div>
 
@@ -1916,25 +2032,25 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                 <h1 className="font-display text-lg font-bold tracking-tight text-espresso dark:text-[#f5efe6] sm:text-2xl">
                   {!hasArea && cafes.length === 0
                     ? "Discover cafes on the map"
-                    : hasArea && nearbyLoading && totalMapPins === 0
+                    : hasArea && nearbyLoading && totalListedCafes === 0
                       ? "Scanning nearby cafes…"
                       : hasArea
                         ? areaTitle === "Near your location"
-                          ? `${totalMapPins} ${totalMapPins === 1 ? "cafe" : "cafes"} near your location`
-                          : `${totalMapPins} ${totalMapPins === 1 ? "cafe" : "cafes"} in ${areaTitle}`
+                          ? `${totalListedCafes} ${totalListedCafes === 1 ? "cafe" : "cafes"} near your location`
+                          : `${totalListedCafes} ${totalListedCafes === 1 ? "cafe" : "cafes"} in ${areaTitle}`
                         : `${filtered.length} ${filtered.length === 1 ? "cafe" : "cafes"}`}
                 </h1>
                 <p className="mt-0.5 text-xs text-espresso/65 dark:text-[#b8a998]">
                   {!hasArea && cafes.length === 0
                     ? "Pick a district above, allow GPS, or drag the map and tap Search this area."
-                    : hasArea && hasWorkAttributeFilter && showNearby
-                      ? "Work-attribute filters only apply to work-rated listings."
-                      : hasArea && totalMapPins > 0
+                    : hasArea && hasCuratedOnlyFilter && showNearby
+                      ? "Outlets, quiet, budget, and student filters only apply to work-rated listings."
+                      : hasArea && totalListedCafes > 0
                         ? "Tap any cafe for hours, specs, and directions."
                         : "Live opening hours, work specs, and cafe details."}
                 </p>
               </div>
-              {hasArea && totalMapPins > 0 && (
+              {hasArea && totalListedCafes > 0 && (
                 <span className="shrink-0 rounded-md border border-espresso/12 bg-white px-2 py-0.5 font-mono text-[10px] font-medium text-espresso/65 dark:border-white/12 dark:bg-[#1c1612] dark:text-[#b8a998] lg:hidden">
                   {effectiveSort === "distance"
                     ? "Nearest"
@@ -2194,7 +2310,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                     </div>
                   )}
                   <CafeMap
-                    cafes={filtered}
+                    cafes={mapCafes}
                     nearbyCafes={visibleNearby}
                     selectedId={hoveredId ?? mobilePeekId ?? selectedId}
                     onSelect={handleMapSelect}
@@ -2206,7 +2322,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                   />
                 </div>
 
-                {hasArea && filtered.length > 0 && visibleNearby.length > 0 && (
+                {hasArea && mapCafes.length > 0 && visibleNearby.length > 0 && (
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-espresso/12 bg-[#faf7f2] px-4 py-2 text-[11px] text-espresso/75 dark:border-white/12 dark:bg-[#191410] dark:text-[#b8a998]">
                     <span className="inline-flex items-center gap-1.5 font-medium">
                       <span className="inline-block size-2.5 rounded-full bg-espresso dark:bg-amber-400" />

@@ -28,6 +28,7 @@ import {
   type NearbyCafe,
 } from "@/lib/nearby";
 import {
+  buildAppleMapsDirectionsUrl,
   buildGoogleMapsDirectionsUrl,
   estimateTravelMinutes,
   recommendedTravelMode,
@@ -105,6 +106,11 @@ export default function NearbyCafeDetail({
       ? estimateTravelMinutes(rawDistanceKm, approxMode)
       : null;
   const googleMapsHref = buildGoogleMapsDirectionsUrl(
+    cafe,
+    userLocation,
+    approxMode,
+  );
+  const appleMapsHref = buildAppleMapsDirectionsUrl(
     cafe,
     userLocation,
     approxMode,
@@ -248,6 +254,25 @@ export default function NearbyCafeDetail({
                 <Navigation className="size-3.5 shrink-0 text-amber-300 dark:text-[#14100d]" />
                 <span>Directions in Google Maps</span>
                 <ExternalLink className="size-3 shrink-0 opacity-75" aria-hidden="true" />
+              </a>
+
+              <a
+                href={appleMapsHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => {
+                  trackAnalyticsEvent({
+                    eventType: "directions_request",
+                    cafeName: cafe.name,
+                    lat: cafe.lat,
+                    lng: cafe.lng,
+                  });
+                }}
+                className="inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-espresso/18 bg-white px-4 text-xs font-semibold text-espresso transition hover:border-espresso/35 hover:bg-stone-50 dark:border-white/16 dark:bg-[#251d17] dark:text-[#f5efe6] dark:hover:border-white/30 sm:h-10 sm:w-auto"
+              >
+                <Navigation className="size-3.5 shrink-0 text-caramel dark:text-amber-400" />
+                <span>Apple Maps</span>
+                <ExternalLink className="size-3.5 shrink-0 opacity-60" aria-hidden="true" />
               </a>
 
               <CafeShareCopyActions
@@ -477,7 +502,8 @@ export default function NearbyCafeDetail({
               Getting there
             </h2>
             <p className="mt-0.5 mb-3 text-xs text-espresso/65 dark:text-[#b8a998]">
-              Proximity estimate and live navigation via Google Maps.
+              Proximity estimate and live navigation via Google Maps or Apple
+              Maps.
             </p>
             <DirectionsPanel
               key={cafe.id}

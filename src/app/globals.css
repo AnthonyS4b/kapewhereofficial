@@ -267,6 +267,7 @@ html.dark ::selection {
 @media (hover: hover) and (pointer: fine) {
   .cafe-pin:hover {
     background: #b45309;
+    z-index: 30 !important;
   }
 
   .nearby-cafe-pin:hover {
@@ -274,6 +275,7 @@ html.dark ::selection {
     border-style: solid;
     background: #b45309;
     color: #faf7f2;
+    z-index: 30 !important;
     box-shadow:
       0 0 0 4px rgba(180, 83, 9, 0.22),
       0 5px 14px rgba(35, 26, 18, 0.3);

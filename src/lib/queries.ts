@@ -135,8 +135,8 @@ function mapCafe(
     address: row.address_line,
     neighborhood: row.barangay || row.city,
     city: row.city,
-    lat: row.lat,
-    lng: row.lng,
+    lat: asNumber(row.lat) ?? Number.NaN,
+    lng: asNumber(row.lng) ?? Number.NaN,
     priceBand: normalizePriceBand(row.price_band),
     cheapestDrink: asNumber(row.cheapest_drink) ?? 0,
     avgDrink: asNumber(row.avg_drink) ?? 0,
@@ -172,42 +172,80 @@ function mapCafe(
   };
 }
 
+const SUPABASE_PAGE_SIZE = 1000;
+const ATTRIBUTE_ID_BATCH_SIZE = 100;
+
 /**
- * Loads published cafes from Supabase. Returns null only when Supabase is not
- * configured; throws on transient database/network errors so `"use cache"`
- * callers never cache empty or attribute-stripped fallbacks.
+ * Loads published cafes from Supabase with full pagination so catalog growth
+ * never silently truncates cafes or work attributes at PostgREST's 1,000-row cap.
+ * Returns null only when Supabase is not configured; throws on transient errors
+ * so `"use cache"` callers never cache empty or attribute-stripped fallbacks.
  */
 async function fetchCafesFromDbOrThrow(slug?: string): Promise<Cafe[] | null> {
   const supabase = getPublicClient();
   if (!supabase) return null;
 
-  let query = supabase.from("cafe_search").select("*").order("name");
-  if (slug) query = query.eq("slug", slug);
+  const cafeRows: CafeRow[] = [];
 
-  const { data: rows, error } = await query;
+  if (slug) {
+    const { data: rows, error } = await supabase
+      .from("cafe_search")
+      .select("*")
+      .eq("slug", slug)
+      .order("name");
 
-  if (error) {
-    throw new Error(`Could not load cafes from Supabase: ${error.message}`);
+    if (error) {
+      throw new Error(`Could not load cafes from Supabase: ${error.message}`);
+    }
+    if (rows) cafeRows.push(...(rows as CafeRow[]));
+  } else {
+    for (let offset = 0; ; offset += SUPABASE_PAGE_SIZE) {
+      const { data: rows, error } = await supabase
+        .from("cafe_search")
+        .select("*")
+        .order("name")
+        .order("id")
+        .range(offset, offset + SUPABASE_PAGE_SIZE - 1);
+
+      if (error) {
+        throw new Error(`Could not load cafes from Supabase: ${error.message}`);
+      }
+
+      const batch = (rows ?? []) as CafeRow[];
+      cafeRows.push(...batch);
+      if (batch.length < SUPABASE_PAGE_SIZE) break;
+    }
   }
 
-  if (!rows || rows.length === 0) return [];
+  if (cafeRows.length === 0) return [];
 
-  const cafeRows = rows as CafeRow[];
-  const { data: attributeRows, error: attributeError } = await supabase
-    .from("cafe_attributes")
-    .select("cafe_id, key, value")
-    .in(
-      "cafe_id",
-      cafeRows.map((row) => row.id),
-    );
+  const allAttributeRows: AttributeRow[] = [];
+  const cafeIds = cafeRows.map((row) => row.id);
 
-  if (attributeError) {
-    throw new Error(
-      `Could not load cafe attributes from Supabase: ${attributeError.message}`,
-    );
+  for (let start = 0; start < cafeIds.length; start += ATTRIBUTE_ID_BATCH_SIZE) {
+    const idChunk = cafeIds.slice(start, start + ATTRIBUTE_ID_BATCH_SIZE);
+    for (let offset = 0; ; offset += SUPABASE_PAGE_SIZE) {
+      const { data: attributeRows, error: attributeError } = await supabase
+        .from("cafe_attributes")
+        .select("cafe_id, key, value")
+        .in("cafe_id", idChunk)
+        .order("cafe_id")
+        .order("key")
+        .range(offset, offset + SUPABASE_PAGE_SIZE - 1);
+
+      if (attributeError) {
+        throw new Error(
+          `Could not load cafe attributes from Supabase: ${attributeError.message}`,
+        );
+      }
+
+      const batch = (attributeRows ?? []) as AttributeRow[];
+      allAttributeRows.push(...batch);
+      if (batch.length < SUPABASE_PAGE_SIZE) break;
+    }
   }
 
-  const grouped = groupAttributes((attributeRows ?? []) as AttributeRow[]);
+  const grouped = groupAttributes(allAttributeRows);
 
   return cafeRows.map((row) => mapCafe(row, grouped.get(row.id)));
 }
@@ -273,16 +311,26 @@ async function loadCafeSlugsCached(): Promise<string[]> {
   const supabase = getPublicClient();
   if (!supabase) return sampleCafes.map((cafe) => cafe.slug);
 
-  const { data, error } = await supabase
-    .from("cafe_search")
-    .select("slug")
-    .order("slug");
+  const slugs: string[] = [];
+  for (let offset = 0; ; offset += SUPABASE_PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from("cafe_search")
+      .select("slug")
+      .order("slug")
+      .range(offset, offset + SUPABASE_PAGE_SIZE - 1);
 
-  if (error) {
-    throw new Error(`Could not load cafe slugs from Supabase: ${error.message}`);
+    if (error) {
+      throw new Error(
+        `Could not load cafe slugs from Supabase: ${error.message}`,
+      );
+    }
+
+    const batch = (data ?? []).map((row: { slug: string }) => row.slug);
+    slugs.push(...batch);
+    if (batch.length < SUPABASE_PAGE_SIZE) break;
   }
 
-  return (data ?? []).map((row: { slug: string }) => row.slug);
+  return slugs;
 }
 
 export async function getCafeSlugs(): Promise<string[]> {

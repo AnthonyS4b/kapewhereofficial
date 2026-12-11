@@ -78,6 +78,18 @@ interface NominatimItem {
   lon?: string;
   name?: string;
   display_name?: string;
+  address?: {
+    road?: string;
+    neighbourhood?: string;
+    suburb?: string;
+    quarter?: string;
+    village?: string;
+    town?: string;
+    city?: string;
+    municipality?: string;
+    county?: string;
+    state?: string;
+  };
 }
 
 interface NominatimReverseResponse {
@@ -125,15 +137,36 @@ function cleanPlaceName(raw: string | undefined): string {
 }
 
 function shortLabel(item: NominatimItem, fallback: string): string {
-  if (item.name?.trim()) return cleanPlaceName(item.name);
-  const firstPart = item.display_name?.split(",")[0]?.trim();
-  return cleanPlaceName(firstPart) || fallback;
+  const primary = cleanPlaceName(
+    item.name?.trim() ||
+      item.address?.road ||
+      item.address?.neighbourhood ||
+      item.address?.suburb ||
+      item.display_name?.split(",")[0]?.trim(),
+  );
+  const cityContext = cleanPlaceName(
+    item.address?.city ||
+      item.address?.municipality ||
+      item.address?.town ||
+      item.address?.state,
+  );
+  if (
+    primary &&
+    cityContext &&
+    primary.toLowerCase() !== cityContext.toLowerCase() &&
+    !primary.toLowerCase().includes(cityContext.toLowerCase())
+  ) {
+    return `${primary} · ${cityContext}`;
+  }
+  return primary || cityContext || fallback;
 }
 
 interface PhotonFeature {
   geometry?: { coordinates?: [number, number] };
   properties?: {
     name?: string;
+    street?: string;
+    locality?: string;
     city?: string;
     district?: string;
     county?: string;
@@ -153,9 +186,24 @@ function isWithinPhilippines(lat: number, lng: number): boolean {
   return lat >= 4.4 && lat <= 21.6 && lng >= 116.0 && lng <= 127.0;
 }
 
-async function queryNominatim(rawQuery: string): Promise<GeocodeHit | null> {
+function expandPhPlaceQuery(rawQuery: string): string {
+  return rawQuery
+    .replace(/\bbrgy\.?\b/gi, "Barangay")
+    .replace(/\bbgy\.?\b/gi, "Barangay")
+    .replace(/\bsubd\.?\b/gi, "Subdivision")
+    .replace(/\bvill\.?\b/gi, "Village")
+    .replace(/\bave\.?\b/gi, "Avenue")
+    .replace(/\bblvd\.?\b/gi, "Boulevard")
+    .replace(/\bst\.?\b/gi, "Street")
+    .replace(/\brd\.?\b/gi, "Road")
+    .replace(/\bhwy\.?\b/gi, "Highway")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function queryNominatimOnce(rawQuery: string): Promise<GeocodeHit | null> {
   const url =
-    `${NOMINATIM_SEARCH_URL}?format=jsonv2&countrycodes=ph&limit=1` +
+    `${NOMINATIM_SEARCH_URL}?format=jsonv2&countrycodes=ph&addressdetails=1&limit=5` +
     `&q=${encodeURIComponent(rawQuery)}`;
 
   const response = await fetch(url, {
@@ -172,25 +220,51 @@ async function queryNominatim(rawQuery: string): Promise<GeocodeHit | null> {
   }
 
   const items = (await response.json()) as NominatimItem[];
-  const top = items[0];
-  const lat = top?.lat ? Number(top.lat) : Number.NaN;
-  const lng = top?.lon ? Number(top.lon) : Number.NaN;
-  if (!top || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  for (const item of items) {
+    const lat = item?.lat ? Number(item.lat) : Number.NaN;
+    const lng = item?.lon ? Number(item.lon) : Number.NaN;
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || !isWithinPhilippines(lat, lng)) {
+      continue;
+    }
+    return {
+      label: shortLabel(item, rawQuery),
+      lat,
+      lng,
+    };
+  }
 
-  return {
-    label: shortLabel(top, rawQuery),
-    lat,
-    lng,
-  };
+  return null;
 }
 
-async function queryPhoton(rawQuery: string): Promise<GeocodeHit | null> {
+async function queryNominatim(rawQuery: string): Promise<GeocodeHit | null> {
+  const direct = await queryNominatimOnce(rawQuery);
+  if (direct) return direct;
+
+  const expanded = expandPhPlaceQuery(rawQuery);
+  if (expanded.toLowerCase() !== rawQuery.toLowerCase()) {
+    return queryNominatimOnce(expanded);
+  }
+
+  return null;
+}
+
+async function queryPhoton(
+  rawQuery: string,
+  near?: { lat: number; lng: number } | null,
+): Promise<GeocodeHit | null> {
+  const expanded = expandPhPlaceQuery(rawQuery);
+  const queryWithCountry = /\bphilippines\b/i.test(expanded)
+    ? expanded
+    : `${expanded}, Philippines`;
+
   const params = new URLSearchParams({
-    q: `${rawQuery}, Philippines`,
-    limit: "3",
-    lat: "14.5547",
-    lon: "121.0244",
+    q: queryWithCountry,
+    limit: "8",
   });
+  if (near) {
+    params.set("lat", near.lat.toFixed(4));
+    params.set("lon", near.lng.toFixed(4));
+  }
 
   const response = await fetch(`${PHOTON_URL}?${params.toString()}`, {
     headers: {
@@ -198,7 +272,7 @@ async function queryPhoton(rawQuery: string): Promise<GeocodeHit | null> {
       Accept: "application/json",
     },
     cache: "no-store",
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(5500),
   });
 
   if (!response.ok) {
@@ -210,17 +284,33 @@ async function queryPhoton(rawQuery: string): Promise<GeocodeHit | null> {
     const coords = feature.geometry?.coordinates;
     const lng = coords?.[0];
     const lat = coords?.[1];
+    const cc = feature.properties?.countrycode?.toUpperCase();
     if (
       typeof lat !== "number" ||
       typeof lng !== "number" ||
+      (cc && cc !== "PH") ||
       !isWithinPhilippines(lat, lng)
     ) {
       continue;
     }
+    const primary = cleanPlaceName(
+      feature.properties?.name ||
+        feature.properties?.street ||
+        feature.properties?.locality ||
+        feature.properties?.district,
+    );
+    const cityContext = cleanPlaceName(
+      feature.properties?.city ||
+        feature.properties?.county ||
+        feature.properties?.state,
+    );
     const label =
-      cleanPlaceName(feature.properties?.name) ||
-      cleanPlaceName(feature.properties?.city) ||
-      rawQuery;
+      primary &&
+      cityContext &&
+      primary.toLowerCase() !== cityContext.toLowerCase() &&
+      !primary.toLowerCase().includes(cityContext.toLowerCase())
+        ? `${primary} · ${cityContext}`
+        : primary || cityContext || rawQuery;
     return { label, lat, lng };
   }
   return null;
@@ -230,7 +320,7 @@ async function reverseNominatim(
   lat: number,
   lng: number,
 ): Promise<GeocodeHit | null> {
-  const url = `${NOMINATIM_REVERSE_URL}?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=14&addressdetails=1`;
+  const url = `${NOMINATIM_REVERSE_URL}?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=16&addressdetails=1`;
 
   const response = await fetch(url, {
     headers: {
@@ -249,17 +339,24 @@ async function reverseNominatim(
   if (data.error) return null;
 
   const addr = data.address;
+  const localArea = cleanPlaceName(
+    addr?.neighbourhood || addr?.quarter || addr?.suburb || addr?.village,
+  );
   const cityOrTown = cleanPlaceName(
-    addr?.city || addr?.municipality || addr?.town || addr?.suburb || addr?.village,
+    addr?.city || addr?.municipality || addr?.town,
   );
-  const provinceOrArea = cleanPlaceName(
-    addr?.state || addr?.county || addr?.neighbourhood,
-  );
+  const provinceOrState = cleanPlaceName(addr?.state || addr?.county);
 
   const label =
-    cityOrTown && provinceOrArea && cityOrTown.toLowerCase() !== provinceOrArea.toLowerCase()
-      ? `${cityOrTown} · ${provinceOrArea}`
-      : cityOrTown || provinceOrArea || cleanPlaceName(data.name);
+    localArea &&
+    cityOrTown &&
+    localArea.toLowerCase() !== cityOrTown.toLowerCase()
+      ? `${localArea} · ${cityOrTown}`
+      : cityOrTown &&
+          provinceOrState &&
+          cityOrTown.toLowerCase() !== provinceOrState.toLowerCase()
+        ? `${cityOrTown} · ${provinceOrState}`
+        : localArea || cityOrTown || provinceOrState || cleanPlaceName(data.name);
 
   if (!label) return null;
   return { label, lat, lng };
@@ -389,7 +486,20 @@ export async function GET(request: Request) {
     );
   }
 
-  const key = `fwd:${rawQuery.toLowerCase()}`;
+  const rawNearLat = searchParams.get("nearLat")?.trim();
+  const rawNearLng = searchParams.get("nearLng")?.trim();
+  const nearLat = rawNearLat ? Number(rawNearLat) : Number.NaN;
+  const nearLng = rawNearLng ? Number(rawNearLng) : Number.NaN;
+  const nearBias =
+    Number.isFinite(nearLat) &&
+    Number.isFinite(nearLng) &&
+    isWithinPhilippines(nearLat, nearLng)
+      ? { lat: nearLat, lng: nearLng }
+      : null;
+
+  const key = nearBias
+    ? `fwd:${rawQuery.toLowerCase()}:${nearBias.lat.toFixed(1)}:${nearBias.lng.toFixed(1)}`
+    : `fwd:${rawQuery.toLowerCase()}`;
   const cached = cache.get(key);
   if (cached && cached.expiresAt > Date.now()) {
     if (!cached.value) {
@@ -418,7 +528,7 @@ export async function GET(request: Request) {
 
   if (!resolved) {
     try {
-      resolved = await queryPhoton(rawQuery);
+      resolved = await queryPhoton(rawQuery, nearBias);
     } catch {
       photonErrored = true;
     }

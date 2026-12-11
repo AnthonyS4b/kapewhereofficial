@@ -1,11 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import type { Map as MapLibreMap, Marker, Popup } from "maplibre-gl";
 import { LocateFixed, Scan, Search } from "lucide-react";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { distanceKm, formatDistance, getWorkScore } from "@/lib/cafes";
+import {
+  distanceKm,
+  formatDistance,
+  getWorkScore,
+  hasValidCoordinates,
+} from "@/lib/cafes";
 import { buildSuggestUrlFromNearby, type NearbyCafe } from "@/lib/nearby";
 import type { Cafe } from "@/lib/types";
 
@@ -23,7 +28,10 @@ interface CafeMapProps {
   onSelect: (id: string) => void;
   userLocation?: { lat: number; lng: number } | null;
   searchCenter?: { lat: number; lng: number } | null;
-  onSearchArea?: (center: { lat: number; lng: number }) => void;
+  onSearchArea?: (
+    center: { lat: number; lng: number },
+    viewportRadiusKm?: number,
+  ) => void;
   onRequestDirections?: (id: string) => void;
   disableMobilePopup?: boolean;
   onMapClick?: () => void;
@@ -33,6 +41,50 @@ interface Pin {
   id: string;
   marker: Marker;
   el: HTMLButtonElement;
+}
+
+/**
+ * Separates pins that share identical or near-identical coordinates (common inside
+ * malls or tight commercial blocks) onto a subtle ~10m spiral so every cafe remains
+ * individually visible and clickable without altering underlying routing coordinates.
+ */
+function computeDisplayPositions(
+  items: ReadonlyArray<{ id: string; lat: number; lng: number }>,
+): Map<string, [number, number]> {
+  const buckets = new Map<string, Array<{ id: string; lat: number; lng: number }>>();
+
+  for (const item of items) {
+    const key = `${Math.round(item.lat * 20000)}:${Math.round(item.lng * 20000)}`;
+    const group = buckets.get(key);
+    if (group) group.push(item);
+    else buckets.set(key, [item]);
+  }
+
+  const positions = new Map<string, [number, number]>();
+  const GOLDEN_ANGLE = 2.399963229728653;
+
+  for (const group of buckets.values()) {
+    if (group.length === 1) {
+      const only = group[0];
+      positions.set(only.id, [only.lng, only.lat]);
+      continue;
+    }
+
+    group.forEach((item, index) => {
+      if (index === 0) {
+        positions.set(item.id, [item.lng, item.lat]);
+        return;
+      }
+      const angle = index * GOLDEN_ANGLE;
+      const ringRadiusDeg = 0.000085 * Math.sqrt(index);
+      const cosLat = Math.max(0.25, Math.cos((item.lat * Math.PI) / 180));
+      const offsetLat = item.lat + Math.sin(angle) * ringRadiusDeg;
+      const offsetLng = item.lng + (Math.cos(angle) * ringRadiusDeg) / cosLat;
+      positions.set(item.id, [offsetLng, offsetLat]);
+    });
+  }
+
+  return positions;
 }
 
 export default function CafeMap({
@@ -47,6 +99,29 @@ export default function CafeMap({
   disableMobilePopup = false,
   onMapClick,
 }: CafeMapProps) {
+  const validCafes = useMemo(
+    () => cafes.filter((cafe) => hasValidCoordinates(cafe.lat, cafe.lng)),
+    [cafes],
+  );
+  const validNearbyCafes = useMemo(
+    () => nearbyCafes.filter((cafe) => hasValidCoordinates(cafe.lat, cafe.lng)),
+    [nearbyCafes],
+  );
+  const validUserLocation = useMemo(
+    () =>
+      userLocation && hasValidCoordinates(userLocation.lat, userLocation.lng)
+        ? userLocation
+        : null,
+    [userLocation],
+  );
+  const validSearchCenter = useMemo(
+    () =>
+      searchCenter && hasValidCoordinates(searchCenter.lat, searchCenter.lng)
+        ? searchCenter
+        : null,
+    [searchCenter],
+  );
+
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markersRef = useRef<Pin[]>([]);
@@ -54,18 +129,19 @@ export default function CafeMap({
   const userMarkerRef = useRef<Marker | null>(null);
   const popupRef = useRef<Popup | null>(null);
   const lastFitKeyRef = useRef("");
+  const lastFittedZoomRef = useRef<number | null>(null);
   const selectedRef = useRef(selectedId);
   const onSelectRef = useRef(onSelect);
   const onRequestDirectionsRef = useRef(onRequestDirections);
   const onMapClickRef = useRef(onMapClick);
   const disableMobilePopupRef = useRef(disableMobilePopup);
   const pendingFitRef = useRef(false);
-  const fitAllPinsRef = useRef<() => void>(() => {});
+  const fitAllPinsRef = useRef<(includeDistant?: boolean) => void>(() => {});
 
-  const searchKey = searchCenter
-    ? `${searchCenter.lat.toFixed(4)},${searchCenter.lng.toFixed(4)}`
+  const searchKey = validSearchCenter
+    ? `${validSearchCenter.lat.toFixed(4)},${validSearchCenter.lng.toFixed(4)}`
     : "none";
-  const searchCenterRef = useRef(searchCenter);
+  const searchCenterRef = useRef(validSearchCenter);
   const searchKeyRef = useRef(searchKey);
 
   const [movedTarget, setMovedTarget] = useState<{
@@ -82,9 +158,9 @@ export default function CafeMap({
   }, [onSelect, onRequestDirections, onMapClick, disableMobilePopup]);
 
   useEffect(() => {
-    searchCenterRef.current = searchCenter;
+    searchCenterRef.current = validSearchCenter;
     searchKeyRef.current = searchKey;
-  }, [searchCenter, searchKey]);
+  }, [validSearchCenter, searchKey]);
 
   useEffect(() => {
     selectedRef.current = selectedId;
@@ -95,70 +171,95 @@ export default function CafeMap({
     markersRef.current.forEach(({ id, el }) => {
       const active = id === selectedId;
       el.dataset.selected = String(active);
-      el.style.zIndex = active ? "10" : "";
+      el.style.zIndex = active ? "20" : "3";
     });
     nearbyMarkersRef.current.forEach(({ id, el }) => {
       const active = id === selectedId;
       el.dataset.selected = String(active);
-      el.style.zIndex = active ? "10" : "";
+      el.style.zIndex = active ? "20" : "1";
     });
   }, [selectedId]);
 
-  const fitAllPins = useCallback(() => {
-    const map = mapRef.current;
-    const container = containerRef.current;
-    if (!map) return;
+  const fitAllPins = useCallback(
+    (includeDistant = false) => {
+      const map = mapRef.current;
+      const container = containerRef.current;
+      if (!map) return;
 
-    if (!container || container.clientWidth === 0 || container.clientHeight === 0) {
-      pendingFitRef.current = true;
-      return;
-    }
-    pendingFitRef.current = false;
-
-    const points: [number, number][] = [
-      ...cafes.map((cafe) => [cafe.lng, cafe.lat] as [number, number]),
-      ...nearbyCafes.map(
-        (cafe) => [cafe.lng, cafe.lat] as [number, number],
-      ),
-    ];
-
-    const includeUser =
-      userLocation &&
-      (!searchCenter ||
-        points.length === 0 ||
-        distanceKm(userLocation, searchCenter) <= 1.2);
-
-    if (includeUser && userLocation) {
-      points.push([userLocation.lng, userLocation.lat]);
-    }
-
-    if (points.length === 0) {
-      if (searchCenter) {
-        map.easeTo({
-          center: [searchCenter.lng, searchCenter.lat],
-          zoom: 13.5,
-          duration: 450,
-        });
+      if (
+        !container ||
+        container.clientWidth === 0 ||
+        container.clientHeight === 0
+      ) {
+        pendingFitRef.current = true;
+        return;
       }
-      return;
-    }
+      pendingFitRef.current = false;
 
-    if (points.length === 1) {
-      map.easeTo({ center: points[0], zoom: 14.5, duration: 450 });
-      return;
-    }
+      const allPoints: [number, number][] = [
+        ...validCafes.map((cafe) => [cafe.lng, cafe.lat] as [number, number]),
+        ...validNearbyCafes.map(
+          (cafe) => [cafe.lng, cafe.lat] as [number, number],
+        ),
+      ];
 
-    const bounds = points.reduce(
-      (acc, point) => acc.extend(point),
-      new maplibregl.LngLatBounds(points[0], points[0]),
-    );
+      // When an active search area is set and radius is "Any", keep automatic camera
+      // framing focused on pins around that search area so distant cities never zoom
+      // the map out to the entire country (manual "Fit all pins" still shows everything).
+      let points = allPoints;
+      if (!includeDistant && validSearchCenter && allPoints.length > 1) {
+        const localPoints = allPoints.filter(
+          ([lng, lat]) => distanceKm(validSearchCenter, { lat, lng }) <= 25,
+        );
+        if (localPoints.length > 0) {
+          points = localPoints;
+        }
+      }
 
-    map.fitBounds(bounds, {
-      padding: 44,
-      maxZoom: 15,
-      duration: 450,
-    });
-  }, [cafes, nearbyCafes, searchCenter, userLocation]);
+      const includeUser =
+        validUserLocation &&
+        (!validSearchCenter ||
+          points.length === 0 ||
+          distanceKm(validUserLocation, validSearchCenter) <= 1.2);
+
+      if (includeUser && validUserLocation) {
+        points = [...points, [validUserLocation.lng, validUserLocation.lat]];
+      }
+
+      if (points.length === 0) {
+        if (validSearchCenter) {
+          map.easeTo({
+            center: [validSearchCenter.lng, validSearchCenter.lat],
+            zoom: 13.5,
+            duration: 450,
+          });
+          lastFittedZoomRef.current = 13.5;
+        }
+        return;
+      }
+
+      if (points.length === 1) {
+        map.easeTo({ center: points[0], zoom: 14.5, duration: 450 });
+        lastFittedZoomRef.current = 14.5;
+        return;
+      }
+
+      const bounds = points.reduce(
+        (acc, point) => acc.extend(point),
+        new maplibregl.LngLatBounds(points[0], points[0]),
+      );
+
+      map.fitBounds(bounds, {
+        padding: 44,
+        maxZoom: 15,
+        duration: 450,
+      });
+      map.once("moveend", () => {
+        lastFittedZoomRef.current = map.getZoom();
+      });
+    },
+    [validCafes, validNearbyCafes, validSearchCenter, validUserLocation],
+  );
 
   useEffect(() => {
     fitAllPinsRef.current = fitAllPins;
@@ -172,13 +273,13 @@ export default function CafeMap({
     // maplibre-gl version (see README).
     maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
-    const focusOrigin = searchCenter ?? userLocation;
+    const focusOrigin = validSearchCenter ?? validUserLocation;
     const initialCenter: [number, number] = focusOrigin
       ? [focusOrigin.lng, focusOrigin.lat]
-      : cafes[0]
-        ? [cafes[0].lng, cafes[0].lat]
-        : nearbyCafes[0]
-          ? [nearbyCafes[0].lng, nearbyCafes[0].lat]
+      : validCafes[0]
+        ? [validCafes[0].lng, validCafes[0].lat]
+        : validNearbyCafes[0]
+          ? [validNearbyCafes[0].lng, validNearbyCafes[0].lat]
           : DEFAULT_CENTER;
 
     const map = new maplibregl.Map({
@@ -203,9 +304,12 @@ export default function CafeMap({
       const currentSearch = searchCenterRef.current;
       const movedFarEnough =
         !currentSearch ||
-        distanceKm(currentSearch, { lat: center.lat, lng: center.lng }) >= 0.45;
+        distanceKm(currentSearch, { lat: center.lat, lng: center.lng }) >= 0.35;
+      const zoomedEnough =
+        lastFittedZoomRef.current !== null &&
+        Math.abs(map.getZoom() - lastFittedZoomRef.current) >= 1.2;
 
-      if (movedFarEnough) {
+      if (movedFarEnough || zoomedEnough) {
         setMovedTarget({
           key: searchKeyRef.current,
           lat: center.lat,
@@ -275,13 +379,25 @@ export default function CafeMap({
     nearbyMarkersRef.current.forEach(({ marker }) => marker.remove());
     nearbyMarkersRef.current = [];
 
-    nearbyCafes.forEach((cafe) => {
+    const displayPositions = computeDisplayPositions([
+      ...validCafes.map((cafe) => ({ id: cafe.id, lat: cafe.lat, lng: cafe.lng })),
+      ...validNearbyCafes.map((cafe) => ({
+        id: cafe.id,
+        lat: cafe.lat,
+        lng: cafe.lng,
+      })),
+    ]);
+
+    validNearbyCafes.forEach((cafe) => {
+      const displayLngLat =
+        displayPositions.get(cafe.id) ?? ([cafe.lng, cafe.lat] as [number, number]);
       const el = document.createElement("button");
       el.type = "button";
       el.className = "nearby-cafe-pin";
       el.dataset.name = cafe.name;
-      el.dataset.selected = String(cafe.id === selectedRef.current);
-      if (cafe.id === selectedRef.current) el.style.zIndex = "10";
+      const isSelected = cafe.id === selectedRef.current;
+      el.dataset.selected = String(isSelected);
+      el.style.zIndex = isSelected ? "20" : "1";
       el.setAttribute("aria-label", `${cafe.name}, cafe on OpenStreetMap`);
       el.appendChild(createCoffeePinSvg());
 
@@ -300,9 +416,9 @@ export default function CafeMap({
             offset: 18,
             closeButton: false,
           })
-            .setLngLat([cafe.lng, cafe.lat])
+            .setLngLat(displayLngLat)
             .setDOMContent(
-              nearbyPopupContent(cafe, userLocation, () =>
+              nearbyPopupContent(cafe, validUserLocation, () =>
                 onRequestDirectionsRef.current?.(cafe.id),
               ),
             )
@@ -310,7 +426,7 @@ export default function CafeMap({
         }
 
         map.easeTo({
-          center: [cafe.lng, cafe.lat],
+          center: displayLngLat,
           zoom: Math.max(map.getZoom(), 14.5),
           padding: isCompact
             ? { top: 44, right: 20, bottom: 130, left: 20 }
@@ -320,20 +436,23 @@ export default function CafeMap({
       });
 
       const marker = new maplibregl.Marker({ element: el, anchor: "center" })
-        .setLngLat([cafe.lng, cafe.lat])
+        .setLngLat(displayLngLat)
         .addTo(map);
 
       nearbyMarkersRef.current.push({ id: cafe.id, marker, el });
     });
 
-    cafes.forEach((cafe) => {
+    validCafes.forEach((cafe) => {
+      const displayLngLat =
+        displayPositions.get(cafe.id) ?? ([cafe.lng, cafe.lat] as [number, number]);
       const { score } = getWorkScore(cafe);
       const el = document.createElement("button");
       el.type = "button";
       el.className = "cafe-pin";
       el.dataset.name = cafe.name;
-      el.dataset.selected = String(cafe.id === selectedRef.current);
-      if (cafe.id === selectedRef.current) el.style.zIndex = "10";
+      const isSelected = cafe.id === selectedRef.current;
+      el.dataset.selected = String(isSelected);
+      el.style.zIndex = isSelected ? "20" : "3";
       el.setAttribute(
         "aria-label",
         `${cafe.name}, work score ${score.toFixed(1)} out of 5`,
@@ -355,13 +474,13 @@ export default function CafeMap({
             offset: 20,
             closeButton: false,
           })
-            .setLngLat([cafe.lng, cafe.lat])
+            .setLngLat(displayLngLat)
             .setDOMContent(popupContent(cafe))
             .addTo(map);
         }
 
         map.easeTo({
-          center: [cafe.lng, cafe.lat],
+          center: displayLngLat,
           zoom: Math.max(map.getZoom(), 14.2),
           padding: isCompact
             ? { top: 44, right: 20, bottom: 130, left: 20 }
@@ -371,12 +490,12 @@ export default function CafeMap({
       });
 
       const marker = new maplibregl.Marker({ element: el, anchor: "center" })
-        .setLngLat([cafe.lng, cafe.lat])
+        .setLngLat(displayLngLat)
         .addTo(map);
 
       markersRef.current.push({ id: cafe.id, marker, el });
     });
-  }, [cafes, nearbyCafes, userLocation]);
+  }, [validCafes, validNearbyCafes, validUserLocation]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -385,7 +504,7 @@ export default function CafeMap({
     userMarkerRef.current?.remove();
     userMarkerRef.current = null;
 
-    if (!userLocation) return;
+    if (!validUserLocation) return;
 
     const el = document.createElement("div");
     el.className = "user-location-dot";
@@ -396,27 +515,27 @@ export default function CafeMap({
       element: el,
       anchor: "center",
     })
-      .setLngLat([userLocation.lng, userLocation.lat])
+      .setLngLat([validUserLocation.lng, validUserLocation.lat])
       .addTo(map);
 
     return () => {
       userMarkerRef.current?.remove();
       userMarkerRef.current = null;
     };
-  }, [userLocation]);
+  }, [validUserLocation]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
-    const cafeKey = cafes
+    const cafeKey = validCafes
       .map((cafe) => `${cafe.id}:${cafe.lat}:${cafe.lng}`)
       .join("|");
-    const nearbyKey = nearbyCafes
+    const nearbyKey = validNearbyCafes
       .map((cafe) => `${cafe.id}:${cafe.lat}:${cafe.lng}`)
       .join("|");
-    const locationKey = userLocation
-      ? `${userLocation.lat.toFixed(5)},${userLocation.lng.toFixed(5)}`
+    const locationKey = validUserLocation
+      ? `${validUserLocation.lat.toFixed(5)},${validUserLocation.lng.toFixed(5)}`
       : "none";
     const fitKey = `${locationKey}|${searchKey}|${cafeKey}|${nearbyKey}`;
 
@@ -424,12 +543,13 @@ export default function CafeMap({
     lastFitKeyRef.current = fitKey;
 
     fitAllPins();
-  }, [cafes, nearbyCafes, userLocation, searchKey, fitAllPins]);
+  }, [validCafes, validNearbyCafes, validUserLocation, searchKey, fitAllPins]);
 
   const showSearchArea = Boolean(
     onSearchArea && movedTarget && movedTarget.key === searchKey,
   );
-  const hasPins = cafes.length + nearbyCafes.length > 0 || Boolean(userLocation);
+  const hasPins =
+    validCafes.length + validNearbyCafes.length > 0 || Boolean(validUserLocation);
 
   return (
     <div className="relative h-full w-full min-w-0 overflow-hidden bg-[#e9e3d8]">
@@ -444,9 +564,31 @@ export default function CafeMap({
         <button
           type="button"
           onClick={() => {
-            const next = { lat: movedTarget.lat, lng: movedTarget.lng };
+            const map = mapRef.current;
+            const currentCenter = map ? map.getCenter() : null;
+            const next = currentCenter
+              ? { lat: currentCenter.lat, lng: currentCenter.lng }
+              : { lat: movedTarget.lat, lng: movedTarget.lng };
+
+            let viewportRadiusKm: number | undefined;
+            if (map) {
+              const bounds = map.getBounds();
+              const ne = bounds.getNorthEast();
+              const halfDiagonalKm = distanceKm(next, {
+                lat: ne.lat,
+                lng: ne.lng,
+              });
+              if (Number.isFinite(halfDiagonalKm) && halfDiagonalKm > 0) {
+                viewportRadiusKm = Math.max(
+                  1,
+                  Math.min(15, Math.ceil(halfDiagonalKm)),
+                );
+              }
+              lastFittedZoomRef.current = map.getZoom();
+            }
+
             setMovedTarget(null);
-            onSearchArea(next);
+            onSearchArea(next, viewportRadiusKm);
           }}
           className="absolute left-1/2 top-3 z-10 inline-flex h-9 max-w-[calc(100%-6.5rem)] -translate-x-1/2 items-center gap-1.5 truncate rounded-full border border-espresso/15 bg-white/95 px-3.5 text-xs font-semibold text-espresso shadow-md backdrop-blur-sm transition hover:bg-white"
         >
@@ -455,19 +597,19 @@ export default function CafeMap({
         </button>
       ) : (
         !hasPins &&
-        !searchCenter && (
+        !validSearchCenter && (
           <div className="pointer-events-none absolute left-1/2 top-3 z-10 inline-flex h-8 max-w-[calc(100%-6.5rem)] -translate-x-1/2 items-center gap-1.5 truncate whitespace-nowrap rounded-full border border-espresso/10 bg-white/90 px-3 text-[11px] font-medium text-espresso/75 shadow-sm backdrop-blur-sm">
             Drag map to explore any area
           </div>
         )
       )}
 
-      {(hasPins || userLocation) && (
+      {(hasPins || validUserLocation) && (
         <div className="absolute right-[10px] top-[76px] z-10 flex flex-col gap-1.5">
           {hasPins && (
             <button
               type="button"
-              onClick={fitAllPins}
+              onClick={() => fitAllPins(true)}
               aria-label="Fit all pins on map"
               title="Fit all pins"
               className="grid size-9 place-items-center rounded-[10px] border border-espresso/10 bg-white text-espresso shadow-[0_4px_12px_rgba(35,26,18,0.12)] transition hover:bg-stone-50 sm:size-[29px]"
@@ -475,12 +617,12 @@ export default function CafeMap({
               <Scan className="size-4 sm:size-3.5" />
             </button>
           )}
-          {userLocation && (
+          {validUserLocation && (
             <button
               type="button"
               onClick={() =>
                 mapRef.current?.easeTo({
-                  center: [userLocation.lng, userLocation.lat],
+                  center: [validUserLocation.lng, validUserLocation.lat],
                   zoom: 15.5,
                   duration: 450,
                 })

@@ -35,3 +35,20 @@ export function buildGoogleMapsDirectionsUrl(
 
   return `https://www.google.com/maps/dir/?${params.toString()}`;
 }
+
+export function buildAppleMapsDirectionsUrl(
+  destination: { lat: number; lng: number },
+  origin?: { lat: number; lng: number } | null,
+  mode: TravelMode = "walking",
+): string {
+  const params = new URLSearchParams({
+    daddr: `${destination.lat},${destination.lng}`,
+    dirflg: mode === "walking" ? "w" : "d",
+  });
+
+  if (origin) {
+    params.set("saddr", `${origin.lat},${origin.lng}`);
+  }
+
+  return `https://maps.apple.com/?${params.toString()}`;
+}

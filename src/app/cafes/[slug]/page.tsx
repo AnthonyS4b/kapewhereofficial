@@ -5,7 +5,10 @@ import { ArrowLeft, Banknote, Plug, Volume2, Wifi } from "lucide-react";
 import { CafeHoursCard } from "@/components/cafe-hours-card";
 import { CafeShareCopyActions } from "@/components/cafe-share-copy-actions";
 import { CafeViewTracker } from "@/components/cafe-view-tracker";
-import { DirectionsButton } from "@/components/directions-button";
+import {
+  AppleMapsButton,
+  DirectionsButton,
+} from "@/components/directions-button";
 import DirectionsPanel from "@/components/directions-panel";
 import { SamplePhotoGallery } from "@/components/sample-photo-gallery";
 import { SaveCafeButton } from "@/components/save-cafe-button";
@@ -254,6 +257,11 @@ export default async function CafePage({
 
             <div className="mt-5 flex flex-wrap items-center gap-2.5">
               <DirectionsButton
+                cafeName={cafe.name}
+                lat={cafe.lat}
+                lng={cafe.lng}
+              />
+              <AppleMapsButton
                 cafeName={cafe.name}
                 lat={cafe.lat}
                 lng={cafe.lng}
