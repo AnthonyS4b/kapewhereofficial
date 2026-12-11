@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
   Banknote,
+  Car,
   ExternalLink,
+  Footprints,
+  Motorbike,
   Navigation,
   Plug,
   Plus,
@@ -31,7 +34,10 @@ import {
   buildAppleMapsDirectionsUrl,
   buildGoogleMapsDirectionsUrl,
   estimateTravelMinutes,
+  formatTravelDuration,
   recommendedTravelMode,
+  travelModeVerb,
+  type TravelMode,
 } from "@/lib/routing";
 import { toSavedFromNearby } from "@/lib/saved-cafes";
 
@@ -97,10 +103,14 @@ export default function NearbyCafeDetail({
     });
   }, [cafe.city, cafe.id, cafe.lat, cafe.lng, cafe.name]);
 
+  const [selectedTravelMode, setSelectedTravelMode] =
+    useState<TravelMode | null>(null);
+
   const rawDistanceKm = distanceOrigin ? distanceKm(distanceOrigin, cafe) : null;
   const distance = rawDistanceKm !== null ? formatDistance(rawDistanceKm) : null;
-  const approxMode =
-    rawDistanceKm !== null ? recommendedTravelMode(rawDistanceKm) : "walking";
+  const approxMode: TravelMode =
+    selectedTravelMode ??
+    (rawDistanceKm !== null ? recommendedTravelMode(rawDistanceKm) : "walking");
   const approxMinutes =
     rawDistanceKm !== null
       ? estimateTravelMinutes(rawDistanceKm, approxMode)
@@ -211,12 +221,84 @@ export default function NearbyCafeDetail({
               <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                 <OsmStatusBadge status={schedule.status} />
                 {distance && (
-                  <span className="rounded-md bg-amber-100/80 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-950 dark:bg-amber-950/60 dark:text-amber-300">
-                    {distance}
-                    {approxMinutes !== null
-                      ? ` · ~${approxMinutes}m ${approxMode === "walking" ? "walk" : "drive"}`
-                      : ""}
-                  </span>
+                  <div className="inline-flex flex-wrap items-center gap-1.5">
+                    <span
+                      title={
+                        userLocation
+                          ? "Estimated travel from your location"
+                          : "Estimated travel from selected area center"
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/90 bg-amber-50/90 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-amber-950 dark:border-amber-700/50 dark:bg-amber-950/50 dark:text-amber-200"
+                    >
+                      {approxMode === "walking" ? (
+                        <Footprints
+                          className="size-3 shrink-0 text-caramel dark:text-amber-400"
+                          aria-hidden="true"
+                        />
+                      ) : approxMode === "two_wheeler" ? (
+                        <Motorbike
+                          className="size-3 shrink-0 text-caramel dark:text-amber-400"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Car
+                          className="size-3 shrink-0 text-caramel dark:text-amber-400"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>{distance}</span>
+                      {approxMinutes !== null && (
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="text-amber-900/35 dark:text-amber-300/40"
+                          >
+                            ·
+                          </span>
+                          <span className="font-medium text-amber-900/85 dark:text-amber-200/90">
+                            ~{formatTravelDuration(approxMinutes)}{" "}
+                            {travelModeVerb(approxMode)}
+                          </span>
+                        </>
+                      )}
+                    </span>
+
+                    <div
+                      role="group"
+                      aria-label="Travel mode"
+                      className="inline-flex items-center rounded-full border border-espresso/12 bg-stone-50 p-0.5 dark:border-white/14 dark:bg-[#251d17]"
+                    >
+                      {(
+                        [
+                          { key: "walking", label: "Walk", Icon: Footprints },
+                          {
+                            key: "two_wheeler",
+                            label: "2-wheeler",
+                            Icon: Motorbike,
+                          },
+                          { key: "driving", label: "Drive", Icon: Car },
+                        ] as const
+                      ).map(({ key, label, Icon }) => {
+                        const active = approxMode === key;
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setSelectedTravelMode(key)}
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold transition touch-manipulation ${
+                              active
+                                ? "bg-espresso text-cream shadow-xs dark:bg-amber-400 dark:text-[#14100d]"
+                                : "text-espresso/65 hover:text-espresso dark:text-[#b8a998] dark:hover:text-[#f5efe6]"
+                            }`}
+                          >
+                            <Icon className="size-3 shrink-0" aria-hidden="true" />
+                            <span>{label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 )}
               </div>
               <div className="shrink-0">
@@ -515,6 +597,8 @@ export default function NearbyCafeDetail({
               }}
               initialOrigin={userLocation}
               compact
+              selectedMode={selectedTravelMode}
+              onModeChange={setSelectedTravelMode}
             />
           </div>
         </aside>

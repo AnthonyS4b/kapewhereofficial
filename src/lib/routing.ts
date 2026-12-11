@@ -1,16 +1,39 @@
-export type TravelMode = "walking" | "driving";
+export type TravelMode = "walking" | "two_wheeler" | "driving";
+
+const MODE_PARAMS: Record<
+  TravelMode,
+  { detourFactor: number; speedKmh: number; verb: string }
+> = {
+  walking: { detourFactor: 1.25, speedKmh: 4.8, verb: "walk" },
+  two_wheeler: { detourFactor: 1.28, speedKmh: 30, verb: "ride" },
+  driving: { detourFactor: 1.3, speedKmh: 20, verb: "drive" },
+};
 
 /**
- * Estimates point-to-point travel time without calling an external routing engine.
- * Walking assumes ~4.5 km/h; city driving assumes ~22 km/h.
+ * Estimates realistic urban travel time without calling an external routing engine.
+ * Applies a street-grid detour multiplier over straight-line distance:
+ * walking (~4.8 km/h), two-wheeler (~30 km/h), and city driving (~20 km/h).
  */
 export function estimateTravelMinutes(km: number, mode: TravelMode): number {
-  const speedKmh = mode === "walking" ? 4.5 : 22;
-  return Math.max(1, Math.round((km / speedKmh) * 60));
+  const { detourFactor, speedKmh } = MODE_PARAMS[mode];
+  const routeKm = km * detourFactor;
+  return Math.max(1, Math.round((routeKm / speedKmh) * 60));
+}
+
+export function travelModeVerb(mode: TravelMode): string {
+  return MODE_PARAMS[mode].verb;
+}
+
+export function formatTravelDuration(minutes: number): string {
+  const safe = Math.max(1, Math.round(minutes));
+  if (safe < 60) return `${safe} min`;
+  const hours = Math.floor(safe / 60);
+  const rem = safe % 60;
+  return rem > 0 ? `${hours} hr ${rem} min` : `${hours} hr`;
 }
 
 export function recommendedTravelMode(km: number): TravelMode {
-  return km > 3 ? "driving" : "walking";
+  return km > 2 ? "driving" : "walking";
 }
 
 export function buildGoogleMapsDirectionsUrl(

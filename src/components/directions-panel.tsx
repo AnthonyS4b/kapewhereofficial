@@ -15,6 +15,7 @@ import {
   Loader2,
   LocateFixed,
   MapPin,
+  Motorbike,
   Navigation,
 } from "lucide-react";
 
@@ -24,7 +25,9 @@ import {
   buildAppleMapsDirectionsUrl,
   buildGoogleMapsDirectionsUrl,
   estimateTravelMinutes,
+  formatTravelDuration,
   recommendedTravelMode,
+  travelModeVerb,
   type TravelMode,
 } from "@/lib/routing";
 
@@ -42,14 +45,23 @@ interface DirectionsPanelProps {
   };
   initialOrigin?: Origin | null;
   compact?: boolean;
+  selectedMode?: TravelMode | null;
+  onModeChange?: (mode: TravelMode) => void;
 }
 
 export default function DirectionsPanel({
   cafe,
   initialOrigin = null,
   compact = false,
+  selectedMode,
+  onModeChange,
 }: DirectionsPanelProps) {
-  const [manualMode, setManualMode] = useState<TravelMode | null>(null);
+  const [internalMode, setInternalMode] = useState<TravelMode | null>(null);
+  const manualMode = selectedMode !== undefined ? selectedMode : internalMode;
+  const setManualMode = (next: TravelMode) => {
+    setInternalMode(next);
+    onModeChange?.(next);
+  };
   const [manualOrigin, setManualOrigin] = useState<Origin | null>(null);
   const [locating, setLocating] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
@@ -156,11 +168,11 @@ export default function DirectionsPanel({
             {straightLineKm !== null && estimatedMinutes !== null ? (
               <div>
                 <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-caramel-ink dark:text-amber-400">
-                  Straight-line estimate
+                  Estimated travel
                 </p>
                 <p className="mt-0.5 font-display text-xl font-bold tabular-nums text-espresso dark:text-[#f5efe6]">
-                  ~{estimatedMinutes} min{" "}
-                  {mode === "walking" ? "walk" : "drive"} ·{" "}
+                  ~{formatTravelDuration(estimatedMinutes)}{" "}
+                  {travelModeVerb(mode)} ·{" "}
                   {formatDistance(straightLineKm)}
                 </p>
               </div>
@@ -190,6 +202,13 @@ export default function DirectionsPanel({
             >
               <Footprints className="size-3.5" />
               Walk
+            </ModeButton>
+            <ModeButton
+              active={mode === "two_wheeler"}
+              onClick={() => setManualMode("two_wheeler")}
+            >
+              <Motorbike className="size-3.5" />
+              2-wheeler
             </ModeButton>
             <ModeButton
               active={mode === "driving"}
