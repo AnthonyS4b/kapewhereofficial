@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import {
   useCallback,
@@ -539,16 +538,6 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
       <section className="mt-7">
         <div className="flex flex-col gap-4 border-b border-espresso/12 pb-5 dark:border-white/12 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
-            <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-xl border border-espresso/15 bg-latte dark:border-white/14 dark:bg-[#251d17] sm:h-20 sm:w-28">
-              <Image
-                src={selectedHub.image}
-                alt={selectedHub.imageAlt}
-                fill
-                sizes="(max-width: 640px) 96px, 112px"
-                className="object-cover"
-              />
-            </div>
-
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="font-display text-2xl font-bold tracking-tight text-espresso dark:text-[#f5efe6] sm:text-3xl">
@@ -566,9 +555,6 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
               </div>
               <p className="mt-1 text-xs text-espresso/65 dark:text-[#b8a998] sm:text-sm">
                 {selectedHub.tagline}
-                <span className="ml-2 font-mono text-[11px] text-espresso/50 dark:text-[#b8a998]/70">
-                  {selectedHub.lat.toFixed(2)}°N, {selectedHub.lng.toFixed(2)}°E
-                </span>
               </p>
             </div>
           </div>

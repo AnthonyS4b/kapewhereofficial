@@ -2,10 +2,10 @@ import { NextResponse } from "next/server";
 import { getServerClient } from "@/lib/supabase/server";
 import { suggestionSchema } from "@/lib/validation";
 
-<<<<<<< Updated upstream
 const SUGGESTION_WINDOW_MS = 10 * 60_000;
 const SUGGESTION_MAX_PER_WINDOW = 10;
 const MAX_SUGGESTION_BUCKETS = 1000;
+const DAILY_SUBMISSION_LIMIT = 10;
 const suggestionBuckets = new Map<string, { count: number; resetAt: number }>();
 
 function checkSuggestionRateLimit(userId: string): boolean {
@@ -26,8 +26,7 @@ function checkSuggestionRateLimit(userId: string): boolean {
     resetAt: now + SUGGESTION_WINDOW_MS,
   });
   return true;
-=======
-const DAILY_SUBMISSION_LIMIT = 10;
+}
 
 function normalizeText(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
@@ -39,7 +38,6 @@ function normalizeClosedDays(value: unknown): string {
     .filter((d): d is string => typeof d === "string")
     .sort()
     .join(",");
->>>>>>> Stashed changes
 }
 
 export async function POST(request: Request) {

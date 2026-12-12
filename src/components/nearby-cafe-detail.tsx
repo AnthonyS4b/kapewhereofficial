@@ -10,7 +10,6 @@ import {
   ExternalLink,
   Footprints,
   Motorbike,
-  Navigation,
   Plug,
   Plus,
   Volume2,
@@ -19,6 +18,7 @@ import {
 import { BusinessHoursCard } from "@/components/business-hours-card";
 import { CafeShareCopyActions } from "@/components/cafe-share-copy-actions";
 import DirectionsPanel from "@/components/directions-panel";
+import { AppleMapsIcon, GoogleMapsIcon } from "@/components/maps-brand-icons";
 import { OsmStatusBadge } from "@/components/osm-status-badge";
 import { SamplePhotoGallery } from "@/components/sample-photo-gallery";
 import { SaveCafeButton } from "@/components/save-cafe-button";
@@ -333,7 +333,7 @@ export default function NearbyCafeDetail({
                 }}
                 className="inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90 dark:bg-amber-400 dark:text-[#14100d] dark:hover:bg-amber-300 sm:h-10 sm:w-auto"
               >
-                <Navigation className="size-3.5 shrink-0 text-amber-300 dark:text-[#14100d]" />
+                <GoogleMapsIcon className="h-3.5 w-auto shrink-0" />
                 <span>Directions in Google Maps</span>
                 <ExternalLink className="size-3 shrink-0 opacity-75" aria-hidden="true" />
               </a>
@@ -352,7 +352,7 @@ export default function NearbyCafeDetail({
                 }}
                 className="inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-espresso/18 bg-white px-4 text-xs font-semibold text-espresso transition hover:border-espresso/35 hover:bg-stone-50 dark:border-white/16 dark:bg-[#251d17] dark:text-[#f5efe6] dark:hover:border-white/30 sm:h-10 sm:w-auto"
               >
-                <Navigation className="size-3.5 shrink-0 text-caramel dark:text-amber-400" />
+                <AppleMapsIcon className="h-3.5 w-auto shrink-0" />
                 <span>Apple Maps</span>
                 <ExternalLink className="size-3.5 shrink-0 opacity-60" aria-hidden="true" />
               </a>

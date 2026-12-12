@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Compass, LocateFixed } from "lucide-react";
 import AllCafesDirectory from "@/components/all-cafes-directory";
+import CorridorDirectory from "@/components/corridor-directory";
 import DitherBackground from "@/components/dither-background";
 import { getPublishedCafes } from "@/lib/queries";
 
 export const metadata: Metadata = {
   title: "All Cafés",
   description:
-    "Browse work-rated cafes and live OpenStreetMap coffee spots across 18 Philippine cities and provinces in Metro Manila, Luzon, Visayas, and Mindanao.",
+    "Browse live OpenStreetMap coffee spots across 18 Philippine areas in Metro Manila, Luzon, Visayas, and Mindanao.",
 };
 
 export default async function AllCafesPage() {
@@ -24,9 +25,9 @@ export default async function AllCafesPage() {
               Philippine cafe directory
             </h1>
             <p className="mt-2.5 max-w-[54ch] text-sm leading-6 text-espresso/75 dark:text-[#b8a998] sm:text-base sm:leading-7">
-              Browse work-rated listings and live OpenStreetMap coffee spots by
-              district, check Manila opening hours, and jump straight into
-              walking directions.
+              Browse live OpenStreetMap coffee spots by district, check Manila
+              opening hours, and see where work-friendly specs are being
+              verified.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -52,6 +53,29 @@ export default async function AllCafesPage() {
       </section>
 
       <AllCafesDirectory cafes={cafes} />
+
+      <section
+        id="areas"
+        className="scroll-mt-20 border-t border-espresso/15 bg-[#f3ede2]/60 dark:border-white/12 dark:bg-[#191410]/70"
+      >
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:py-12">
+          <div className="max-w-2xl">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-caramel-ink dark:text-amber-400">
+              All areas
+            </p>
+            <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-espresso dark:text-[#f5efe6] sm:text-3xl">
+              Browse by area
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-espresso/70 dark:text-[#b8a998]">
+              Every card opens the live OpenStreetMap map. “Not yet rated” means
+              no field-checked Wi-Fi, outlet, noise, or stay data has been
+              published for that area yet.
+            </p>
+          </div>
+
+          <CorridorDirectory />
+        </div>
+      </section>
     </>
   );
 }

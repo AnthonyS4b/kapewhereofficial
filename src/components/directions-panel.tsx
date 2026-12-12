@@ -19,6 +19,7 @@ import {
   Navigation,
 } from "lucide-react";
 
+import { AppleMapsIcon, GoogleMapsIcon } from "@/components/maps-brand-icons";
 import { trackAnalyticsEvent } from "@/lib/analytics-client";
 import { distanceKm, formatDistance } from "@/lib/cafes";
 import {
@@ -234,7 +235,7 @@ export default function DirectionsPanel({
               compact ? "" : "sm:w-auto"
             }`}
           >
-            <Navigation className="size-3.5 shrink-0 text-amber-300 dark:text-[#14100d]" />
+            <GoogleMapsIcon className="h-3.5 w-auto shrink-0" />
             <span>Open in Google Maps</span>
             <ExternalLink className="size-3.5 shrink-0 opacity-75" aria-hidden="true" />
           </a>
@@ -248,7 +249,7 @@ export default function DirectionsPanel({
               compact ? "" : "sm:w-auto"
             }`}
           >
-            <Navigation className="size-3.5 shrink-0 text-caramel dark:text-amber-400" />
+            <AppleMapsIcon className="h-3.5 w-auto shrink-0" />
             <span>Open in Apple Maps</span>
             <ExternalLink className="size-3.5 shrink-0 opacity-60" aria-hidden="true" />
           </a>

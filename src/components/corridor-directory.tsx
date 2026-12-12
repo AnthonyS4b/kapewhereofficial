@@ -1,14 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-} from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import {
   AREA_REGIONS,
@@ -106,62 +99,33 @@ export default function CorridorDirectory() {
       <div
         key={region}
         ref={gridRef}
-        className="kw-tab-enter kw-corridor-grid mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-3"
+        className="kw-tab-enter mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-3"
       >
-        {visibleCorridors.map((area, index) => (
-          <div
+        {visibleCorridors.map((area) => (
+          <Link
             key={area.name}
-            className="kw-corridor-card"
-            style={
-              { "--kw-stagger": Math.min(index, 7) } as CSSProperties
-            }
+            href={`/explore?preset=${encodeURIComponent(area.name)}`}
+            className="group flex h-full min-w-0 flex-col justify-between gap-4 rounded-xl border border-espresso/15 bg-white px-4 py-3.5 transition hover:border-espresso/30 hover:shadow-[4px_4px_0_0_rgba(35,26,18,0.06)] dark:border-white/12 dark:bg-[#1c1612] dark:hover:border-white/28 dark:hover:shadow-[0_10px_24px_rgba(0,0,0,0.35)]"
           >
-            <Link
-              href={`/explore?preset=${encodeURIComponent(area.name)}`}
-              className="group flex h-full min-w-0 overflow-hidden rounded-xl border border-espresso/15 bg-white transition hover:border-espresso/30 hover:shadow-[4px_4px_0_0_rgba(35,26,18,0.06)] dark:border-white/12 dark:bg-[#1c1612] dark:hover:border-white/28 dark:hover:shadow-[0_10px_24px_rgba(0,0,0,0.35)]"
-            >
-              <div className="relative min-h-[96px] w-28 shrink-0 overflow-hidden bg-latte dark:bg-[#251d17] sm:min-h-[104px] sm:w-32">
-                <Image
-                  src={area.image}
-                  alt={area.imageAlt}
-                  fill
-                  sizes="(max-width: 640px) 112px, 128px"
-                  className="object-cover transition duration-300 group-hover:scale-105"
-                />
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="font-display text-[15px] font-bold leading-snug text-espresso transition group-hover:text-caramel-ink dark:text-[#f5efe6] dark:group-hover:text-amber-400 sm:text-base">
+                  {area.name}
+                </h3>
+                <p className="mt-0.5 line-clamp-2 text-xs leading-4 text-espresso/65 dark:text-[#b8a998]">
+                  {area.tagline}
+                </p>
               </div>
+              <ArrowUpRight className="mt-0.5 size-4 shrink-0 text-espresso/35 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-caramel-ink dark:text-[#b8a998]/55 dark:group-hover:text-amber-400" />
+            </div>
 
-              <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 px-3.5 py-3">
-                <div className="min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-display text-[15px] font-bold leading-snug text-espresso transition group-hover:text-caramel-ink dark:text-[#f5efe6] dark:group-hover:text-amber-400 sm:text-base">
-                      {area.name}
-                    </h3>
-                    <ArrowUpRight className="mt-0.5 size-4 shrink-0 text-espresso/35 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-caramel-ink dark:text-[#b8a998]/55 dark:group-hover:text-amber-400" />
-                  </div>
-                  <p className="mt-0.5 line-clamp-2 text-xs leading-4 text-espresso/65 dark:text-[#b8a998]">
-                    {area.tagline}
-                  </p>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 pt-0.5 font-mono text-[10px] text-espresso/45 dark:text-[#b8a998]/70">
-                  {region === "All" ? (
-                    <span className="truncate text-caramel-ink/80 dark:text-amber-400/90">
-                      {area.region}
-                    </span>
-                  ) : (
-                    <span>
-                      {area.lat.toFixed(2)}°N, {area.lng.toFixed(2)}°E
-                    </span>
-                  )}
-                  {region === "All" && (
-                    <span className="hidden shrink-0 sm:inline">
-                      {area.lat.toFixed(1)}°N
-                    </span>
-                  )}
-                </div>
-              </div>
-            </Link>
-          </div>
+            <div className="flex items-center justify-between gap-2 border-t border-espresso/10 pt-2.5 font-mono text-[10px] text-espresso/45 dark:border-white/10 dark:text-[#b8a998]/70">
+              <span className="truncate text-caramel-ink/80 dark:text-amber-400/90">
+                {area.region}
+              </span>
+              <span className="shrink-0">Not yet rated</span>
+            </div>
+          </Link>
         ))}
       </div>
     </div>

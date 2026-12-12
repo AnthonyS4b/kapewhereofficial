@@ -2,10 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Clock, Compass, ShieldCheck } from "lucide-react";
 import { CafeCard } from "@/components/cafe-card";
-import CorridorDirectory from "@/components/corridor-directory";
 import DitherBackground from "@/components/dither-background";
 import FaqAccordion from "@/components/faq-accordion";
 import HeroPhoneDemo from "@/components/hero-phone-demo";
+import HomeAreaStart from "@/components/home-area-start";
 import LandingClosingCta from "@/components/landing-closing-cta";
 import LandingHeroSearch from "@/components/landing-hero-search";
 import { ScrollReveal } from "@/components/scroll-reveal";
@@ -123,7 +123,7 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* 2. Philippine Coffee Corridors (Ruled Cartographic Index) */}
+      {/* 2. First Area Start Card */}
       <section
         id="corridors"
         className="scroll-mt-20 border-b border-espresso/15 bg-[#f3ede2]/75 dark:border-white/12 dark:bg-[#191410]/85"
@@ -133,25 +133,26 @@ export default async function LandingPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div className="max-w-xl">
                 <h2 className="font-display text-3xl font-bold leading-tight tracking-[-0.02em] text-espresso dark:text-[#f5efe6] sm:text-4xl">
-                  Jump straight to a coffee corridor
+                  Start with one area
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-espresso/70 dark:text-[#b8a998]">
-                  Center the live map on major Philippine coffee neighborhoods,
-                  or pan anywhere nationwide.
+                  We&apos;re building depth in one corridor first. The map is
+                  live; work-friendly specs are added only after they&apos;re
+                  checked.
                 </p>
               </div>
 
               <Link
-                href="/cafes"
+                href="/cafes#areas"
                 className="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-caramel-ink transition hover:text-espresso dark:text-amber-400 dark:hover:text-amber-300 sm:self-auto"
               >
-                Browse all cafes
+                See all areas
                 <ArrowRight className="size-4" />
               </Link>
             </div>
           </ScrollReveal>
 
-          <CorridorDirectory />
+          <HomeAreaStart />
         </div>
       </section>
 
