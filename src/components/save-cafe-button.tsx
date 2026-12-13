@@ -9,6 +9,7 @@ import {
   useSavedCafes,
   type SaveableCafe,
 } from "@/lib/saved-cafes";
+import { playSaveTrail } from "@/lib/save-motion-trail";
 import { showToast } from "@/lib/toast";
 
 interface SaveCafeButtonProps {
@@ -61,11 +62,15 @@ export function SaveCafeButton({
         openSignInPrompt({ reason: "save", cafe });
         return;
       }
+      // Capture geometry before the store update; the button can re-render or
+      // unmount (for example inside a map popup) as soon as save state changes.
+      const sourceRect = event.currentTarget.getBoundingClientRect();
       const nowSaved = toggleSavedCafe(cafe);
-      // Trigger burst only when saving (not un-saving)
+      // Trigger the burst and the flight trail only when saving (not un-saving).
       if (nowSaved) {
         setBursting(true);
         setTimeout(() => setBursting(false), 700);
+        playSaveTrail(event.currentTarget, sourceRect);
         showToast({
           id: `save:${cafe.id}`,
           tone: "save",
@@ -105,7 +110,7 @@ export function SaveCafeButton({
         onClick={handleToggle}
         aria-pressed={saved}
         aria-label={label}
-        className={`relative inline-flex h-8 items-center gap-1.5 overflow-visible rounded-full border px-3 text-xs font-semibold transition ${
+        className={`relative inline-flex h-11 items-center gap-1.5 overflow-visible rounded-full border px-3.5 text-xs font-semibold transition sm:h-8 sm:px-3 ${
           saved
             ? "border-caramel/40 bg-amber-50 text-caramel-ink dark:border-amber-400/40 dark:bg-amber-400/15 dark:text-amber-300"
             : "border-espresso/15 bg-white text-espresso/75 hover:border-espresso/30 hover:text-espresso dark:border-white/14 dark:bg-[#231c16] dark:text-[#d8cdc0] dark:hover:border-white/28 dark:hover:text-[#f5efe6]"

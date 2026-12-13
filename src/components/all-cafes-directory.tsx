@@ -70,7 +70,7 @@ const CURATED_HUB_RADIUS_KM = 15;
 
 /**
  * Searchable neighborhood cafe directory covering curated listings and live
- * OpenStreetMap coffee hubs without requiring location permission first.
+ * nearby coffee hubs without requiring location permission first.
  */
 export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
   const search = useSyncExternalStore(
@@ -129,7 +129,7 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
           setHubResult({
             hubName: targetHub.name,
             cafes: [],
-            error: json.error ?? "Could not reach OpenStreetMap right now.",
+            error: json.error ?? "Could not load nearby cafes right now.",
           });
           return;
         }
@@ -144,7 +144,7 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
         setHubResult({
           hubName: targetHub.name,
           cafes: [],
-          error: "Could not reach OpenStreetMap right now.",
+          error: "Could not load nearby cafes right now.",
         });
       }
     }
@@ -534,7 +534,7 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
         </section>
       )}
 
-      {/* Selected Hub Live OpenStreetMap Directory */}
+      {/* Selected Hub Live Nearby Directory */}
       <section className="mt-7">
         <div className="flex flex-col gap-4 border-b border-espresso/12 pb-5 dark:border-white/12 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
@@ -602,11 +602,11 @@ export default function AllCafesDirectory({ cafes }: { cafes: Cafe[] }) {
             <p className="font-display text-lg font-bold text-espresso dark:text-[#f5efe6]">
               {hasActiveFilters
                 ? `No matching cafes in ${selectedHub.name}`
-                : `No OpenStreetMap cafes loaded for ${selectedHub.name}`}
+                : `No nearby cafes loaded for ${selectedHub.name}`}
             </p>
             <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-espresso/65 dark:text-[#b8a998]">
               {openOnly
-                ? "Some spots do not list opening hours on OpenStreetMap. Turn off Open now to see all nearby listings."
+                ? "Some spots do not list opening hours. Turn off Open now to see all nearby listings."
                 : "Try clearing your amenity or search filters above, or switch to another district."}
             </p>
             {hasActiveFilters && (

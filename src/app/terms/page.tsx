@@ -55,8 +55,8 @@ const SECTIONS: readonly LegalSectionItem[] = [
       <>
         <p>
           KapeWhere provides neighborhood cafe discovery across the Philippines,
-          combining curated work-rated listings with live OpenStreetMap coffee
-          shop points, Asia/Manila schedule checks, estimated 3-hour stay
+          combining curated work-rated listings with live coffee shop points,
+          Asia/Manila schedule checks, estimated 3-hour stay
           budgets, and commute notes with Google Maps handoff.
         </p>
         <p>

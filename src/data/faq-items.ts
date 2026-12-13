@@ -36,9 +36,9 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     id: "work-rated-vs-osm",
     category: "Map & Routes",
     question:
-      "What is the difference between dark Work-rated pins and cream OpenStreetMap pins?",
+      "What is the difference between dark Work-rated pins and cream nearby pins?",
     answer:
-      "Dark espresso pins are curated work-rated listings with verified details such as Wi-Fi Mbps, power outlet coverage, noise level, laptop policy, and 3-hour stay budgets. Cream pins come live from OpenStreetMap around the area you are viewing so you get nationwide coverage even in neighborhoods without curated spots yet. Any OpenStreetMap pin can be upgraded by submitting its work specs.",
+      "Dark espresso pins are curated work-rated listings with verified details such as Wi-Fi Mbps, power outlet coverage, noise level, laptop policy, and 3-hour stay budgets. Cream pins come live from the map around the area you are viewing so you get nationwide coverage even in neighborhoods without curated spots yet. Any live pin can be upgraded by submitting its work specs.",
     actionHref: "/suggest",
     actionLabel: "Upgrade a listing",
     featured: true,
@@ -48,7 +48,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     category: "Map & Routes",
     question: "How does \"Open now\" handle late-night and 24-hour cafes?",
     answer:
-      "Every curated schedule and OpenStreetMap opening_hours string is evaluated directly against Asia/Manila (UTC+8) local time, regardless of your device's clock or timezone. Midnight crossovers (such as 10:00–02:00 next day), closed weekdays, and 24/7 spots are checked automatically before a pin is marked open.",
+      "Every curated schedule and live opening-hours entry is evaluated directly against Asia/Manila (UTC+8) local time, regardless of your device's clock or timezone. Midnight crossovers (such as 10:00–02:00 next day), closed weekdays, and 24/7 spots are checked automatically before a pin is marked open.",
     actionHref: "/explore?openNow=1",
     actionLabel: "See cafes open right now",
     featured: true,
@@ -77,9 +77,9 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     id: "why-work-filters-hide-osm",
     category: "Map & Routes",
     question:
-      "Why do OpenStreetMap pins disappear when I filter by Fast Wi-Fi or Power outlets?",
+      "Why do nearby pins disappear when I filter by Fast Wi-Fi or Power outlets?",
     answer:
-      "Most general OpenStreetMap entries do not include verified Mbps speeds, outlet coverage, or stay-limit tags. Rather than guessing and sending you to a table with no sockets, KapeWhere applies work-attribute filters only to verified work-rated listings.",
+      "Most general map entries do not include verified Mbps speeds, outlet coverage, or stay-limit tags. Rather than guessing and sending you to a table with no sockets, KapeWhere applies work-attribute filters only to verified work-rated listings.",
   },
   {
     id: "routing-and-gps-accuracy",
@@ -94,7 +94,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     question:
       "What if my neighborhood shows few or no coffee shops on the map?",
     answer:
-      "Try expanding the search radius selector from 2 km to 5 km or 10 km, or drag the map plate to a nearby commercial avenue and tap Search this area. If a real local shop is missing from both OpenStreetMap and our curated directory, you can submit it in under two minutes.",
+      "Try expanding the search radius selector from 2 km to 5 km or 10 km, or drag the map plate to a nearby commercial avenue and tap Search this area. If a real local shop is missing from both the map and our curated directory, you can submit it in under two minutes.",
     actionHref: "/suggest",
     actionLabel: "Suggest a missing cafe",
   },

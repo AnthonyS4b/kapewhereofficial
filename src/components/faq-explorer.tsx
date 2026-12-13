@@ -287,8 +287,8 @@ export default function FaqExplorer() {
                 No matching questions
               </p>
               <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-espresso/65 dark:text-[#b8a998]">
-                Try another keyword like Wi-Fi, OpenStreetMap, outlets, or clear
-                your current filter.
+                Try another keyword like Wi-Fi, outlets, or clear your current
+                filter.
               </p>
               <button
                 type="button"

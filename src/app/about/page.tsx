@@ -48,12 +48,12 @@ const PLATFORM_PRINCIPLES = [
   {
     title: "Live Manila opening hours",
     detail:
-      "Curated schedules and OpenStreetMap opening_hours tags are evaluated against Asia/Manila time so late-night closes and closed weekdays stay accurate.",
+      "Curated schedules and live opening-hours tags are evaluated against Asia/Manila time so late-night closes and closed weekdays stay accurate.",
   },
   {
     title: "Curated depth plus nationwide coverage",
     detail:
-      "Work-rated listings sit beside live OpenStreetMap coffee shops across the Philippines. Any OpenStreetMap spot can be upgraded with real Wi-Fi and outlet specs.",
+      "Work-rated listings sit beside live coffee shop pins across the Philippines. Any nearby spot can be upgraded with real Wi-Fi and outlet specs.",
   },
   {
     title: "Proximity estimates plus Google Maps handoff",

@@ -419,6 +419,7 @@ export default function SiteHeader() {
                 }}
                 aria-expanded={openMenu === "saved"}
                 aria-haspopup="dialog"
+                data-saved-cafes-anchor
                 title="Saved cafes"
                 aria-label={
                   visibleSaved.length > 0

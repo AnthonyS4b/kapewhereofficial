@@ -7,6 +7,7 @@ import {
   ArrowUpRight,
   Banknote,
   Car,
+  Clock,
   ExternalLink,
   Footprints,
   Motorbike,
@@ -16,12 +17,17 @@ import {
   Wifi,
 } from "lucide-react";
 import { BusinessHoursCard } from "@/components/business-hours-card";
+import { CafeAboutSection } from "@/components/cafe-about-section";
 import { CafeShareCopyActions } from "@/components/cafe-share-copy-actions";
 import DirectionsPanel from "@/components/directions-panel";
 import { AppleMapsIcon, GoogleMapsIcon } from "@/components/maps-brand-icons";
 import { OsmStatusBadge } from "@/components/osm-status-badge";
+import { PopularTimesCard } from "@/components/popular-times-card";
 import { SamplePhotoGallery } from "@/components/sample-photo-gallery";
 import { SaveCafeButton } from "@/components/save-cafe-button";
+import { SimilarCafes } from "@/components/similar-cafes";
+import { buildNearbyAbout } from "@/lib/cafe-about";
+import type { SimilarCafeItem } from "@/lib/similar-cafes";
 import { trackAnalyticsEvent } from "@/lib/analytics-client";
 import { distanceKm, formatDistance } from "@/lib/cafes";
 import {
@@ -59,6 +65,7 @@ interface NearbyCafeDetailProps {
   radiusKm: number | null;
   areaTitle?: string | null;
   openAlternatives?: readonly OpenAlternativeCafe[];
+  similarCafes?: readonly SimilarCafeItem[];
   now?: Date | null;
   onClose: () => void;
   onSelectAlternative?: (id: string) => void;
@@ -88,6 +95,7 @@ export default function NearbyCafeDetail({
   radiusKm,
   areaTitle = null,
   openAlternatives = [],
+  similarCafes = [],
   now = null,
   onClose,
   onSelectAlternative,
@@ -125,8 +133,13 @@ export default function NearbyCafeDetail({
     userLocation,
     approxMode,
   );
-  const fullAddress = `${cafe.address}${cafe.city ? `, ${cafe.city}` : ""}`;
+  const fullAddress =
+    [cafe.address, cafe.city]
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .join(", ") || cafe.name;
   const schedule = getOsmSchedule(cafe.openingHours, now);
+  const about = buildNearbyAbout(cafe, schedule);
   const suggestHref = buildSuggestUrlFromNearby(cafe);
   const sharePath = buildExploreFocusUrl(cafe, areaTitle ?? undefined);
   const wifiLabel = cafe.wifiTag
@@ -185,10 +198,12 @@ export default function NearbyCafeDetail({
 
   const areaBadgeLabel =
     areaTitle && radiusKm !== null
-      ? `${areaTitle} (${radiusKm} km radius)`
+      ? `${areaTitle} · ${radiusKm} km`
       : radiusKm !== null
-        ? `Search radius: ${radiusKm} km`
+        ? `${radiusKm} km radius`
         : areaTitle || "All nearby";
+
+  const allSpecsUnknown = workSpecTiles.every((spec) => !spec.known);
 
   const showOpenAlternatives =
     schedule.status.state === "closed" && openAlternatives.length > 0;
@@ -199,17 +214,20 @@ export default function NearbyCafeDetail({
       aria-labelledby="selected-nearby-heading"
       className="mx-auto w-full max-w-6xl scroll-mt-20 px-4 py-5 sm:py-7"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-espresso/18 bg-white px-3.5 text-xs font-semibold text-espresso/85 transition hover:border-espresso/35 hover:text-espresso dark:border-white/16 dark:bg-[#1c1612] dark:text-[#f5efe6] dark:hover:border-white/30 touch-manipulation"
+          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg border border-espresso/18 bg-white px-3.5 text-xs font-semibold text-espresso/85 transition hover:border-espresso/35 hover:text-espresso dark:border-white/16 dark:bg-[#1c1612] dark:text-[#f5efe6] dark:hover:border-white/30 touch-manipulation sm:h-9"
         >
-          <ArrowLeft className="size-3.5" />
+          <ArrowLeft className="size-4 sm:size-3.5" />
           Back to {totalCount} {totalCount === 1 ? "cafe" : "cafes"}
         </button>
 
-        <span className="rounded-md border border-espresso/12 bg-white px-2.5 py-1 font-mono text-[11px] font-medium text-espresso/70 dark:border-white/14 dark:bg-[#1c1612] dark:text-[#b8a998]">
+        <span
+          title={areaBadgeLabel}
+          className="min-w-0 truncate rounded-md border border-espresso/12 bg-white px-2.5 py-1 font-mono text-[11px] font-medium text-espresso/70 dark:border-white/14 dark:bg-[#1c1612] dark:text-[#b8a998]"
+        >
           {areaBadgeLabel}
         </span>
       </div>
@@ -217,89 +235,10 @@ export default function NearbyCafeDetail({
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <div className="min-w-0 space-y-5">
           <div className="rounded-xl border border-espresso/14 bg-white p-4 dark:border-white/14 dark:bg-[#1c1612] sm:p-6">
-            <div className="flex items-start justify-between gap-2">
+            {/* Status + save: one compact row so the name leads the hierarchy. */}
+            <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                 <OsmStatusBadge status={schedule.status} />
-                {distance && (
-                  <div className="inline-flex flex-wrap items-center gap-1.5">
-                    <span
-                      title={
-                        userLocation
-                          ? "Estimated travel from your location"
-                          : "Estimated travel from selected area center"
-                      }
-                      className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/90 bg-amber-50/90 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-amber-950 dark:border-amber-700/50 dark:bg-amber-950/50 dark:text-amber-200"
-                    >
-                      {approxMode === "walking" ? (
-                        <Footprints
-                          className="size-3 shrink-0 text-caramel dark:text-amber-400"
-                          aria-hidden="true"
-                        />
-                      ) : approxMode === "two_wheeler" ? (
-                        <Motorbike
-                          className="size-3 shrink-0 text-caramel dark:text-amber-400"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <Car
-                          className="size-3 shrink-0 text-caramel dark:text-amber-400"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span>{distance}</span>
-                      {approxMinutes !== null && (
-                        <>
-                          <span
-                            aria-hidden="true"
-                            className="text-amber-900/35 dark:text-amber-300/40"
-                          >
-                            ·
-                          </span>
-                          <span className="font-medium text-amber-900/85 dark:text-amber-200/90">
-                            ~{formatTravelDuration(approxMinutes)}{" "}
-                            {travelModeVerb(approxMode)}
-                          </span>
-                        </>
-                      )}
-                    </span>
-
-                    <div
-                      role="group"
-                      aria-label="Travel mode"
-                      className="inline-flex items-center rounded-full border border-espresso/12 bg-stone-50 p-0.5 dark:border-white/14 dark:bg-[#251d17]"
-                    >
-                      {(
-                        [
-                          { key: "walking", label: "Walk", Icon: Footprints },
-                          {
-                            key: "two_wheeler",
-                            label: "2-wheeler",
-                            Icon: Motorbike,
-                          },
-                          { key: "driving", label: "Drive", Icon: Car },
-                        ] as const
-                      ).map(({ key, label, Icon }) => {
-                        const active = approxMode === key;
-                        return (
-                          <button
-                            key={key}
-                            type="button"
-                            aria-pressed={active}
-                            onClick={() => setSelectedTravelMode(key)}
-                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold transition touch-manipulation ${
-                              active
-                                ? "bg-espresso text-cream shadow-xs dark:bg-amber-400 dark:text-[#14100d]"
-                                : "text-espresso/65 hover:text-espresso dark:text-[#b8a998] dark:hover:text-[#f5efe6]"
-                            }`}
-                          >
-                            <Icon className="size-3 shrink-0" aria-hidden="true" />
-                            <span>{label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
               </div>
               <div className="shrink-0">
                 <SaveCafeButton cafe={toSavedFromNearby(cafe)} variant="pill" />
@@ -308,7 +247,7 @@ export default function NearbyCafeDetail({
 
             <h1
               id="selected-nearby-heading"
-              className="mt-2.5 break-words font-display text-[1.75rem] font-bold leading-[1.08] tracking-tight text-espresso dark:text-[#f5efe6] sm:mt-3 sm:text-4xl"
+              className="mt-3 break-words font-display text-[1.75rem] font-bold leading-[1.08] tracking-tight text-espresso dark:text-[#f5efe6] sm:mt-4 sm:text-4xl"
             >
               {cafe.name}
             </h1>
@@ -317,12 +256,109 @@ export default function NearbyCafeDetail({
               {fullAddress}
             </p>
 
-            {/* Quick Utility Actions */}
-            <div className="mt-3.5 flex flex-col gap-2.5 sm:mt-4 sm:flex-row sm:flex-wrap sm:items-center">
+            {schedule.days !== null && (
+              <p className="mt-2 flex items-start gap-1.5 text-xs leading-snug text-espresso/70 dark:text-[#b8a998]">
+                <Clock
+                  className="mt-px size-3.5 shrink-0 text-caramel dark:text-amber-400"
+                  aria-hidden="true"
+                />
+                <span>{schedule.todaySummary}</span>
+              </p>
+            )}
+
+            {distance && (
+              <div className="mt-4 sm:flex sm:flex-wrap sm:items-center sm:gap-x-3 sm:gap-y-2">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span
+                    title={
+                      userLocation
+                        ? "Estimated travel from your location"
+                        : "Estimated travel from selected area center"
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/90 bg-amber-50/90 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-amber-950 dark:border-amber-700/50 dark:bg-amber-950/50 dark:text-amber-200"
+                  >
+                    {approxMode === "walking" ? (
+                      <Footprints
+                        className="size-3 shrink-0 text-caramel dark:text-amber-400"
+                        aria-hidden="true"
+                      />
+                    ) : approxMode === "two_wheeler" ? (
+                      <Motorbike
+                        className="size-3 shrink-0 text-caramel dark:text-amber-400"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Car
+                        className="size-3 shrink-0 text-caramel dark:text-amber-400"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>{distance}</span>
+                    {approxMinutes !== null && (
+                      <>
+                        <span
+                          aria-hidden="true"
+                          className="text-amber-900/35 dark:text-amber-300/40"
+                        >
+                          ·
+                        </span>
+                        <span className="font-medium text-amber-900/85 dark:text-amber-200/90">
+                          ~{formatTravelDuration(approxMinutes)}{" "}
+                          {travelModeVerb(approxMode)}
+                        </span>
+                      </>
+                    )}
+                  </span>
+                  <span className="text-[11px] font-medium text-espresso/50 dark:text-[#b8a998]/80">
+                    {userLocation ? "from your location" : "from area center"}
+                  </span>
+                </div>
+
+                <div
+                  role="group"
+                  aria-label="Travel mode"
+                  className="mt-2 grid grid-cols-3 gap-1 rounded-full border border-espresso/12 bg-stone-50 p-0.5 dark:border-white/14 dark:bg-[#251d17] sm:mt-0 sm:inline-grid sm:w-auto sm:gap-0.5 sm:p-1"
+                >
+                  {(
+                    [
+                      { key: "walking", label: "Walk", Icon: Footprints },
+                      {
+                        key: "two_wheeler",
+                        label: "2-wheeler",
+                        Icon: Motorbike,
+                      },
+                      { key: "driving", label: "Drive", Icon: Car },
+                    ] as const
+                  ).map(({ key, label, Icon }) => {
+                    const active = approxMode === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setSelectedTravelMode(key)}
+                        className={`inline-flex h-10 items-center justify-center gap-1 whitespace-nowrap rounded-full text-[11px] font-semibold transition touch-manipulation sm:h-7 sm:gap-1 sm:px-3 ${
+                          active
+                            ? "bg-espresso text-cream shadow-xs dark:bg-amber-400 dark:text-[#14100d]"
+                            : "text-espresso/65 hover:text-espresso dark:text-[#b8a998] dark:hover:text-[#f5efe6]"
+                        }`}
+                      >
+                        <Icon className="size-3 shrink-0" aria-hidden="true" />
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Quick utility actions: a 2×2 action grid keeps them thumb-sized. */}
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
               <a
                 href={googleMapsHref}
                 target="_blank"
                 rel="noopener noreferrer"
+                aria-label="Directions in Google Maps"
                 onClick={() => {
                   trackAnalyticsEvent({
                     eventType: "directions_request",
@@ -331,17 +367,22 @@ export default function NearbyCafeDetail({
                     lng: cafe.lng,
                   });
                 }}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90 dark:bg-amber-400 dark:text-[#14100d] dark:hover:bg-amber-300 sm:h-10 sm:w-auto"
+                className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-espresso px-3 text-xs font-semibold text-cream transition hover:bg-espresso/90 dark:bg-amber-400 dark:text-[#14100d] dark:hover:bg-amber-300 sm:h-10 sm:w-auto sm:gap-2 sm:px-4"
               >
                 <GoogleMapsIcon className="h-3.5 w-auto shrink-0" />
-                <span>Directions in Google Maps</span>
-                <ExternalLink className="size-3 shrink-0 opacity-75" aria-hidden="true" />
+                <span className="sm:hidden">Google Maps</span>
+                <span className="hidden sm:inline">Directions in Google Maps</span>
+                <ExternalLink
+                  className="hidden size-3 shrink-0 opacity-75 sm:block"
+                  aria-hidden="true"
+                />
               </a>
 
               <a
                 href={appleMapsHref}
                 target="_blank"
                 rel="noopener noreferrer"
+                aria-label="Directions in Apple Maps"
                 onClick={() => {
                   trackAnalyticsEvent({
                     eventType: "directions_request",
@@ -350,34 +391,47 @@ export default function NearbyCafeDetail({
                     lng: cafe.lng,
                   });
                 }}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-espresso/18 bg-white px-4 text-xs font-semibold text-espresso transition hover:border-espresso/35 hover:bg-stone-50 dark:border-white/16 dark:bg-[#251d17] dark:text-[#f5efe6] dark:hover:border-white/30 sm:h-10 sm:w-auto"
+                className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-espresso/18 bg-white px-3 text-xs font-semibold text-espresso transition hover:border-espresso/35 hover:bg-stone-50 dark:border-white/16 dark:bg-[#251d17] dark:text-[#f5efe6] dark:hover:border-white/30 sm:h-10 sm:w-auto sm:gap-2 sm:px-4"
               >
                 <AppleMapsIcon className="h-3.5 w-auto shrink-0" />
                 <span>Apple Maps</span>
-                <ExternalLink className="size-3.5 shrink-0 opacity-60" aria-hidden="true" />
+                <ExternalLink
+                  className="hidden size-3.5 shrink-0 opacity-60 sm:block"
+                  aria-hidden="true"
+                />
               </a>
 
               <CafeShareCopyActions
                 cafeName={cafe.name}
                 fullAddress={fullAddress}
                 sharePath={sharePath}
+                size="md"
+                className="col-span-2 grid grid-cols-2 gap-2 sm:col-span-1 sm:flex sm:w-auto sm:flex-wrap sm:items-center"
               />
             </div>
 
             {/* Above-the-fold Work & Stay Specs */}
             <div className="mt-5 border-t border-espresso/10 pt-4 dark:border-white/10">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2">
                 <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-espresso/65 dark:text-[#b8a998]">
                   Work &amp; stay specs
                 </p>
                 <Link
                   href={suggestHref}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-caramel-ink transition hover:text-espresso dark:text-amber-400 dark:hover:text-amber-300"
+                  className="-mr-2 inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-caramel-ink transition hover:text-espresso dark:text-amber-400 dark:hover:text-amber-300"
                 >
-                  Been here? Verify specs
+                  <span className="hidden min-[360px]:inline">Been here? </span>
+                  Verify specs
                   <ArrowUpRight className="size-3.5" aria-hidden="true" />
                 </Link>
               </div>
+
+              {allSpecsUnknown && (
+                <p className="mt-1.5 text-xs leading-relaxed text-espresso/55 dark:text-[#b8a998]">
+                  No one has field-checked this spot yet. Tap a spec to add what
+                  you know.
+                </p>
+              )}
 
               <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 {workSpecTiles.map((spec) => {
@@ -403,14 +457,16 @@ export default function NearbyCafeDetail({
                     <Link
                       key={spec.label}
                       href={suggestHref}
-                      className="group rounded-xl border border-dashed border-espresso/20 bg-[#faf7f2]/80 p-3 transition hover:border-caramel/50 hover:bg-white dark:border-white/16 dark:bg-[#211a14] dark:hover:border-amber-400/50 dark:hover:bg-[#251d17]"
+                      aria-label={`Add ${spec.label.toLowerCase()} details`}
+                      className="group flex flex-col justify-between rounded-xl border border-dashed border-espresso/20 bg-[#faf7f2]/80 p-3 transition hover:border-caramel/50 hover:bg-white dark:border-white/16 dark:bg-[#211a14] dark:hover:border-amber-400/50 dark:hover:bg-[#251d17]"
                     >
                       <p className="flex items-center gap-1.5 text-[11px] font-medium text-espresso/60 dark:text-[#b8a998]">
                         <Icon className="size-3 text-espresso/45 transition group-hover:text-caramel dark:text-[#b8a998]/70 dark:group-hover:text-amber-400" aria-hidden="true" />
                         {spec.label}
                       </p>
-                      <p className="mt-1 text-xs font-medium text-espresso/65 transition group-hover:text-caramel-ink dark:text-[#b8a998] dark:group-hover:text-amber-400">
-                        {spec.value}
+                      <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-espresso/60 transition group-hover:text-caramel-ink dark:text-[#b8a998] dark:group-hover:text-amber-400">
+                        <Plus className="size-3" aria-hidden="true" />
+                        Add details
                       </p>
                     </Link>
                   );
@@ -470,6 +526,12 @@ export default function NearbyCafeDetail({
               </div>
             )}
           </div>
+
+          <CafeAboutSection
+            about={about}
+            suggestHref={suggestHref}
+            headingId="nearby-about-heading"
+          />
 
           {showOpenAlternatives && (
             <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/55 p-4 dark:border-emerald-800/50 dark:bg-emerald-950/35 sm:p-5">
@@ -536,6 +598,15 @@ export default function NearbyCafeDetail({
             </div>
           )}
 
+          {schedule.days !== null && (
+            <div className="lg:hidden">
+              <BusinessHoursCard
+                schedule={schedule}
+                headingId="nearby-hours-heading-mobile"
+              />
+            </div>
+          )}
+
           <SamplePhotoGallery
             key={cafe.id}
             seed={cafe.id}
@@ -546,9 +617,15 @@ export default function NearbyCafeDetail({
             wikimediaCommons={cafe.wikimediaCommons}
             wikidataId={cafe.wikidataId}
           />
+
+          <PopularTimesCard
+            schedule={schedule}
+            seed={cafe.id}
+            now={now}
+          />
         </div>
 
-        <aside className="min-w-0 space-y-4 lg:sticky lg:top-24">
+        <aside className="hidden min-w-0 space-y-4 lg:sticky lg:top-24 lg:block">
           <BusinessHoursCard schedule={schedule} />
 
           <div className="rounded-xl border border-espresso/14 bg-[#f4efe6] p-5 dark:border-white/14 dark:bg-[#191410]">
@@ -603,6 +680,16 @@ export default function NearbyCafeDetail({
           </div>
         </aside>
       </div>
+
+      {similarCafes.length > 0 && (
+        <div className="mt-6">
+          <SimilarCafes
+            items={similarCafes}
+            onSelect={onSelectAlternative}
+            headingId="nearby-similar-heading"
+          />
+        </div>
+      )}
     </section>
   );
 }

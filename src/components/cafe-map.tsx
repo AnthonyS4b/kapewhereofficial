@@ -398,7 +398,7 @@ export default function CafeMap({
       const isSelected = cafe.id === selectedRef.current;
       el.dataset.selected = String(isSelected);
       el.style.zIndex = isSelected ? "20" : "1";
-      el.setAttribute("aria-label", `${cafe.name}, cafe on OpenStreetMap`);
+      el.setAttribute("aria-label", `${cafe.name}, nearby cafe`);
       el.appendChild(createCoffeePinSvg());
 
       el.addEventListener("click", (event) => {
@@ -695,7 +695,7 @@ function nearbyPopupContent(
   const distText = userLocation
     ? ` · ${formatDistance(distanceKm(userLocation, cafe))}`
     : "";
-  badge.textContent = `OpenStreetMap${distText}`;
+  badge.textContent = `Nearby cafe${distText}`;
 
   const name = document.createElement("p");
   name.style.margin = "0";

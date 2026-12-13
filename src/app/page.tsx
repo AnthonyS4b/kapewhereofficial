@@ -24,7 +24,7 @@ const FIELD_CHECKS = [
   {
     title: "Live Manila opening hours",
     detail:
-      "Curated schedules and OpenStreetMap opening hours rules run against Asia/Manila time, catching past midnight closes and closed weekdays.",
+      "Curated schedules and live opening hours rules run against Asia/Manila time, catching past midnight closes and closed weekdays.",
   },
   {
     title: "Room vibe, noise, and seating",
@@ -39,7 +39,7 @@ const FIELD_CHECKS = [
   {
     title: "Curated picks beside nationwide pins",
     detail:
-      "Rated neighborhood favorites sit alongside live OpenStreetMap coffee shops across the Philippines, updated by real visitors.",
+      "Rated neighborhood favorites sit alongside live coffee shop pins across the Philippines, updated by real visitors.",
   },
 ] as const;
 
@@ -224,7 +224,7 @@ export default async function LandingPage() {
                     />
                     <p className="text-xs leading-5 text-espresso/75 dark:text-[#b8a998]">
                       <strong className="font-semibold text-espresso dark:text-[#f5efe6]">
-                        OpenStreetMap pins:
+                        Live map pins:
                       </strong>{" "}
                       live nationwide cafe coverage around your selected area,
                       ready for visitor updates anytime.
@@ -365,8 +365,8 @@ export default async function LandingPage() {
                 Common questions before you head out
               </h2>
               <p className="mt-2.5 max-w-[44ch] text-sm leading-6 text-espresso/70 dark:text-[#b8a998]">
-                How Manila opening hours, OpenStreetMap pins, and KapeWhere
-                ratings work behind the map.
+                How Manila opening hours, live map pins, and KapeWhere ratings
+                work behind the map.
               </p>
               <Link
                 href="/faq"

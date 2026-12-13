@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Banknote, Plug, Volume2, Wifi } from "lucide-react";
+import { CafeAboutSection } from "@/components/cafe-about-section";
 import { CafeHoursCard } from "@/components/cafe-hours-card";
 import { CafeShareCopyActions } from "@/components/cafe-share-copy-actions";
 import { CafeViewTracker } from "@/components/cafe-view-tracker";
@@ -10,21 +11,28 @@ import {
   DirectionsButton,
 } from "@/components/directions-button";
 import DirectionsPanel from "@/components/directions-panel";
+import { PopularTimesCard } from "@/components/popular-times-card";
 import { SamplePhotoGallery } from "@/components/sample-photo-gallery";
 import { SaveCafeButton } from "@/components/save-cafe-button";
+import { SimilarCafes } from "@/components/similar-cafes";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { WorkScorePanel } from "@/components/work-score";
+import { buildCuratedAbout } from "@/lib/cafe-about";
+import { getCafeSchedule } from "@/lib/nearby";
 import { toSavedFromCurated } from "@/lib/saved-cafes";
+import { rankSimilarCafes, type SimilarCafeItem } from "@/lib/similar-cafes";
 import {
+  distanceKm,
   estimateStay,
   getWorkScore,
   hoursLabel,
+  isOpenNow,
   laptopLabel,
   noiseLabel,
   outletLabel,
   priceBandLabel,
 } from "@/lib/cafes";
-import { getCafeBySlug } from "@/lib/queries";
+import { getCafeBySlug, getPublishedCafes } from "@/lib/queries";
 
 // Cafe data is read per request; opt this segment out of instant-navigation
 // validation so the page can block while Supabase responds.
@@ -63,6 +71,44 @@ export default async function CafePage({
   const { score, breakdown } = getWorkScore(cafe);
   const budget = estimateStay(cafe);
   const suggestUrl = `/suggest?edit=${encodeURIComponent(cafe.slug)}`;
+
+  const now = new Date();
+  const schedule = getCafeSchedule(cafe, now);
+  const about = buildCuratedAbout(cafe);
+
+  const similarCafes: SimilarCafeItem[] = rankSimilarCafes(
+    {
+      city: cafe.city,
+      tags: cafe.tags,
+      priceBand: cafe.priceBand,
+      aircon: cafe.aircon,
+      wifi: cafe.wifiMbps !== null,
+    },
+    (await getPublishedCafes())
+      .filter((other) => other.id !== cafe.id)
+      .map((other) => ({
+        id: other.id,
+        kind: "curated" as const,
+        slug: other.slug,
+        name: other.name,
+        area: other.neighborhood || other.city,
+        city: other.city,
+        distanceKm:
+          Number.isFinite(cafe.lat) &&
+          Number.isFinite(cafe.lng) &&
+          Number.isFinite(other.lat) &&
+          Number.isFinite(other.lng)
+            ? distanceKm(cafe, other)
+            : null,
+        hoursSummary: hoursLabel(other),
+        openNow: isOpenNow(other, now),
+        tags: other.tags,
+        priceBand: other.priceBand,
+        aircon: other.aircon,
+        wifi: other.wifiMbps !== null,
+      })),
+    3,
+  );
 
   const heroWorkSpecs = [
     {
@@ -231,10 +277,6 @@ export default async function CafePage({
               </div>
             </div>
 
-            <p className="mt-5 max-w-2xl text-sm leading-7 text-espresso/65 dark:text-[#b8a998]">
-              {cafe.description}
-            </p>
-
             <dl className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               {heroWorkSpecs.map((spec) => {
                 const Icon = spec.icon;
@@ -282,6 +324,12 @@ export default async function CafePage({
             </div>
           </div>
         </div>
+
+        <CafeAboutSection
+          about={about}
+          suggestHref={suggestUrl}
+          className="mt-6"
+        />
 
         <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_330px]">
           <div className="min-w-0 space-y-6">
@@ -386,6 +434,12 @@ export default async function CafePage({
                 }}
               />
             </section>
+
+            <PopularTimesCard
+              schedule={schedule}
+              seed={cafe.id}
+              now={now}
+            />
           </div>
 
           <aside className="min-w-0 space-y-4">
@@ -443,6 +497,13 @@ export default async function CafePage({
               </div>
             )}
           </aside>
+        </div>
+
+        <div className="mt-8">
+          <SimilarCafes
+            items={similarCafes}
+            headingId="cafe-similar-heading"
+          />
         </div>
       </div>
     </div>

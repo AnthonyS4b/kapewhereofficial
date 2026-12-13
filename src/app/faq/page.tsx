@@ -40,9 +40,9 @@ export default function FaqPage() {
               Frequently asked questions
             </h1>
             <p className="mt-2.5 max-w-[56ch] text-sm leading-6 text-espresso/75 dark:text-[#b8a998] sm:text-base sm:leading-7">
-              Everything you need to know about live Manila schedules,
-              OpenStreetMap pins, how the Work Score is calculated, and how
-              community updates stay accurate.
+              Everything you need to know about live Manila schedules, nearby
+              map pins, how the Work Score is calculated, and how community
+              updates stay accurate.
             </p>
           </div>
 

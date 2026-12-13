@@ -177,7 +177,7 @@ export default function AccountDashboard({
             <ul className="mt-5 space-y-2 text-xs text-espresso/75 dark:text-[#b8a998] sm:text-sm">
               <li className="flex items-center gap-2">
                 <Check className="size-4 shrink-0 text-caramel dark:text-amber-400" />
-                Bookmark work-rated and OpenStreetMap cafes across devices
+                Bookmark work-rated and nearby cafes across devices
               </li>
               <li className="flex items-center gap-2">
                 <Check className="size-4 shrink-0 text-caramel dark:text-amber-400" />

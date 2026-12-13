@@ -353,9 +353,9 @@ function formatWifiTag(tags: Record<string, string> | undefined): string | null 
   const raw = tags?.internet_access?.trim().toLowerCase();
   if (!raw) return null;
   if (raw === "wlan" || raw === "yes" || raw === "wifi") {
-    return "OSM lists wifi";
+    return "Wi-Fi listed";
   }
-  if (raw === "no") return "OSM lists no wifi";
+  if (raw === "no") return "No Wi-Fi listed";
   return null;
 }
 
@@ -1250,7 +1250,7 @@ export async function GET(request: Request) {
     console.error("Could not load nearby OSM cafes", error);
     return NextResponse.json(
       {
-        error: "Could not reach OpenStreetMap right now. Try again shortly.",
+        error: "Could not load nearby cafes right now. Try again shortly.",
         cafes: [],
       },
       { status: 502 },

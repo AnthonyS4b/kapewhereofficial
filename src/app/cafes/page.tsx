@@ -9,7 +9,7 @@ import { getPublishedCafes } from "@/lib/queries";
 export const metadata: Metadata = {
   title: "All Cafés",
   description:
-    "Browse live OpenStreetMap coffee spots across 18 Philippine areas in Metro Manila, Luzon, Visayas, and Mindanao.",
+    "Browse live coffee spots across 18 Philippine areas in Metro Manila, Luzon, Visayas, and Mindanao.",
 };
 
 export default async function AllCafesPage() {
@@ -25,9 +25,8 @@ export default async function AllCafesPage() {
               Philippine cafe directory
             </h1>
             <p className="mt-2.5 max-w-[54ch] text-sm leading-6 text-espresso/75 dark:text-[#b8a998] sm:text-base sm:leading-7">
-              Browse live OpenStreetMap coffee spots by district, check Manila
-              opening hours, and see where work-friendly specs are being
-              verified.
+              Browse live coffee spots by district, check Manila opening hours,
+              and see where work-friendly specs are being verified.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -67,7 +66,7 @@ export default async function AllCafesPage() {
               Browse by area
             </h2>
             <p className="mt-2 text-sm leading-6 text-espresso/70 dark:text-[#b8a998]">
-              Every card opens the live OpenStreetMap map. “Not yet rated” means
+              Every card opens the live map. “Not yet rated” means
               no field-checked Wi-Fi, outlet, noise, or stay data has been
               published for that area yet.
             </p>

@@ -73,7 +73,7 @@ export default function HomeAreaStart() {
           </ul>
           <p className="mt-4 text-xs leading-5 text-espresso/60 dark:text-[#b8a998]/80">
             We publish a field only after it is checked. Until then, the map
-            shows live OpenStreetMap pins.
+            shows live nearby pins.
           </p>
         </div>
       </aside>

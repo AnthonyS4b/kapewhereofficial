@@ -78,6 +78,7 @@ import {
   toSavedFromNearby,
   type SavedCafe,
 } from "@/lib/saved-cafes";
+import { rankSimilarCafes, type SimilarCafeItem } from "@/lib/similar-cafes";
 
 const PEEK_STATUS_TEXT: Record<OsmOpenStatus["state"], string> = {
   open: "text-emerald-700 dark:text-emerald-400",
@@ -320,8 +321,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
           setNearbyResult({
             key: targetKey,
             cafes: [],
-            error:
-              json.error ?? "Could not load nearby OpenStreetMap cafes.",
+            error: json.error ?? "Could not load nearby cafes.",
           });
           return;
         }
@@ -336,7 +336,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
         setNearbyResult({
           key: targetKey,
           cafes: [],
-          error: "Could not load nearby OpenStreetMap cafes.",
+          error: "Could not load nearby cafes.",
         });
       }
     }
@@ -1232,6 +1232,64 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
       .slice(0, 3);
   }, [areaCenter, mapCafes, now, selectedNearby, visibleNearby]);
 
+  const similarCafes: SimilarCafeItem[] = useMemo(() => {
+    if (!selectedNearby) return [];
+
+    const candidates: SimilarCafeItem[] = [];
+
+    for (const cafe of mapCafes) {
+      candidates.push({
+        id: cafe.id,
+        kind: "curated",
+        slug: cafe.slug,
+        name: cafe.name,
+        area: cafe.neighborhood || cafe.city,
+        city: cafe.city,
+        distanceKm: hasValidCoordinates(cafe.lat, cafe.lng)
+          ? distanceKm(selectedNearby, cafe)
+          : null,
+        hoursSummary: hoursLabel(cafe),
+        openNow: now ? isOpenNow(cafe, now) : null,
+        tags: cafe.tags,
+        priceBand: cafe.priceBand,
+        wifi: cafe.wifiMbps !== null,
+      });
+    }
+
+    for (const spot of visibleNearby) {
+      if (spot.id === selectedNearby.id) continue;
+      const status = getOsmOpenStatus(spot.openingHours, now);
+      candidates.push({
+        id: spot.id,
+        kind: "osm",
+        name: spot.name,
+        area: spot.city || spot.address,
+        city: spot.city,
+        distanceKm: distanceKm(selectedNearby, spot),
+        hoursSummary: status.label,
+        openNow: status.state === "open",
+        cuisine: spot.cuisine,
+        aircon: spot.aircon,
+        outdoorSeating: spot.outdoorSeating,
+        wifi: spot.wifiTag ? hasOsmWifi(spot.wifiTag) : null,
+      });
+    }
+
+    return rankSimilarCafes(
+      {
+        city: selectedNearby.city,
+        cuisine: selectedNearby.cuisine,
+        aircon: selectedNearby.aircon,
+        outdoorSeating: selectedNearby.outdoorSeating,
+        wifi: selectedNearby.wifiTag
+          ? hasOsmWifi(selectedNearby.wifiTag)
+          : null,
+      },
+      candidates,
+      3,
+    );
+  }, [mapCafes, now, selectedNearby, visibleNearby]);
+
   const mobilePeekCurated = useMemo(
     () =>
       mobilePeekId && !mobilePeekId.startsWith("osm:")
@@ -1258,6 +1316,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
         radiusKm={radiusKm}
         areaTitle={areaTitle}
         openAlternatives={openAlternatives}
+        similarCafes={similarCafes}
         now={now}
         onClose={closeFocusedNearby}
         onSelectAlternative={selectNearbyCafe}
@@ -1524,7 +1583,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
               </div>
             )}
 
-            {/* OpenStreetMap Toggle + Quick Filters */}
+            {/* Nearby Layer Toggle + Quick Filters */}
             <div className="mt-4">
               <p className="text-xs font-medium text-espresso/55 dark:text-[#b8a998]">
                 Hours &amp; map layer
@@ -1561,7 +1620,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                     }`}
                   >
                     {nearbyLoading && <Loader2 className="size-3 animate-spin" />}
-                    OpenStreetMap
+                    Nearby pins
                     {showNearby && !nearbyLoading && ` (${visibleNearby.length})`}
                   </button>
                 )}
@@ -1872,7 +1931,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                   }`}
                 >
                   {nearbyLoading && <Loader2 className="size-3.5 animate-spin" />}
-                  OSM
+                  Pins
                   {showNearby && !nearbyLoading && ` (${visibleNearby.length})`}
                 </button>
 
@@ -2141,7 +2200,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
               <div className="rounded-xl border border-espresso/15 bg-white p-8 text-center dark:border-white/14 dark:bg-[#1c1612]">
                 <Loader2 className="mx-auto size-5 animate-spin text-caramel dark:text-amber-400" />
                 <p className="mt-2 text-xs font-medium text-espresso/75 dark:text-[#b8a998]">
-                  Loading nearby coffee shops from OpenStreetMap…
+                  Loading nearby coffee shops…
                 </p>
               </div>
             ) : null}
@@ -2157,7 +2216,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                         : "sr-only"
                     }
                   >
-                    OpenStreetMap spots ({visibleNearby.length})
+                    Nearby spots ({visibleNearby.length})
                   </h2>
                   {cafes.length > 0 && radiusKm !== null && (
                     <button
@@ -2330,7 +2389,7 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
                     </span>
                     <span className="inline-flex items-center gap-1.5 font-medium">
                       <span className="inline-block size-2.5 rounded-full border border-stone-500 bg-cream" />
-                      OpenStreetMap
+                      Nearby pin
                     </span>
                   </div>
                 )}

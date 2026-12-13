@@ -126,13 +126,20 @@ export function isSameCafeSpot(
 }
 
 /**
- * Returns true when an OSM cafe explicitly lists Wi-Fi availability (excluding
- * `"OSM lists no wifi"`).
+ * Returns true when a nearby cafe explicitly lists Wi-Fi availability
+ * (excluding entries that say no Wi-Fi is listed).
  */
 export function hasOsmWifi(wifiTag: string | null | undefined): boolean {
   if (!wifiTag) return false;
   const lower = wifiTag.trim().toLowerCase();
-  if (!lower || lower.includes("no wifi") || lower === "no") return false;
+  if (
+    !lower ||
+    lower === "no" ||
+    lower.includes("no wifi") ||
+    lower.includes("no wi-fi")
+  ) {
+    return false;
+  }
   return true;
 }
 
@@ -241,6 +248,12 @@ export interface DayScheduleRow {
   hoursText: string;
   isClosed: boolean;
   isToday: boolean;
+  /**
+   * Opening windows in minutes from midnight, when known. `null` means closed
+   * or unparseable. Used by the popular-times estimate so the curve follows
+   * real hours (including split shifts and overnight windows).
+   */
+  windows?: TimeWindow[] | null;
 }
 
 export interface BusinessSchedule {
@@ -288,7 +301,7 @@ const MONDAY_FIRST_DAYS: ReadonlyArray<{ index: number; name: string }> = [
 
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 
-interface TimeWindow {
+export interface TimeWindow {
   start: number;
   end: number;
 }
@@ -606,7 +619,7 @@ export function getOsmSchedule(
   if (!raw) {
     return {
       status: { state: "unavailable", label: "Hours unavailable" },
-      todaySummary: "Hours aren't listed on OpenStreetMap yet.",
+      todaySummary: "Hours aren't listed yet.",
       days: null,
       holidayNote: null,
     };
@@ -627,6 +640,7 @@ export function getOsmSchedule(
         hoursText: "Open 24 hours",
         isClosed: false,
         isToday: index === todayDayIndex,
+        windows: [{ start: 0, end: 24 * 60 }],
       })),
       holidayNote: null,
     };
@@ -668,12 +682,31 @@ export function getOsmSchedule(
       if (rule.days.has(index)) dayRule = rule;
     }
     const isClosed = !dayRule || dayRule.windows === "closed";
+
+    // Include the tail of yesterday's overnight window in today's early hours.
+    const windows: TimeWindow[] = [];
+    if (dayRule && dayRule.windows !== "closed") {
+      windows.push(...dayRule.windows);
+    }
+    const previousDayIndex = (index + 6) % 7;
+    for (const rule of rules) {
+      if (!rule.days.has(previousDayIndex) || rule.windows === "closed") {
+        continue;
+      }
+      for (const window of rule.windows) {
+        if (window.end < window.start) {
+          windows.push({ start: 0, end: window.end });
+        }
+      }
+    }
+
     return {
       dayIndex: index,
       dayName: name,
       hoursText: formatWindowsLabel(dayRule?.windows ?? null),
       isClosed,
       isToday: index === todayDayIndex,
+      windows: windows.length > 0 ? windows : null,
     };
   });
 
@@ -751,12 +784,25 @@ export function getCafeSchedule(cafe: Cafe, now: Date | null): BusinessSchedule 
 
   const days: DayScheduleRow[] = MONDAY_FIRST_DAYS.map(({ index, name }) => {
     const isClosed = closedSet.has(index);
+    const previousDayIndex = (index + 6) % 7;
+    const previousDayClosed = closedSet.has(previousDayIndex);
+    const windows: TimeWindow[] = [];
+
+    if (!isClosed && start !== end) {
+      windows.push({ start, end });
+      // An overnight shift carries into the next calendar day.
+      if (end < start && !previousDayClosed) {
+        windows.push({ start: 0, end });
+      }
+    }
+
     return {
       dayIndex: index,
       dayName: name,
       hoursText: isClosed ? "Closed" : formattedHours,
       isClosed,
       isToday: index === todayIndex,
+      windows: windows.length > 0 ? windows : null,
     };
   });
 

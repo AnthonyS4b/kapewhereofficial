@@ -27,7 +27,17 @@ const INDICATOR_TONE: Record<
   },
 };
 
-export function BusinessHoursCard({ schedule }: { schedule: BusinessSchedule }) {
+export function BusinessHoursCard({
+  schedule,
+  headingId = "business-hours-heading",
+}: {
+  schedule: BusinessSchedule;
+  /**
+   * Unique heading id. Override when the card is rendered more than once on a
+   * page (for example, a mobile and a desktop placement) to avoid duplicate ids.
+   */
+  headingId?: string;
+}) {
   const tone = INDICATOR_TONE[schedule.status.state];
   const countdownTone = schedule.isClosingSoon
     ? "border-amber-200 bg-amber-50 text-amber-950"
@@ -37,7 +47,7 @@ export function BusinessHoursCard({ schedule }: { schedule: BusinessSchedule }) 
 
   return (
     <section
-      aria-labelledby="business-hours-heading"
+      aria-labelledby={headingId}
       className="rounded-xl border border-espresso/14 bg-white p-5 dark:border-white/14 dark:bg-[#1c1612]"
     >
       <div className="flex items-start justify-between gap-3">
@@ -46,7 +56,7 @@ export function BusinessHoursCard({ schedule }: { schedule: BusinessSchedule }) 
             Manila schedule
           </p>
           <h2
-            id="business-hours-heading"
+            id={headingId}
             className="mt-0.5 font-display text-2xl font-bold leading-tight text-espresso dark:text-[#f5efe6]"
           >
             {schedule.status.label}
@@ -114,7 +124,7 @@ export function BusinessHoursCard({ schedule }: { schedule: BusinessSchedule }) 
 
           {schedule.holidayNote && (
             <p className="mt-2.5 text-[11px] text-espresso/55 dark:text-[#b8a998]">
-              {schedule.holidayNote} (from OpenStreetMap).
+              {schedule.holidayNote}
             </p>
           )}
         </div>

@@ -234,8 +234,8 @@ export default function OfflinePage() {
         <p className="mt-8 flex items-start gap-2 rounded-xl border border-espresso/10 bg-white/70 px-3.5 py-3 text-[11px] leading-5 text-espresso/60 dark:border-white/12 dark:bg-[#1c1612]/80 dark:text-[#b8a998]">
           <Info className="mt-0.5 size-3.5 shrink-0 text-caramel dark:text-amber-400" />
           Only curated cafe pages can be prepared for offline viewing. Saved
-          OpenStreetMap spots keep their names and addresses here, but their
-          live map details return when you&apos;re back online.
+          nearby spots keep their names and addresses here, but their live map
+          details return when you&apos;re back online.
         </p>
       </div>
     </div>
