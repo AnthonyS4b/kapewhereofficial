@@ -266,7 +266,7 @@ export default async function CafePage({
                     verifiedAt={cafe.verifiedAt}
                     confirmations={cafe.confirmations}
                   />
-                  <span className="inline-flex items-center rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-medium text-espresso/70 dark:bg-[#251d17] dark:text-[#b8a998]">
+                  <span className="inline-flex items-center rounded-full bg-stone-100 px-2.5 py-1 text-xs font-medium text-espresso/70 dark:bg-[#251d17] dark:text-[#b8a998]">
                     {hoursLabel(cafe)}
                   </span>
                 </div>
@@ -283,9 +283,9 @@ export default async function CafePage({
                 return (
                   <div
                     key={spec.label}
-                    className="rounded-xl border border-espresso/10 bg-stone-50/80 px-3 py-2.5 dark:border-white/10 dark:bg-[#251d17]"
+                    className="rounded-none border-0 bg-transparent px-0 py-0 sm:rounded-xl sm:border sm:border-espresso/10 sm:bg-stone-50/80 sm:px-3 sm:py-2.5 sm:dark:border-white/10 sm:dark:bg-[#251d17]"
                   >
-                    <dt className="flex items-center gap-1.5 text-[11px] font-medium text-espresso/60 dark:text-[#b8a998]">
+                    <dt className="flex items-center gap-1.5 text-xs font-medium text-espresso/65 dark:text-[#b8a998]">
                       <Icon className="size-3 text-caramel dark:text-amber-400" aria-hidden="true" />
                       {spec.label}
                     </dt>
@@ -317,7 +317,7 @@ export default async function CafePage({
               />
               <Link
                 href={suggestUrl}
-                className="inline-flex h-11 w-full items-center justify-center rounded-lg border border-espresso/15 bg-white px-5 text-sm font-semibold text-espresso/75 transition hover:border-espresso/30 hover:text-espresso dark:border-white/16 dark:bg-[#251d17] dark:text-[#f5efe6] dark:hover:border-white/30 sm:w-auto"
+                className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-stone-100/80 px-5 text-sm font-semibold text-espresso/80 transition hover:bg-stone-200/70 hover:text-espresso active:scale-[0.98] dark:bg-[#251d17] dark:text-[#f5efe6] sm:w-auto"
               >
                 Suggest an edit
               </Link>
@@ -333,7 +333,7 @@ export default async function CafePage({
 
         <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_330px]">
           <div className="min-w-0 space-y-6">
-            <section className="rounded-xl border border-espresso/14 bg-white p-5 dark:border-white/14 dark:bg-[#1c1612] sm:p-6">
+            <section className="rounded-none border-0 bg-transparent p-0 sm:rounded-xl sm:border sm:border-espresso/14 sm:bg-white sm:p-6 sm:dark:border-white/14 sm:dark:bg-[#1c1612]">
               <h2 className="font-display text-xl font-semibold text-espresso dark:text-[#f5efe6]">
                 Work essentials
               </h2>
@@ -346,7 +346,7 @@ export default async function CafePage({
                     key={item.label}
                     className="rounded-xl bg-stone-50 p-3 dark:bg-[#251d17]"
                   >
-                    <p className="text-[11px] font-medium text-espresso/60 dark:text-[#b8a998]">
+                    <p className="text-xs font-medium text-espresso/60 dark:text-[#b8a998]">
                       {item.label}
                     </p>
                     <p className="mt-1 text-sm font-semibold text-espresso/85 dark:text-[#f5efe6]">
@@ -357,7 +357,7 @@ export default async function CafePage({
               </div>
             </section>
 
-            <section className="rounded-xl border border-espresso/14 bg-white p-5 dark:border-white/14 dark:bg-[#1c1612] sm:p-6">
+            <section className="rounded-none border-0 bg-transparent p-0 sm:rounded-xl sm:border sm:border-espresso/14 sm:bg-white sm:p-6 sm:dark:border-white/14 sm:dark:bg-[#1c1612]">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h2 className="font-display text-xl font-semibold text-espresso dark:text-[#f5efe6]">
@@ -393,7 +393,7 @@ export default async function CafePage({
               </div>
             </section>
 
-            <section className="rounded-xl border border-espresso/14 bg-white p-5 dark:border-white/14 dark:bg-[#1c1612] sm:p-6">
+            <section className="rounded-none border-0 bg-transparent p-0 sm:rounded-xl sm:border sm:border-espresso/14 sm:bg-white sm:p-6 sm:dark:border-white/14 sm:dark:bg-[#1c1612]">
               <h2 className="font-display text-xl font-semibold text-espresso dark:text-[#f5efe6]">
                 What people order
               </h2>
@@ -408,7 +408,7 @@ export default async function CafePage({
                   </li>
                 ))}
               </ul>
-              <p className="mt-3 text-[11px] text-espresso/65 dark:text-[#b8a998]">
+              <p className="mt-3 text-xs text-espresso/65 dark:text-[#b8a998]">
                 {cafe.isSample
                   ? "Sample menu highlights. Prices may change; confirm in-store."
                   : "Prices may change; confirm in-store."}
@@ -417,7 +417,7 @@ export default async function CafePage({
 
             <section
               id="directions"
-              className="scroll-mt-24 rounded-xl border border-espresso/14 bg-white p-5 dark:border-white/14 dark:bg-[#1c1612] sm:p-6"
+              className="scroll-mt-24 rounded-none border-0 bg-transparent p-0 sm:rounded-xl sm:border sm:border-espresso/14 sm:bg-white sm:p-6 sm:dark:border-white/14 sm:dark:bg-[#1c1612]"
             >
               <h2 className="font-display text-xl font-semibold text-espresso dark:text-[#f5efe6]">
                 Arrival &amp; commute
@@ -445,7 +445,7 @@ export default async function CafePage({
           <aside className="min-w-0 space-y-4">
             <CafeHoursCard cafe={cafe} />
 
-            <div className="rounded-xl border border-espresso/14 bg-white p-5 dark:border-white/14 dark:bg-[#1c1612]">
+            <div className="rounded-none border-0 bg-transparent p-0 sm:rounded-xl sm:border sm:border-espresso/14 sm:bg-white sm:p-5 sm:dark:border-white/14 sm:dark:bg-[#1c1612]">
               <h2 className="font-display text-lg font-semibold text-espresso dark:text-[#f5efe6]">Plan your stay</h2>
               <dl className="mt-3 divide-y divide-espresso/10 text-sm dark:divide-white/10">
                 <div className="flex items-center justify-between gap-3 py-2.5">
@@ -469,7 +469,7 @@ export default async function CafePage({
               </dl>
             </div>
 
-            <div className="rounded-xl border border-espresso/14 bg-[#f4efe6] p-5 dark:border-white/14 dark:bg-[#191410]">
+            <div className="rounded-xl border-0 bg-[#f4efe6] p-5 dark:bg-[#191410] sm:border sm:border-espresso/14 sm:dark:border-white/14">
               <h2 className="text-sm font-semibold text-espresso dark:text-[#f5efe6]">How we verify</h2>
               <p className="mt-2 text-xs leading-5 text-espresso/65 dark:text-[#b8a998]">
                 Every cafe is checked in person or confirmed by at least three
@@ -489,8 +489,8 @@ export default async function CafePage({
             </div>
 
             {cafe.isSample && (
-              <div className="rounded-2xl border border-espresso/10 bg-white p-4 dark:border-white/12 dark:bg-[#1c1612]">
-                <p className="text-[11px] leading-5 text-espresso/65 dark:text-[#b8a998]">
+              <div className="rounded-none border-0 bg-transparent p-0 sm:rounded-2xl sm:border sm:border-espresso/10 sm:bg-white sm:p-4 sm:dark:border-white/12 sm:dark:bg-[#1c1612]">
+                <p className="text-xs leading-5 text-espresso/65 dark:text-[#b8a998]">
                   This is sample data for the walking skeleton. Hours, prices,
                   and amenities are placeholders until field verification.
                 </p>

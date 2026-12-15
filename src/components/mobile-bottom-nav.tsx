@@ -270,10 +270,10 @@ export default function MobileBottomNav() {
                 </span>
 
                 <span
-                  className={`max-w-full truncate text-[10.5px] leading-[1.2] tracking-[0.005em] transition-colors ${
+                  className={`max-w-full truncate text-[11px] leading-[1.2] tracking-[0.005em] transition-colors ${
                     active
                       ? "font-semibold text-espresso dark:text-[#f5efe6]"
-                      : "font-medium text-espresso/65 group-hover:text-espresso dark:text-[#b8a998] dark:group-hover:text-[#f5efe6]"
+                      : "font-medium text-espresso/70 group-hover:text-espresso dark:text-[#b8a998] dark:group-hover:text-[#f5efe6]"
                   }`}
                 >
                   {tab.label}

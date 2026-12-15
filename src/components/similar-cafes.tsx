@@ -12,31 +12,24 @@ function CardBody({ item }: { item: SimilarCafeItem }) {
 
   return (
     <>
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="line-clamp-2 font-display text-sm font-bold leading-snug text-espresso group-hover:text-caramel-ink dark:text-[#f5efe6] dark:group-hover:text-amber-400">
-            {item.name}
+      <div className="min-w-0">
+        <p className="line-clamp-2 font-display text-sm font-bold leading-snug text-espresso group-hover:text-caramel-ink dark:text-[#f5efe6] dark:group-hover:text-amber-400">
+          {item.name}
+        </p>
+        {area && (
+          <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-espresso/65 dark:text-[#b8a998]">
+            <MapPin
+              className="size-3 shrink-0 text-espresso/45 dark:text-[#b8a998]/70"
+              aria-hidden="true"
+            />
+            <span className="truncate">{area}</span>
           </p>
-          {area && (
-            <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-espresso/60 dark:text-[#b8a998]">
-              <MapPin
-                className="size-3 shrink-0 text-espresso/40 dark:text-[#b8a998]/70"
-                aria-hidden="true"
-              />
-              <span className="truncate">{area}</span>
-            </p>
-          )}
-        </div>
-        {item.matchLabel && (
-          <span className="shrink-0 rounded-full border border-espresso/10 bg-white/80 px-2 py-0.5 text-[10px] font-semibold text-espresso/60 dark:border-white/12 dark:bg-[#251d17] dark:text-[#b8a998]">
-            {item.matchLabel}
-          </span>
         )}
       </div>
 
-      <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:mt-3">
         {distance && (
-          <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-espresso/70 dark:text-[#f5efe6]/85">
+          <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-espresso/75 dark:text-[#f5efe6]/85">
             <Navigation
               className="size-3 shrink-0 text-caramel dark:text-amber-400"
               aria-hidden="true"
@@ -45,7 +38,7 @@ function CardBody({ item }: { item: SimilarCafeItem }) {
           </span>
         )}
         {item.hoursSummary && (
-          <span className="inline-flex min-w-0 items-center gap-1 text-espresso/55 dark:text-[#b8a998]">
+          <span className="inline-flex min-w-0 items-center gap-1 text-espresso/65 dark:text-[#b8a998]">
             <span
               aria-hidden="true"
               className={`size-1.5 shrink-0 rounded-full ${
@@ -57,8 +50,13 @@ function CardBody({ item }: { item: SimilarCafeItem }) {
             <span className="truncate">{item.hoursSummary}</span>
           </span>
         )}
+        {item.matchLabel && (
+          <span className="truncate text-espresso/65 dark:text-[#b8a998]/85">
+            {item.matchLabel}
+          </span>
+        )}
         <ArrowUpRight
-          className="ml-auto size-3.5 shrink-0 text-espresso/35 transition group-hover:text-caramel-ink dark:text-[#b8a998]/60 dark:group-hover:text-amber-400"
+          className="ml-auto size-3.5 shrink-0 text-espresso/30 transition group-hover:text-caramel-ink dark:text-[#b8a998]/50 dark:group-hover:text-amber-400"
           aria-hidden="true"
         />
       </div>
@@ -66,8 +64,8 @@ function CardBody({ item }: { item: SimilarCafeItem }) {
   );
 }
 
-const CARD_CLASS =
-  "group flex min-h-11 flex-col justify-between rounded-xl border border-espresso/12 bg-[#faf7f2]/80 p-3.5 text-left transition hover:border-caramel/45 hover:bg-white dark:border-white/12 dark:bg-[#211a14] dark:hover:border-amber-400/45 dark:hover:bg-[#251d17]";
+const ROW_CLASS =
+  "group flex min-h-11 w-full flex-col justify-between py-3 text-left transition sm:rounded-xl sm:bg-[#faf7f2]/80 sm:p-3.5 sm:hover:bg-[#f4efe6] dark:sm:bg-[#211a14] dark:sm:hover:bg-[#251d17]";
 
 export function SimilarCafes({
   items,
@@ -89,31 +87,26 @@ export function SimilarCafes({
   return (
     <section
       aria-labelledby={headingId}
-      className={`rounded-xl border border-espresso/14 bg-white p-5 dark:border-white/14 dark:bg-[#1c1612] sm:p-6 ${className}`}
+      className={`border-t border-espresso/10 pt-5 dark:border-white/10 lg:rounded-xl lg:border lg:border-espresso/14 lg:bg-white lg:p-6 lg:dark:border-white/14 lg:dark:bg-[#1c1612] ${className}`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2
-            id={headingId}
-            className="font-display text-xl font-semibold leading-tight text-espresso dark:text-[#f5efe6]"
-          >
-            {title}
-          </h2>
-          <p className="mt-1 text-xs text-espresso/60 dark:text-[#b8a998]">
-            {subtitle}
-          </p>
-        </div>
-        <span className="shrink-0 rounded-full border border-espresso/12 bg-stone-50 px-2 py-1 font-mono text-[10px] font-semibold text-espresso/55 dark:border-white/14 dark:bg-[#251d17] dark:text-[#b8a998]">
-          {items.length} {items.length === 1 ? "spot" : "spots"}
-        </span>
+      <div className="min-w-0">
+        <h2
+          id={headingId}
+          className="font-display text-xl font-semibold leading-tight text-espresso dark:text-[#f5efe6]"
+        >
+          {title}
+        </h2>
+        <p className="mt-0.5 text-xs text-espresso/65 dark:text-[#b8a998]">
+          {subtitle}
+        </p>
       </div>
 
-      <ul className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-2 divide-y divide-espresso/10 dark:divide-white/10 sm:mt-4 sm:grid sm:grid-cols-2 sm:gap-3 sm:divide-y-0 lg:grid-cols-3">
         {items.map((item) => {
           if (item.kind === "curated" && item.slug) {
             return (
               <li key={item.id}>
-                <Link href={`/cafes/${item.slug}`} className={CARD_CLASS}>
+                <Link href={`/cafes/${item.slug}`} className={ROW_CLASS}>
                   <CardBody item={item} />
                 </Link>
               </li>
@@ -126,7 +119,7 @@ export function SimilarCafes({
                 <button
                   type="button"
                   onClick={() => onSelect(item.id)}
-                  className={`${CARD_CLASS} w-full touch-manipulation`}
+                  className={`${ROW_CLASS} touch-manipulation`}
                 >
                   <CardBody item={item} />
                 </button>
@@ -136,7 +129,7 @@ export function SimilarCafes({
 
           return (
             <li key={item.id}>
-              <div className={CARD_CLASS}>
+              <div className={ROW_CLASS}>
                 <CardBody item={item} />
               </div>
             </li>

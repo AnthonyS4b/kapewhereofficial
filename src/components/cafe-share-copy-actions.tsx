@@ -75,7 +75,7 @@ export function CafeShareCopyActions({
 
   const buttonClass =
     size === "md"
-      ? "inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-espresso/15 bg-white px-2.5 text-xs font-semibold text-espresso/80 transition active:scale-[0.98] hover:border-espresso/30 hover:text-espresso dark:border-white/16 dark:bg-[#251d17] dark:text-[#f5efe6] dark:hover:border-white/30 touch-manipulation sm:justify-start sm:px-4 sm:text-sm"
+      ? "inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-stone-100/80 px-2.5 text-xs font-semibold text-espresso/80 transition active:scale-[0.98] hover:bg-stone-200/70 hover:text-espresso dark:bg-[#251d17] dark:text-[#f5efe6] dark:hover:bg-[#2d241c] touch-manipulation sm:justify-start sm:px-4 sm:text-sm"
       : "inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-espresso/14 bg-[#faf7f2] px-2.5 text-xs font-medium text-espresso/85 transition active:scale-[0.98] hover:border-espresso/30 hover:bg-white dark:border-white/14 dark:bg-[#251d17] dark:text-[#f5efe6] dark:hover:border-white/30 touch-manipulation sm:h-8 sm:justify-start sm:px-2.5";
 
   return (

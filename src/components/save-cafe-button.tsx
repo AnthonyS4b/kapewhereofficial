@@ -110,10 +110,10 @@ export function SaveCafeButton({
         onClick={handleToggle}
         aria-pressed={saved}
         aria-label={label}
-        className={`relative inline-flex h-11 items-center gap-1.5 overflow-visible rounded-full border px-3.5 text-xs font-semibold transition sm:h-8 sm:px-3 ${
+        className={`relative inline-flex h-11 items-center gap-1.5 overflow-visible rounded-full px-3.5 text-xs font-semibold transition sm:h-8 sm:px-3 ${
           saved
-            ? "border-caramel/40 bg-amber-50 text-caramel-ink dark:border-amber-400/40 dark:bg-amber-400/15 dark:text-amber-300"
-            : "border-espresso/15 bg-white text-espresso/75 hover:border-espresso/30 hover:text-espresso dark:border-white/14 dark:bg-[#231c16] dark:text-[#d8cdc0] dark:hover:border-white/28 dark:hover:text-[#f5efe6]"
+            ? "bg-amber-100/80 text-caramel-ink dark:bg-amber-400/15 dark:text-amber-300"
+            : "bg-stone-100/80 text-espresso/75 hover:bg-stone-200/70 hover:text-espresso dark:bg-[#251d17] dark:text-[#d8cdc0] dark:hover:bg-[#2d241c] dark:hover:text-[#f5efe6]"
         } ${className}`}
       >
         <span className="relative flex items-center justify-center">

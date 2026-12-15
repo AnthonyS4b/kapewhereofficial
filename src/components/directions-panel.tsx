@@ -143,7 +143,7 @@ export default function DirectionsPanel({
   return (
     <div className={compact ? "space-y-3" : "mt-4 space-y-4"}>
       {cafe.commuteNote && (
-        <div className="flex gap-3 rounded-xl border border-emerald-200/70 bg-[#eef3ea] p-4 dark:border-emerald-800/45 dark:bg-emerald-950/35">
+        <div className="flex gap-3 rounded-lg bg-[#eef3ea] p-4 dark:bg-emerald-950/30">
           <Navigation
             className="mt-0.5 size-5 shrink-0 text-emerald-700 dark:text-emerald-400"
             aria-hidden="true"
@@ -159,7 +159,7 @@ export default function DirectionsPanel({
         </div>
       )}
 
-      <div className="rounded-xl border border-espresso/12 bg-stone-50/75 p-4 dark:border-white/12 dark:bg-[#251d17]/75">
+      <div className="rounded-lg bg-stone-50/75 p-4 dark:bg-[#251d17]/60">
         <div
           className={`flex flex-col gap-3 ${
             compact ? "" : "sm:flex-row sm:items-center sm:justify-between"
@@ -191,7 +191,7 @@ export default function DirectionsPanel({
           </div>
 
           <div
-            className={`inline-flex self-start rounded-lg border border-espresso/15 bg-white p-0.5 dark:border-white/14 dark:bg-[#1c1612] ${
+            className={`inline-flex self-start rounded-lg bg-white/70 p-0.5 dark:bg-[#1c1612]/70 ${
               compact ? "" : "sm:self-auto"
             }`}
             role="group"
@@ -285,7 +285,7 @@ export default function DirectionsPanel({
           </p>
         )}
 
-        <p className="mt-2.5 flex items-start gap-1.5 font-mono text-[10px] leading-4 text-espresso/50 dark:text-[#b8a998]/75">
+        <p className="mt-2.5 flex items-start gap-1.5 font-mono text-xs leading-4 text-espresso/65 dark:text-[#b8a998]/80">
           <MapPin className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
           <span>
             {cafe.lat.toFixed(5)}, {cafe.lng.toFixed(5)} · GPS stays in-session

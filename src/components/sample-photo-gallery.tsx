@@ -334,7 +334,7 @@ export function SamplePhotoGallery({
 
   return (
     <>
-      <div className="group overflow-hidden rounded-2xl border border-espresso/10 bg-white shadow-sm">
+      <div className="group overflow-hidden rounded-2xl bg-white dark:bg-[#1c1612]">
         <div className="relative aspect-video w-full bg-stone-100">
           <button
             type="button"
@@ -358,7 +358,7 @@ export function SamplePhotoGallery({
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-espresso/55 to-transparent" />
           </button>
 
-          <span className="pointer-events-none absolute left-3 top-3 inline-flex items-center rounded-full bg-espresso/80 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-cream backdrop-blur-sm">
+          <span className="pointer-events-none absolute left-3 top-3 inline-flex items-center rounded-full bg-espresso/80 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-cream backdrop-blur-sm">
             {hasRealPhotos ? "Cafe photo" : "Sample photo"}
           </span>
 
@@ -366,7 +366,7 @@ export function SamplePhotoGallery({
             type="button"
             onClick={() => setLightboxOpen(true)}
             aria-label="Open larger photo viewer"
-            className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-espresso shadow-sm backdrop-blur-sm transition hover:bg-white"
+            className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-espresso shadow-sm backdrop-blur-sm transition hover:bg-white"
           >
             <Maximize2 className="size-3" />
             Expand
@@ -433,16 +433,16 @@ export function SamplePhotoGallery({
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-espresso/8 bg-stone-50/70 px-3.5 py-2.5">
-          <p className="truncate text-[11px] font-medium text-espresso/70">
+        <div className="flex items-center justify-between gap-2 border-t border-espresso/8 bg-stone-50/70 px-3.5 py-2.5 dark:border-white/10 dark:bg-[#211a14]">
+          <p className="truncate text-xs font-medium text-espresso/70 dark:text-[#b8a998]">
             {active.caption}{" "}
-            <span className="font-mono text-espresso/45">
+            <span className="font-mono text-espresso/65 dark:text-[#b8a998]/70">
               · {safeIndex + 1}/{photos.length}
             </span>
           </p>
           <Link
             href={suggestHref}
-            className="inline-flex shrink-0 items-center text-[11px] font-semibold text-caramel-ink transition hover:text-espresso"
+            className="inline-flex shrink-0 items-center text-xs font-semibold text-caramel-ink transition hover:text-espresso dark:text-amber-400 dark:hover:text-amber-300"
           >
             Add real photo
           </Link>

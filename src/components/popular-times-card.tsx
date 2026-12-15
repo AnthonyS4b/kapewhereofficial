@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Info } from "lucide-react";
 import type { BusinessSchedule } from "@/lib/nearby";
 import {
   buildPopularTimes,
@@ -57,39 +56,24 @@ export function PopularTimesCard({
   return (
     <section
       aria-labelledby="popular-times-heading"
-      className={`rounded-xl border border-espresso/14 bg-white p-5 dark:border-white/14 dark:bg-[#1c1612] sm:p-6 ${className}`}
+      className={`border-t border-espresso/10 pt-5 dark:border-white/10 lg:rounded-xl lg:border lg:border-espresso/14 lg:bg-white lg:p-6 lg:dark:border-white/14 lg:dark:bg-[#1c1612] ${className}`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2
-              id="popular-times-heading"
-              className="font-display text-xl font-semibold leading-tight text-espresso dark:text-[#f5efe6]"
-            >
-              Popular times
-            </h2>
-            <span className="rounded-full border border-espresso/15 bg-[#f4efe6] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-espresso/65 dark:border-white/16 dark:bg-[#251d17] dark:text-[#b8a998]">
-              Estimated
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-espresso/60 dark:text-[#b8a998]">
-            A typical week, hour by hour
-          </p>
-        </div>
-
-        <span
-          className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-50 px-2 py-1 text-[10px] font-medium text-amber-900 dark:bg-amber-950/50 dark:text-amber-200"
-          title="Estimated from opening hours and typical café patterns — not live visits."
+      <div className="min-w-0">
+        <h2
+          id="popular-times-heading"
+          className="font-display text-xl font-semibold leading-tight text-espresso dark:text-[#f5efe6]"
         >
-          <Info className="size-3 shrink-0" aria-hidden="true" />
-          Not live
-        </span>
+          Popular times
+        </h2>
+        <p className="mt-0.5 text-xs text-espresso/65 dark:text-[#b8a998]">
+          A typical week, hour by hour · estimated, not live visits
+        </p>
       </div>
 
       <div
         role="group"
         aria-label="Choose a day"
-        className="mt-4 grid grid-cols-7 gap-1 rounded-lg border border-espresso/10 bg-stone-50 p-1 dark:border-white/10 dark:bg-[#251d17]"
+        className="mt-3 flex items-end gap-0.5 border-b border-espresso/10 dark:border-white/10"
       >
         {times.days.map((candidate) => {
           const active = candidate.dayIndex === selectedIndex;
@@ -99,16 +83,24 @@ export function PopularTimesCard({
               type="button"
               aria-pressed={active}
               onClick={() => setDayOverride(candidate.dayIndex)}
-              className={`relative inline-flex h-10 flex-col items-center justify-center rounded-md text-[11px] font-semibold transition touch-manipulation sm:h-8 ${
+              className={`relative inline-flex h-11 flex-1 flex-col items-center justify-center text-[11px] font-semibold transition touch-manipulation sm:h-9 ${
                 active
-                  ? "bg-white text-espresso shadow-xs ring-1 ring-espresso/10 dark:bg-[#1c1612] dark:text-[#f5efe6] dark:ring-white/15"
-                  : "text-espresso/55 hover:text-espresso dark:text-[#b8a998] dark:hover:text-[#f5efe6]"
+                  ? "text-espresso dark:text-[#f5efe6]"
+                  : "text-espresso/65 hover:text-espresso dark:text-[#b8a998] dark:hover:text-[#f5efe6]"
               }`}
             >
-              {candidate.shortName}
+              <span className="flex items-center gap-1">
+                {candidate.shortName}
+                {candidate.isToday && (
+                  <span
+                    aria-hidden="true"
+                    className="size-1 rounded-full bg-caramel dark:bg-amber-400"
+                  />
+                )}
+              </span>
               <span
-                className={`mt-0.5 h-1 w-1 rounded-full ${
-                  candidate.isToday
+                className={`mt-1 h-0.5 w-5 rounded-full transition ${
+                  active
                     ? "bg-caramel dark:bg-amber-400"
                     : "bg-transparent"
                 }`}
@@ -130,7 +122,7 @@ export function PopularTimesCard({
           aria-label={`${day.dayName}: ${day.summary}. ${day.hoursLabel}. Bars show estimated busyness for each hour.`}
           className="relative"
         >
-          <div className="relative flex h-32 items-end gap-[2px] border-b border-espresso/10 pb-px dark:border-white/10 sm:h-40">
+          <div className="relative flex h-32 items-end gap-[2px] pb-px sm:h-40">
             {day.hours.map((entry) => {
               const isNow = showNow && entry.hour === times.currentHour;
               return (
@@ -163,7 +155,7 @@ export function PopularTimesCard({
             )}
           </div>
 
-          <div className="mt-1.5 grid grid-cols-8 font-mono text-[9px] font-medium text-espresso/45 dark:text-[#b8a998]/70">
+          <div className="mt-1.5 grid grid-cols-8 font-mono text-[11px] font-medium text-espresso/65 dark:text-[#b8a998]/85">
             {AXIS_LABELS.map((label) => (
               <span key={label} className="text-center">
                 {label}
@@ -172,17 +164,17 @@ export function PopularTimesCard({
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-espresso/8 pt-3 dark:border-white/8">
+        <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <p className="text-xs font-semibold text-espresso dark:text-[#f5efe6]">
             {day.isToday ? "Today" : day.dayName}
-            <span className="ml-1.5 font-normal text-espresso/55 dark:text-[#b8a998]">
+            <span className="ml-1.5 font-normal text-espresso/65 dark:text-[#b8a998]">
               {day.hoursLabel}
             </span>
           </p>
           <p
             className={`text-xs font-medium ${
               day.isClosed
-                ? "text-espresso/50 dark:text-[#b8a998]"
+                ? "text-espresso/65 dark:text-[#b8a998]"
                 : "text-caramel-ink dark:text-amber-400"
             }`}
           >
@@ -191,7 +183,7 @@ export function PopularTimesCard({
         </div>
       </div>
 
-      <p className="mt-3 text-[11px] leading-relaxed text-espresso/50 dark:text-[#b8a998]/85">
+      <p className="mt-2 text-xs leading-relaxed text-espresso/65 dark:text-[#b8a998]/85">
         {times.usesTypicalHours
           ? "Hours aren't listed yet, so this uses typical café hours. It's an estimate, not live foot traffic."
           : "Estimated from opening hours and typical café patterns — not live foot traffic."}

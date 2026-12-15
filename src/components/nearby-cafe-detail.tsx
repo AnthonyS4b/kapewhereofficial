@@ -205,6 +205,12 @@ export default function NearbyCafeDetail({
 
   const allSpecsUnknown = workSpecTiles.every((spec) => !spec.known);
 
+  // From the area center to itself the estimate is meaningless; skip the row
+  // until a real user location provides a distance.
+  const showDistanceBlock =
+    distance !== null &&
+    !(rawDistanceKm !== null && rawDistanceKm < 0.05 && !userLocation);
+
   const showOpenAlternatives =
     schedule.status.state === "closed" && openAlternatives.length > 0;
 
@@ -218,7 +224,7 @@ export default function NearbyCafeDetail({
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg border border-espresso/18 bg-white px-3.5 text-xs font-semibold text-espresso/85 transition hover:border-espresso/35 hover:text-espresso dark:border-white/16 dark:bg-[#1c1612] dark:text-[#f5efe6] dark:hover:border-white/30 touch-manipulation sm:h-9"
+          className="-ml-1.5 inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-xs font-semibold text-espresso/70 transition hover:bg-espresso/[0.04] hover:text-espresso dark:text-[#b8a998] dark:hover:bg-white/[0.06] dark:hover:text-[#f5efe6] touch-manipulation sm:h-9"
         >
           <ArrowLeft className="size-4 sm:size-3.5" />
           Back to {totalCount} {totalCount === 1 ? "cafe" : "cafes"}
@@ -226,7 +232,7 @@ export default function NearbyCafeDetail({
 
         <span
           title={areaBadgeLabel}
-          className="min-w-0 truncate rounded-md border border-espresso/12 bg-white px-2.5 py-1 font-mono text-[11px] font-medium text-espresso/70 dark:border-white/14 dark:bg-[#1c1612] dark:text-[#b8a998]"
+          className="min-w-0 truncate font-mono text-xs font-medium text-espresso/65 dark:text-[#b8a998]/85"
         >
           {areaBadgeLabel}
         </span>
@@ -234,7 +240,7 @@ export default function NearbyCafeDetail({
 
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <div className="min-w-0 space-y-5">
-          <div className="rounded-xl border border-espresso/14 bg-white p-4 dark:border-white/14 dark:bg-[#1c1612] sm:p-6">
+          <div className="rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(35,26,18,0.05),0_18px_44px_-30px_rgba(35,26,18,0.4)] dark:bg-[#1c1612] dark:shadow-none dark:ring-1 dark:ring-white/10 sm:p-6">
             {/* Status + save: one compact row so the name leads the hierarchy. */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -266,7 +272,7 @@ export default function NearbyCafeDetail({
               </p>
             )}
 
-            {distance && (
+            {showDistanceBlock && (
               <div className="mt-4 sm:flex sm:flex-wrap sm:items-center sm:gap-x-3 sm:gap-y-2">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span
@@ -275,7 +281,7 @@ export default function NearbyCafeDetail({
                         ? "Estimated travel from your location"
                         : "Estimated travel from selected area center"
                     }
-                    className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/90 bg-amber-50/90 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-amber-950 dark:border-amber-700/50 dark:bg-amber-950/50 dark:text-amber-200"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-amber-100/70 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-amber-950 dark:bg-amber-950/45 dark:text-amber-200"
                   >
                     {approxMode === "walking" ? (
                       <Footprints
@@ -309,7 +315,7 @@ export default function NearbyCafeDetail({
                       </>
                     )}
                   </span>
-                  <span className="text-[11px] font-medium text-espresso/50 dark:text-[#b8a998]/80">
+                  <span className="text-xs font-medium text-espresso/65 dark:text-[#b8a998]/85">
                     {userLocation ? "from your location" : "from area center"}
                   </span>
                 </div>
@@ -317,7 +323,7 @@ export default function NearbyCafeDetail({
                 <div
                   role="group"
                   aria-label="Travel mode"
-                  className="mt-2 grid grid-cols-3 gap-1 rounded-full border border-espresso/12 bg-stone-50 p-0.5 dark:border-white/14 dark:bg-[#251d17] sm:mt-0 sm:inline-grid sm:w-auto sm:gap-0.5 sm:p-1"
+                  className="mt-2 grid grid-cols-3 gap-1 rounded-full bg-stone-100/80 p-0.5 dark:bg-[#251d17] sm:mt-0 sm:inline-grid sm:w-auto sm:gap-0.5 sm:p-1"
                 >
                   {(
                     [
@@ -337,7 +343,7 @@ export default function NearbyCafeDetail({
                         type="button"
                         aria-pressed={active}
                         onClick={() => setSelectedTravelMode(key)}
-                        className={`inline-flex h-10 items-center justify-center gap-1 whitespace-nowrap rounded-full text-[11px] font-semibold transition touch-manipulation sm:h-7 sm:gap-1 sm:px-3 ${
+                        className={`inline-flex h-10 items-center justify-center gap-1 whitespace-nowrap rounded-full text-xs font-semibold transition touch-manipulation sm:h-7 sm:gap-1 sm:px-3 ${
                           active
                             ? "bg-espresso text-cream shadow-xs dark:bg-amber-400 dark:text-[#14100d]"
                             : "text-espresso/65 hover:text-espresso dark:text-[#b8a998] dark:hover:text-[#f5efe6]"
@@ -367,7 +373,7 @@ export default function NearbyCafeDetail({
                     lng: cafe.lng,
                   });
                 }}
-                className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-espresso px-3 text-xs font-semibold text-cream transition hover:bg-espresso/90 dark:bg-amber-400 dark:text-[#14100d] dark:hover:bg-amber-300 sm:h-10 sm:w-auto sm:gap-2 sm:px-4"
+                className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-espresso px-3 text-xs font-semibold text-cream transition hover:bg-espresso/90 dark:bg-amber-400 dark:text-[#14100d] dark:hover:bg-amber-300 sm:h-10 sm:w-auto sm:gap-2 sm:px-4"
               >
                 <GoogleMapsIcon className="h-3.5 w-auto shrink-0" />
                 <span className="sm:hidden">Google Maps</span>
@@ -391,7 +397,7 @@ export default function NearbyCafeDetail({
                     lng: cafe.lng,
                   });
                 }}
-                className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-espresso/18 bg-white px-3 text-xs font-semibold text-espresso transition hover:border-espresso/35 hover:bg-stone-50 dark:border-white/16 dark:bg-[#251d17] dark:text-[#f5efe6] dark:hover:border-white/30 sm:h-10 sm:w-auto sm:gap-2 sm:px-4"
+                className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-stone-100/80 px-3 text-xs font-semibold text-espresso transition hover:bg-stone-200/70 dark:bg-[#251d17] dark:text-[#f5efe6] dark:hover:bg-[#2d241c] sm:h-10 sm:w-auto sm:gap-2 sm:px-4"
               >
                 <AppleMapsIcon className="h-3.5 w-auto shrink-0" />
                 <span>Apple Maps</span>
@@ -427,7 +433,7 @@ export default function NearbyCafeDetail({
               </div>
 
               {allSpecsUnknown && (
-                <p className="mt-1.5 text-xs leading-relaxed text-espresso/55 dark:text-[#b8a998]">
+                <p className="mt-1.5 text-xs leading-relaxed text-espresso/65 dark:text-[#b8a998]">
                   No one has field-checked this spot yet. Tap a spec to add what
                   you know.
                 </p>
@@ -440,9 +446,9 @@ export default function NearbyCafeDetail({
                     return (
                       <div
                         key={spec.label}
-                        className="rounded-xl border border-espresso/12 bg-stone-50 p-3 dark:border-white/12 dark:bg-[#251d17]"
+                        className="border-t border-espresso/12 pt-2.5 dark:border-white/12"
                       >
-                        <p className="flex items-center gap-1.5 text-[11px] font-medium text-espresso/65 dark:text-[#b8a998]">
+                        <p className="flex items-center gap-1.5 text-xs font-medium text-espresso/65 dark:text-[#b8a998]">
                           <Icon className="size-3 text-caramel dark:text-amber-400" aria-hidden="true" />
                           {spec.label}
                         </p>
@@ -458,13 +464,13 @@ export default function NearbyCafeDetail({
                       key={spec.label}
                       href={suggestHref}
                       aria-label={`Add ${spec.label.toLowerCase()} details`}
-                      className="group flex flex-col justify-between rounded-xl border border-dashed border-espresso/20 bg-[#faf7f2]/80 p-3 transition hover:border-caramel/50 hover:bg-white dark:border-white/16 dark:bg-[#211a14] dark:hover:border-amber-400/50 dark:hover:bg-[#251d17]"
+                      className="group flex flex-col justify-between border-t border-espresso/12 pt-2.5 transition dark:border-white/12"
                     >
-                      <p className="flex items-center gap-1.5 text-[11px] font-medium text-espresso/60 dark:text-[#b8a998]">
+                      <p className="flex items-center gap-1.5 text-xs font-medium text-espresso/65 dark:text-[#b8a998]">
                         <Icon className="size-3 text-espresso/45 transition group-hover:text-caramel dark:text-[#b8a998]/70 dark:group-hover:text-amber-400" aria-hidden="true" />
                         {spec.label}
                       </p>
-                      <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-espresso/60 transition group-hover:text-caramel-ink dark:text-[#b8a998] dark:group-hover:text-amber-400">
+                      <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-espresso/65 transition group-hover:text-caramel-ink dark:text-[#b8a998] dark:group-hover:text-amber-400">
                         <Plus className="size-3" aria-hidden="true" />
                         Add details
                       </p>
@@ -482,7 +488,7 @@ export default function NearbyCafeDetail({
                       key={fact.label}
                       className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0"
                     >
-                      <dt className="text-xs font-medium text-espresso/60 dark:text-[#b8a998]">
+                      <dt className="text-xs font-medium text-espresso/65 dark:text-[#b8a998]">
                         {fact.label}
                       </dt>
                       <dd className="text-right text-xs font-semibold text-espresso dark:text-[#f5efe6]">
@@ -499,7 +505,7 @@ export default function NearbyCafeDetail({
                 {cafe.cuisine.map((item) => (
                   <span
                     key={item}
-                    className="rounded-md bg-stone-100 px-2.5 py-1 text-[11px] font-medium capitalize text-espresso/75 dark:bg-[#251d17] dark:text-[#b8a998]"
+                    className="rounded-md bg-stone-100 px-2.5 py-1 text-xs font-medium capitalize text-espresso/75 dark:bg-[#251d17] dark:text-[#b8a998]"
                   >
                     {item}
                   </span>
@@ -507,7 +513,7 @@ export default function NearbyCafeDetail({
                 {cafe.phone && (
                   <a
                     href={`tel:${cafe.phone}`}
-                    className="inline-flex items-center gap-1 rounded-md border border-espresso/15 px-2.5 py-1 font-mono text-[11px] font-medium text-espresso/80 transition hover:border-espresso/30 hover:text-espresso dark:border-white/15 dark:text-[#f5efe6] dark:hover:border-white/30"
+                    className="inline-flex items-center gap-1 font-mono text-xs font-medium text-espresso/70 underline decoration-espresso/20 underline-offset-2 transition hover:text-espresso dark:text-[#b8a998] dark:decoration-white/20 dark:hover:text-[#f5efe6]"
                   >
                     {cafe.phone}
                   </a>
@@ -517,7 +523,7 @@ export default function NearbyCafeDetail({
                     href={cafe.website}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-md border border-espresso/15 px-2.5 py-1 text-[11px] font-semibold text-caramel-ink transition hover:border-caramel/40 dark:border-white/15 dark:text-amber-400 dark:hover:border-amber-400/50"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-caramel-ink underline decoration-caramel/30 underline-offset-2 transition hover:text-espresso dark:text-amber-400 dark:decoration-amber-400/30 dark:hover:text-amber-300"
                   >
                     <ExternalLink className="size-3" />
                     {formatLinkLabel(cafe.website)}
@@ -539,12 +545,12 @@ export default function NearbyCafeDetail({
                 <h2 className="font-display text-sm font-bold text-emerald-950 dark:text-emerald-200">
                   Open nearby right now
                 </h2>
-                <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-200">
+                <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-200">
                   {openAlternatives.length}{" "}
                   {openAlternatives.length === 1 ? "spot" : "spots"}
                 </span>
               </div>
-              <p className="mt-0.5 text-[11px] text-emerald-900/75 dark:text-emerald-300/80">
+              <p className="mt-0.5 text-xs text-emerald-900/75 dark:text-emerald-300/80">
                 Since {cafe.name} is currently closed, here are the closest open
                 coffee spots nearby:
               </p>
@@ -560,7 +566,7 @@ export default function NearbyCafeDetail({
                             {alt.name}
                           </p>
                         </div>
-                        <p className="mt-0.5 truncate text-[11px] text-espresso/60 dark:text-[#b8a998]">
+                        <p className="mt-0.5 truncate text-xs text-espresso/65 dark:text-[#b8a998]">
                           {formatDistance(alt.distanceKm)} from here
                           {alt.hoursSummary ? ` (${alt.hoursSummary})` : ""}
                         </p>
@@ -603,6 +609,8 @@ export default function NearbyCafeDetail({
               <BusinessHoursCard
                 schedule={schedule}
                 headingId="nearby-hours-heading-mobile"
+                variant="flat"
+                collapsible
               />
             </div>
           )}

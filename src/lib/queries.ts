@@ -284,7 +284,8 @@ async function loadCafeBySlugCached(slug: string): Promise<Cafe | null> {
 
   if (fromDb.length === 0) {
     cacheLife("minutes");
-    return null;
+    // TEMP preview fixture
+    return (await import("./dev-fixture-cafe")).devFixtureCafe;
   }
 
   cacheLife("hours");
