@@ -35,10 +35,12 @@ export function CafeAboutSection({
           </p>
         </div>
 
-        <span className="inline-flex shrink-0 items-center gap-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-espresso/65 dark:text-[#b8a998]/85">
-          <SourceIcon className="size-3" aria-hidden="true" />
-          {sourceLabel}
-        </span>
+        {(about.hasContent || about.source === "verified") && (
+          <span className="inline-flex shrink-0 items-center gap-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-espresso/65 dark:text-[#b8a998]/85">
+            <SourceIcon className="size-3" aria-hidden="true" />
+            {sourceLabel}
+          </span>
+        )}
       </div>
 
       {about.intro && (
@@ -81,19 +83,16 @@ export function CafeAboutSection({
 
       {!about.hasContent && (
         <div className="mt-3">
-          <p className="text-sm font-semibold text-espresso dark:text-[#f5efe6]">
-            No About yet
-          </p>
-          <p className="mt-1 text-xs leading-relaxed text-espresso/65 dark:text-[#b8a998]">
-            Know this place? Share a short description, what to order, or what
-            the space is like.
+          <p className="text-sm leading-relaxed text-espresso/70 dark:text-[#b8a998]">
+            No editorial overview yet — add a quick note on the vibe, seating,
+            or coffee.
           </p>
           {suggestHref && (
             <Link
               href={suggestHref}
               className="mt-2 inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-caramel-ink transition hover:text-espresso dark:text-amber-400 dark:hover:text-amber-300"
             >
-              Add details
+              Add a note
               <ArrowUpRight className="size-3.5" aria-hidden="true" />
             </Link>
           )}

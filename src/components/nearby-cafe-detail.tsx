@@ -7,7 +7,6 @@ import {
   ArrowUpRight,
   Banknote,
   Car,
-  Clock,
   ExternalLink,
   Footprints,
   Motorbike,
@@ -19,8 +18,8 @@ import {
 import { BusinessHoursCard } from "@/components/business-hours-card";
 import { CafeAboutSection } from "@/components/cafe-about-section";
 import { CafeShareCopyActions } from "@/components/cafe-share-copy-actions";
-import DirectionsPanel from "@/components/directions-panel";
 import { AppleMapsIcon, GoogleMapsIcon } from "@/components/maps-brand-icons";
+import NearbyLocationCard from "@/components/nearby-location-card";
 import { OsmStatusBadge } from "@/components/osm-status-badge";
 import { PopularTimesCard } from "@/components/popular-times-card";
 import { SamplePhotoGallery } from "@/components/sample-photo-gallery";
@@ -241,12 +240,18 @@ export default function NearbyCafeDetail({
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <div className="min-w-0 space-y-5">
           <div className="rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(35,26,18,0.05),0_18px_44px_-30px_rgba(35,26,18,0.4)] dark:bg-[#1c1612] dark:shadow-none dark:ring-1 dark:ring-white/10 sm:p-6">
-            {/* Status + save: one compact row so the name leads the hierarchy. */}
+            {/* Status + utility actions: keep Share, Copy address, and Save tucked in the corner. */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                 <OsmStatusBadge status={schedule.status} />
               </div>
-              <div className="shrink-0">
+              <div className="flex shrink-0 items-center gap-1.5">
+                <CafeShareCopyActions
+                  cafeName={cafe.name}
+                  fullAddress={fullAddress}
+                  sharePath={sharePath}
+                  variant="icon"
+                />
                 <SaveCafeButton cafe={toSavedFromNearby(cafe)} variant="pill" />
               </div>
             </div>
@@ -261,16 +266,6 @@ export default function NearbyCafeDetail({
             <p className="mt-1.5 text-sm leading-snug text-espresso/70 dark:text-[#b8a998] sm:mt-2">
               {fullAddress}
             </p>
-
-            {schedule.days !== null && (
-              <p className="mt-2 flex items-start gap-1.5 text-xs leading-snug text-espresso/70 dark:text-[#b8a998]">
-                <Clock
-                  className="mt-px size-3.5 shrink-0 text-caramel dark:text-amber-400"
-                  aria-hidden="true"
-                />
-                <span>{schedule.todaySummary}</span>
-              </p>
-            )}
 
             {showDistanceBlock && (
               <div className="mt-4 sm:flex sm:flex-wrap sm:items-center sm:gap-x-3 sm:gap-y-2">
@@ -358,7 +353,7 @@ export default function NearbyCafeDetail({
               </div>
             )}
 
-            {/* Quick utility actions: a 2×2 action grid keeps them thumb-sized. */}
+            {/* Navigation handoff: clean pair of map buttons beneath the mode selector. */}
             <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
               <a
                 href={googleMapsHref}
@@ -406,14 +401,6 @@ export default function NearbyCafeDetail({
                   aria-hidden="true"
                 />
               </a>
-
-              <CafeShareCopyActions
-                cafeName={cafe.name}
-                fullAddress={fullAddress}
-                sharePath={sharePath}
-                size="md"
-                className="col-span-2 grid grid-cols-2 gap-2 sm:col-span-1 sm:flex sm:w-auto sm:flex-wrap sm:items-center"
-              />
             </div>
 
             {/* Above-the-fold Work & Stay Specs */}
@@ -664,28 +651,16 @@ export default function NearbyCafeDetail({
             </Link>
           </div>
 
-          <div className="rounded-xl border border-espresso/14 bg-white p-5 dark:border-white/14 dark:bg-[#1c1612]">
-            <h2 className="font-display text-base font-bold text-espresso dark:text-[#f5efe6]">
-              Getting there
-            </h2>
-            <p className="mt-0.5 mb-3 text-xs text-espresso/65 dark:text-[#b8a998]">
-              Proximity estimate and live navigation via Google Maps or Apple
-              Maps.
-            </p>
-            <DirectionsPanel
-              key={cafe.id}
-              cafe={{
-                name: cafe.name,
-                lat: cafe.lat,
-                lng: cafe.lng,
-                commuteNote: "",
-              }}
-              initialOrigin={userLocation}
-              compact
-              selectedMode={selectedTravelMode}
-              onModeChange={setSelectedTravelMode}
-            />
-          </div>
+          <NearbyLocationCard
+            key={cafe.id}
+            cafe={{
+              name: cafe.name,
+              lat: cafe.lat,
+              lng: cafe.lng,
+            }}
+            fullAddress={fullAddress}
+            suggestHref={suggestHref}
+          />
         </aside>
       </div>
 

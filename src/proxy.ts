@@ -230,6 +230,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|maplibre|images|favicon.ico|sw\\.js|manifest\\.webmanifest|offline|api/cafe-photos/upload|api/geocode|api/nearby-cafes|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|maplibre|images|favicon.ico|sw\\.js|manifest\\.webmanifest|offline|api/cafe-photos/upload|api/geocode|api/nearby-cafes|api/nearby-landmarks|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };
