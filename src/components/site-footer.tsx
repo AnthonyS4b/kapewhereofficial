@@ -117,6 +117,11 @@ export default function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/install" className="transition hover:text-espresso">
+                  Install app guide
+                </Link>
+              </li>
+              <li>
                 <Link href="/privacy" className="transition hover:text-espresso">
                   Privacy Policy
                 </Link>

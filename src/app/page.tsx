@@ -8,6 +8,7 @@ import HeroPhoneDemo from "@/components/hero-phone-demo";
 import HomeAreaStart from "@/components/home-area-start";
 import LandingClosingCta from "@/components/landing-closing-cta";
 import LandingHeroSearch from "@/components/landing-hero-search";
+import { LocalWeatherWidget } from "@/components/local-weather-widget";
 import { ScrollReveal } from "@/components/scroll-reveal";
 import { FAQ_ITEMS } from "@/data/faq-items";
 import { PH_COFFEE_CORRIDORS } from "@/lib/areas";
@@ -81,11 +82,11 @@ export default async function LandingPage() {
   return (
     <>
       {/* 1. Dispatch Hero + Hand-Held App Demo */}
-      <section className="relative overflow-hidden border-b border-espresso/15 dark:border-white/12">
+      <section className="relative overflow-x-clip border-b border-espresso/15 dark:border-white/12">
         <DitherBackground variant="hero" />
         <div className="relative mx-auto max-w-6xl px-4 pb-0 pt-6 sm:pt-10 lg:pt-8">
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:items-center lg:gap-8">
-            <div className="min-w-0 pb-2 lg:py-14">
+            <div className="relative z-20 min-w-0 pb-2 lg:py-14">
               <h1 className="font-display text-[2.15rem] font-bold leading-[1.05] tracking-[-0.025em] text-espresso dark:text-[#f5efe6] sm:text-5xl lg:text-[3.4rem]">
                 Find the right cafe before you go.
               </h1>
@@ -114,6 +115,10 @@ export default async function LandingPage() {
                   <dd>Free without an account</dd>
                 </div>
               </dl>
+
+              <div className="mt-3.5">
+                <LocalWeatherWidget variant="hero" />
+              </div>
             </div>
 
             <div className="min-w-0 self-end">

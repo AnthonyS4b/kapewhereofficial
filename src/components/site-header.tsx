@@ -15,6 +15,7 @@ import {
   Bookmark,
   ChevronDown,
   ChevronRight,
+  Download,
   HelpCircle,
   Info,
   ListMinus,
@@ -1053,6 +1054,12 @@ export default function SiteHeader() {
                     label: "FAQ",
                     active: isFaqRoute,
                     icon: HelpCircle,
+                  },
+                  {
+                    href: "/install",
+                    label: "Install app",
+                    active: pathname === "/install",
+                    icon: Download,
                   },
                 ] as const
               ).map((item) => {

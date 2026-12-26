@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { CafeCard } from "@/components/cafe-card";
 import DitherBackground from "@/components/dither-background";
+import { LocalWeatherWidget } from "@/components/local-weather-widget";
 import LocationPromptModal from "@/components/location-prompt-modal";
 import NearbyCafeDetail, {
   type OpenAlternativeCafe,
@@ -2032,6 +2033,21 @@ export default function CafeExplorer({ cafes }: { cafes: Cafe[] }) {
 
       {/* Main Split Map + Results Workspace */}
       <section className="mx-auto w-full max-w-6xl px-3 py-2.5 sm:px-4 sm:py-6">
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <LocalWeatherWidget
+            variant="explorer"
+            coords={coords}
+            areaCenter={areaCenter}
+            areaLabel={areaTitle}
+            onRequestLocation={() => requestGeolocation(true)}
+          />
+          {hasArea && coords && (
+            <span className="hidden text-[11px] text-espresso/55 dark:text-[#b8a998]/80 sm:inline">
+              Weather updates with your current location
+            </span>
+          )}
+        </div>
+
         {nearbyError && hasArea && showNearby && (
           <p
             className="mb-3 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-700/50 dark:bg-amber-950/40 dark:text-amber-200"

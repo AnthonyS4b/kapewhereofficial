@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type ComponentType } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -25,9 +25,12 @@ import { PopularTimesCard } from "@/components/popular-times-card";
 import { SamplePhotoGallery } from "@/components/sample-photo-gallery";
 import { SaveCafeButton } from "@/components/save-cafe-button";
 import { SimilarCafes } from "@/components/similar-cafes";
+import { WorkScoreContributionDrawer } from "@/components/work-score-contribution-drawer";
+import { WorkScoreProgressCard } from "@/components/work-score-progress-card";
+import { trackAnalyticsEvent } from "@/lib/analytics-client";
+import { useAuthSession } from "@/lib/auth-client";
 import { buildNearbyAbout } from "@/lib/cafe-about";
 import type { SimilarCafeItem } from "@/lib/similar-cafes";
-import { trackAnalyticsEvent } from "@/lib/analytics-client";
 import { distanceKm, formatDistance } from "@/lib/cafes";
 import {
   buildExploreFocusUrl,
@@ -45,6 +48,12 @@ import {
   type TravelMode,
 } from "@/lib/routing";
 import { toSavedFromNearby } from "@/lib/saved-cafes";
+import {
+  WORK_SCORE_TOTAL_FIELDS,
+  resolveWorkScoreFieldStatuses,
+  type ContributionDraftState,
+  type WorkScoreFieldKey,
+} from "@/lib/work-score-notes";
 
 export interface OpenAlternativeCafe {
   id: string;
@@ -79,12 +88,57 @@ function formatLinkLabel(url: string): string {
   return "Website";
 }
 
-const EXTRA_LISTING_DETAILS = [
-  "Commute tip",
-  "Drink prices",
-  "Laptop policy",
-  "Seat count",
-] as const;
+const CORE_SPEC_ICONS: Record<
+  "wifi" | "outlets" | "noise" | "budget",
+  ComponentType<{ className?: string }>
+> = {
+  wifi: Wifi,
+  outlets: Plug,
+  noise: Volume2,
+  budget: Banknote,
+};
+
+const SUBMITTED_NOTES_EVENT = "kapewhere:spot-submitted-change";
+
+function subscribeSubmittedNotes(callback: () => void) {
+  window.addEventListener(SUBMITTED_NOTES_EVENT, callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener(SUBMITTED_NOTES_EVENT, callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+function readSubmittedNoteRaw(
+  userId: string | undefined,
+  cafeId: string,
+): string | null {
+  if (!userId || typeof window === "undefined") return null;
+  try {
+    return window.sessionStorage.getItem(
+      `kapewhere:spot-submitted:${userId}:${cafeId}`,
+    );
+  } catch {
+    return null;
+  }
+}
+
+function writeSubmittedNoteForUser(
+  userId: string | undefined,
+  cafeId: string,
+  draft: ContributionDraftState,
+) {
+  if (!userId || typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(
+      `kapewhere:spot-submitted:${userId}:${cafeId}`,
+      JSON.stringify(draft),
+    );
+    window.dispatchEvent(new Event(SUBMITTED_NOTES_EVENT));
+  } catch {
+    // Ignore quota/private-mode errors.
+  }
+}
 
 export default function NearbyCafeDetail({
   cafe,
@@ -110,8 +164,39 @@ export default function NearbyCafeDetail({
     });
   }, [cafe.city, cafe.id, cafe.lat, cafe.lng, cafe.name]);
 
+  const auth = useAuthSession();
   const [selectedTravelMode, setSelectedTravelMode] =
     useState<TravelMode | null>(null);
+  const [drawerState, setDrawerState] = useState<{
+    open: boolean;
+    focusField: WorkScoreFieldKey | null;
+  }>({ open: false, focusField: null });
+  const [submittedBySpot, setSubmittedBySpot] = useState<
+    Record<string, ContributionDraftState>
+  >({});
+
+  const storedSubmittedRaw = useSyncExternalStore(
+    subscribeSubmittedNotes,
+    () => readSubmittedNoteRaw(auth.user?.id, cafe.id),
+    () => null,
+  );
+  const storedSubmittedDraft = useMemo<ContributionDraftState | null>(() => {
+    if (!storedSubmittedRaw) return null;
+    try {
+      return JSON.parse(storedSubmittedRaw) as ContributionDraftState;
+    } catch {
+      return null;
+    }
+  }, [storedSubmittedRaw]);
+
+  function openContributionDrawer(focusField: WorkScoreFieldKey | null = null) {
+    setDrawerState({ open: true, focusField });
+  }
+
+  function handleContributionSubmitted(draft: ContributionDraftState) {
+    setSubmittedBySpot((prev) => ({ ...prev, [cafe.id]: draft }));
+    writeSubmittedNoteForUser(auth.user?.id, cafe.id, draft);
+  }
 
   const rawDistanceKm = distanceOrigin ? distanceKm(distanceOrigin, cafe) : null;
   const distance = rawDistanceKm !== null ? formatDistance(rawDistanceKm) : null;
@@ -141,55 +226,40 @@ export default function NearbyCafeDetail({
   const about = buildNearbyAbout(cafe, schedule);
   const suggestHref = buildSuggestUrlFromNearby(cafe);
   const sharePath = buildExploreFocusUrl(cafe, areaTitle ?? undefined);
-  const wifiLabel = cafe.wifiTag
-    ? cafe.wifiTag.toLowerCase() === "yes"
-      ? cafe.wifiFee
-        ? `Available (${cafe.wifiFee})`
-        : "Available · speed unverified"
-      : cafe.wifiFee
-        ? `${cafe.wifiTag} (${cafe.wifiFee})`
-        : cafe.wifiTag
-    : null;
+  const submittedDraft = submittedBySpot[cafe.id] ?? storedSubmittedDraft;
+  const hasPendingSubmission = submittedDraft !== null;
+  const { fields: allFieldStatuses, completedCount } =
+    resolveWorkScoreFieldStatuses(cafe, submittedDraft);
 
-  const workSpecTiles = [
-    {
-      label: "Wi-Fi",
-      value: wifiLabel ?? "Not verified yet",
-      known: wifiLabel !== null,
-      icon: Wifi,
-    },
-    {
-      label: "Outlets",
-      value: "Not verified yet",
-      known: false,
-      icon: Plug,
-    },
-    {
-      label: "Room noise",
-      value: "Not verified yet",
-      known: false,
-      icon: Volume2,
-    },
-    {
-      label: "3-hr stay & budget",
-      value: "Not verified yet",
-      known: false,
-      icon: Banknote,
-    },
-  ] as const;
+  const workSpecTiles = allFieldStatuses
+    .filter(
+      (
+        field,
+      ): field is typeof field & {
+        key: "wifi" | "outlets" | "noise" | "budget";
+      } => field.group === "core",
+    )
+    .map((field) => ({
+      key: field.key,
+      label: field.label,
+      value: field.displayValue,
+      known: field.known,
+      pending: field.pending,
+      icon: CORE_SPEC_ICONS[field.key],
+    }));
 
   const venueFacts = [
     cafe.aircon !== null
       ? {
-          label: "Aircon",
-          value: cafe.aircon ? "Air-conditioned" : "No aircon / open-air",
-        }
+        label: "Aircon",
+        value: cafe.aircon ? "Air-conditioned" : "No aircon / open-air",
+      }
       : null,
     cafe.outdoorSeating !== null
       ? {
-          label: "Seating",
-          value: cafe.outdoorSeating ? "Outdoor seating available" : "Indoor only",
-        }
+        label: "Seating",
+        value: cafe.outdoorSeating ? "Outdoor seating available" : "Indoor only",
+      }
       : null,
   ].filter(
     (item): item is { label: string; value: string } => item !== null,
@@ -202,7 +272,8 @@ export default function NearbyCafeDetail({
         ? `${radiusKm} km radius`
         : areaTitle || "All nearby";
 
-  const allSpecsUnknown = workSpecTiles.every((spec) => !spec.known);
+  const firstMissingCore =
+    workSpecTiles.find((spec) => !spec.known)?.key ?? "wifi";
 
   // From the area center to itself the estimate is meaningless; skip the row
   // until a real user location provides a distance.
@@ -338,11 +409,10 @@ export default function NearbyCafeDetail({
                         type="button"
                         aria-pressed={active}
                         onClick={() => setSelectedTravelMode(key)}
-                        className={`inline-flex h-10 items-center justify-center gap-1 whitespace-nowrap rounded-full text-xs font-semibold transition touch-manipulation sm:h-7 sm:gap-1 sm:px-3 ${
-                          active
-                            ? "bg-espresso text-cream shadow-xs dark:bg-amber-400 dark:text-[#14100d]"
-                            : "text-espresso/65 hover:text-espresso dark:text-[#b8a998] dark:hover:text-[#f5efe6]"
-                        }`}
+                        className={`inline-flex h-10 items-center justify-center gap-1 whitespace-nowrap rounded-full text-xs font-semibold transition touch-manipulation sm:h-7 sm:gap-1 sm:px-3 ${active
+                          ? "bg-espresso text-cream shadow-xs dark:bg-amber-400 dark:text-[#14100d]"
+                          : "text-espresso/65 hover:text-espresso dark:text-[#b8a998] dark:hover:text-[#f5efe6]"
+                          }`}
                       >
                         <Icon className="size-3 shrink-0" aria-hidden="true" />
                         <span>{label}</span>
@@ -406,52 +476,59 @@ export default function NearbyCafeDetail({
             {/* Above-the-fold Work & Stay Specs */}
             <div className="mt-5 border-t border-espresso/10 pt-4 dark:border-white/10">
               <div className="flex items-center justify-between gap-2">
-                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-espresso/65 dark:text-[#b8a998]">
-                  Work &amp; stay specs
-                </p>
-                <Link
-                  href={suggestHref}
-                  className="-mr-2 inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-caramel-ink transition hover:text-espresso dark:text-amber-400 dark:hover:text-amber-300"
+                <div className="flex items-center gap-2">
+                  <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-espresso/65 dark:text-[#b8a998]">
+                    Work &amp; stay specs
+                  </p>
+                  <span className="rounded-full bg-stone-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-espresso/70 dark:bg-[#251d17] dark:text-[#b8a998]">
+                    {completedCount}/{WORK_SCORE_TOTAL_FIELDS} notes
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openContributionDrawer(firstMissingCore)}
+                  className="-mr-2 inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-caramel-ink transition hover:text-espresso dark:text-amber-400 dark:hover:text-amber-300 touch-manipulation"
                 >
                   <span className="hidden min-[360px]:inline">Been here? </span>
                   Verify specs
                   <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                </Link>
+                </button>
               </div>
-
-              {allSpecsUnknown && (
-                <p className="mt-1.5 text-xs leading-relaxed text-espresso/65 dark:text-[#b8a998]">
-                  No one has field-checked this spot yet. Tap a spec to add what
-                  you know.
-                </p>
-              )}
 
               <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 {workSpecTiles.map((spec) => {
                   const Icon = spec.icon;
                   if (spec.known) {
                     return (
-                      <div
-                        key={spec.label}
-                        className="border-t border-espresso/12 pt-2.5 dark:border-white/12"
+                      <button
+                        key={spec.key}
+                        type="button"
+                        onClick={() => openContributionDrawer(spec.key)}
+                        className="group border-t border-espresso/12 pt-2.5 text-left transition hover:border-caramel/40 dark:border-white/12 dark:hover:border-amber-400/40 touch-manipulation"
                       >
                         <p className="flex items-center gap-1.5 text-xs font-medium text-espresso/65 dark:text-[#b8a998]">
                           <Icon className="size-3 text-caramel dark:text-amber-400" aria-hidden="true" />
-                          {spec.label}
+                          <span>{spec.label}</span>
+                          {spec.pending && (
+                            <span className="ml-auto rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                              Pending
+                            </span>
+                          )}
                         </p>
-                        <p className="mt-1 text-xs font-semibold capitalize text-espresso dark:text-[#f5efe6]">
+                        <p className="mt-1 text-xs font-semibold text-espresso transition group-hover:text-caramel-ink dark:text-[#f5efe6] dark:group-hover:text-amber-300">
                           {spec.value}
                         </p>
-                      </div>
+                      </button>
                     );
                   }
 
                   return (
-                    <Link
-                      key={spec.label}
-                      href={suggestHref}
+                    <button
+                      key={spec.key}
+                      type="button"
+                      onClick={() => openContributionDrawer(spec.key)}
                       aria-label={`Add ${spec.label.toLowerCase()} details`}
-                      className="group flex flex-col justify-between border-t border-espresso/12 pt-2.5 transition dark:border-white/12"
+                      className="group flex flex-col justify-between border-t border-espresso/12 pt-2.5 text-left transition hover:border-caramel/45 dark:border-white/12 dark:hover:border-amber-400/45 touch-manipulation"
                     >
                       <p className="flex items-center gap-1.5 text-xs font-medium text-espresso/65 dark:text-[#b8a998]">
                         <Icon className="size-3 text-espresso/45 transition group-hover:text-caramel dark:text-[#b8a998]/70 dark:group-hover:text-amber-400" aria-hidden="true" />
@@ -461,7 +538,7 @@ export default function NearbyCafeDetail({
                         <Plus className="size-3" aria-hidden="true" />
                         Add details
                       </p>
-                    </Link>
+                    </button>
                   );
                 })}
               </div>
@@ -602,6 +679,15 @@ export default function NearbyCafeDetail({
             </div>
           )}
 
+          <div className="lg:hidden">
+            <WorkScoreProgressCard
+              fields={allFieldStatuses}
+              completedCount={completedCount}
+              hasPendingSubmission={hasPendingSubmission}
+              onOpenDrawer={(field) => openContributionDrawer(field ?? null)}
+            />
+          </div>
+
           <SamplePhotoGallery
             key={cafe.id}
             seed={cafe.id}
@@ -623,33 +709,12 @@ export default function NearbyCafeDetail({
         <aside className="hidden min-w-0 space-y-4 lg:sticky lg:top-24 lg:block">
           <BusinessHoursCard schedule={schedule} />
 
-          <div className="rounded-xl border border-espresso/14 bg-[#f4efe6] p-5 dark:border-white/14 dark:bg-[#191410]">
-            <h2 className="font-display text-base font-bold text-espresso dark:text-[#f5efe6]">
-              Upgrade to a Work-rated spot
-            </h2>
-            <p className="mt-1 text-xs leading-5 text-espresso/70 dark:text-[#b8a998]">
-              Share field notes to unlock a full 5-point Work Score:
-            </p>
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
-              {EXTRA_LISTING_DETAILS.map((spec) => (
-                <Link
-                  key={spec}
-                  href={suggestHref}
-                  className="inline-flex items-center gap-1 rounded-md border border-dashed border-espresso/22 bg-white/85 px-2.5 py-1 text-[11px] font-medium text-espresso/80 transition hover:border-caramel/45 hover:bg-white hover:text-caramel-ink dark:border-white/18 dark:bg-[#251d17] dark:text-[#f5efe6]/85 dark:hover:border-amber-400/50 dark:hover:text-amber-400"
-                >
-                  <Plus className="size-2.5 text-caramel dark:text-amber-400" aria-hidden="true" />
-                  {spec}
-                </Link>
-              ))}
-            </div>
-            <Link
-              href={suggestHref}
-              className="mt-4 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-espresso px-4 text-xs font-semibold text-cream transition hover:bg-espresso/90 dark:bg-amber-400 dark:text-[#14100d] dark:hover:bg-amber-300"
-            >
-              <Plus className="size-3.5" />
-              Add cafe details
-            </Link>
-          </div>
+          <WorkScoreProgressCard
+            fields={allFieldStatuses}
+            completedCount={completedCount}
+            hasPendingSubmission={hasPendingSubmission}
+            onOpenDrawer={(field) => openContributionDrawer(field ?? null)}
+          />
 
           <NearbyLocationCard
             key={cafe.id}
@@ -673,6 +738,20 @@ export default function NearbyCafeDetail({
           />
         </div>
       )}
+
+      <WorkScoreContributionDrawer
+        open={drawerState.open}
+        cafe={cafe}
+        fullAddress={fullAddress}
+        areaTitle={areaTitle}
+        sharePath={sharePath}
+        suggestHref={suggestHref}
+        focusField={drawerState.focusField}
+        submittedDraft={submittedDraft}
+        hasPendingSubmission={hasPendingSubmission}
+        onClose={() => setDrawerState({ open: false, focusField: null })}
+        onSubmitted={handleContributionSubmitted}
+      />
     </section>
   );
 }

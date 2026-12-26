@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, RefreshCw, Share2, X } from "lucide-react";
 import { useOffline } from "next/offline";
@@ -399,22 +400,40 @@ export default function PwaManager() {
             </div>
 
             {showIosInstall ? (
-              <p className="mt-3 flex items-start gap-2 rounded-xl bg-stone-50 px-3 py-2.5 text-xs leading-5 text-espresso/70 dark:bg-[#251d17] dark:text-[#b8a998]">
-                <Share2 className="mt-0.5 size-3.5 shrink-0 text-caramel dark:text-amber-400" />
-                <span>
-                  In Safari, tap <strong>Share</strong>, then{" "}
-                  <strong>Add to Home Screen</strong>.
-                </span>
-              </p>
+              <div className="mt-3 space-y-2">
+                <p className="flex items-start gap-2 rounded-xl bg-stone-50 px-3 py-2.5 text-xs leading-5 text-espresso/70 dark:bg-[#251d17] dark:text-[#b8a998]">
+                  <Share2 className="mt-0.5 size-3.5 shrink-0 text-caramel dark:text-amber-400" />
+                  <span>
+                    In Safari, tap <strong>Share</strong>, then{" "}
+                    <strong>Add to Home Screen</strong>.
+                  </span>
+                </p>
+                <Link
+                  href="/install"
+                  onClick={() => setShowIosInstall(false)}
+                  className="inline-flex w-full items-center justify-center rounded-lg border border-espresso/12 px-3 py-1.5 text-xs font-semibold text-caramel-ink transition hover:bg-stone-50 dark:border-white/12 dark:text-amber-400 dark:hover:bg-[#251d17]"
+                >
+                  See step-by-step guide with screenshots
+                </Link>
+              </div>
             ) : (
-              <button
-                type="button"
-                onClick={() => void installApp()}
-                className="mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-espresso text-xs font-bold text-cream transition active:scale-[0.98] hover:bg-espresso/90 dark:bg-amber-400 dark:text-[#14100d] dark:hover:bg-amber-300"
-              >
-                <Download className="size-3.5 text-amber-300 dark:text-[#14100d]" />
-                Install app
-              </button>
+              <div className="mt-3 space-y-2">
+                <button
+                  type="button"
+                  onClick={() => void installApp()}
+                  className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-espresso text-xs font-bold text-cream transition active:scale-[0.98] hover:bg-espresso/90 dark:bg-amber-400 dark:text-[#14100d] dark:hover:bg-amber-300"
+                >
+                  <Download className="size-3.5 text-amber-300 dark:text-[#14100d]" />
+                  Install app
+                </button>
+                <Link
+                  href="/install"
+                  onClick={() => setDeferredPrompt(null)}
+                  className="block text-center text-[11px] font-semibold text-caramel-ink underline-offset-2 hover:underline dark:text-amber-400"
+                >
+                  See install guide with screenshots
+                </Link>
+              </div>
             )}
           </div>
         </div>
