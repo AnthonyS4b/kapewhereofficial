@@ -67,6 +67,19 @@ const PLATFORM_PRINCIPLES = [
   },
 ] as const;
 
+const DEVELOPERS = [
+  {
+    name: "John Anthony Sabater",
+    role: "Developer",
+    avatar: "/images/developers/john-anthony-sabater.jpg",
+  },
+  {
+    name: "Benz Rusty Nanos",
+    role: "Developer",
+    avatar: "/images/developers/benz-rusty-nanos.jpg",
+  },
+] as const;
+
 export default function AboutPage() {
   return (
     <>
@@ -165,7 +178,54 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* 3. Open Geography Credits + Closing Actions */}
+      {/* 3. Developer Recognition */}
+      <section className="border-t border-espresso/15 bg-[#f6f1e8]/65 dark:border-white/12 dark:bg-[#191410]/70">
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:py-12">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-center lg:gap-12">
+            <div className="min-w-0">
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-caramel-ink dark:text-amber-400">
+                Built by
+              </p>
+              <h2 className="mt-1.5 font-display text-xl font-bold tracking-[-0.015em] text-espresso dark:text-[#f5efe6] sm:text-2xl">
+                The developers behind KapeWhere
+              </h2>
+              <p className="mt-1.5 max-w-[44ch] text-sm leading-6 text-espresso/70 dark:text-[#b8a998]">
+                Designed, built, and maintained in the Philippines for everyday
+                coffee runs and reliable study sessions.
+              </p>
+            </div>
+
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {DEVELOPERS.map((dev) => (
+                <li
+                  key={dev.name}
+                  className="flex items-center gap-3.5 rounded-xl border border-espresso/15 bg-white/85 px-4 py-3.5 dark:border-white/14 dark:bg-[#1c1612]"
+                >
+                  <div className="relative size-12 shrink-0 overflow-hidden rounded-lg border border-espresso/15 bg-latte dark:border-white/14 dark:bg-[#251d17]">
+                    <Image
+                      src={dev.avatar}
+                      alt={dev.name}
+                      fill
+                      sizes="48px"
+                      className="object-cover"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate font-display text-base font-bold leading-snug text-espresso dark:text-[#f5efe6]">
+                      {dev.name}
+                    </p>
+                    <p className="mt-0.5 font-mono text-[11px] font-medium text-espresso/60 dark:text-[#b8a998]">
+                      {dev.role}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Open Geography Credits + Closing Actions */}
       <section className="border-t border-espresso/15 bg-white/75 dark:border-white/12 dark:bg-[#1c1612]/80">
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:py-12 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl">
