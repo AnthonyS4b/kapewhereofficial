@@ -560,6 +560,22 @@ html[data-theme-fade="true"] footer {
   animation: kw-toast-enter-top 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes kw-caret-blink {
+  0%,
+  48% {
+    opacity: 1;
+  }
+
+  52%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.kw-caret {
+  animation: kw-caret-blink 1s steps(1, end) infinite;
+}
+
 @media (min-width: 1024px) {
   .kw-toast-enter {
     animation: kw-toast-enter-bottom 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -594,7 +610,8 @@ html[data-theme-fade="true"] footer {
   }
 
   .kw-sheet-enter,
-  .kw-toast-enter {
+  .kw-toast-enter,
+  .kw-caret {
     animation: none;
   }
 }

@@ -26,6 +26,13 @@ const QUICK_FILTERS = [
   { label: "Outlets", href: "/explore?outlets=1", icon: Plug },
 ] as const;
 
+const TYPING_LOCATIONS = [
+  "Dasmariñas",
+  "Manila",
+  "BGC, Taguig",
+  "Tagaytay",
+] as const;
+
 const LEGACY_EXPLORER_PARAMS = [
   "locate",
   "preset",
@@ -39,6 +46,13 @@ const LEGACY_EXPLORER_PARAMS = [
 export default function LandingHeroSearch() {
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [focused, setFocused] = useState(false);
+  const [locationIndex, setLocationIndex] = useState(0);
+  const [charCount, setCharCount] = useState<number>(
+    TYPING_LOCATIONS[0].length,
+  );
+  const [deleting, setDeleting] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
 
   // Forward legacy explorer query bookmarks (e.g. /?locate=1) cleanly to /explore.
   useEffect(() => {
@@ -47,6 +61,49 @@ export default function LandingHeroSearch() {
       router.replace(`/explore${window.location.search}`);
     }
   }, [router]);
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReducedMotion(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    if (reducedMotion || focused || query.length > 0) return;
+
+    const currentWord = TYPING_LOCATIONS[locationIndex];
+
+    let delay = deleting ? 42 : 78;
+    if (!deleting && charCount === currentWord.length) {
+      delay = 1750;
+    } else if (deleting && charCount === 0) {
+      delay = 300;
+    }
+
+    const timer = window.setTimeout(() => {
+      if (!deleting) {
+        if (charCount < currentWord.length) {
+          setCharCount((c) => c + 1);
+        } else {
+          setDeleting(true);
+        }
+      } else if (charCount > 0) {
+        setCharCount((c) => c - 1);
+      } else {
+        setDeleting(false);
+        setLocationIndex((i) => (i + 1) % TYPING_LOCATIONS.length);
+      }
+    }, delay);
+
+    return () => window.clearTimeout(timer);
+  }, [charCount, deleting, focused, locationIndex, query.length, reducedMotion]);
+
+  const typedLocation = reducedMotion
+    ? TYPING_LOCATIONS.join(", ")
+    : TYPING_LOCATIONS[locationIndex].slice(0, charCount);
+  const showAnimatedPlaceholder = !focused && query.length === 0;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -72,15 +129,37 @@ export default function LandingHeroSearch() {
         className="flex flex-col gap-2.5 sm:flex-row"
       >
         <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-espresso/45 dark:text-[#b8a998] sm:left-4" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 z-10 size-4 -translate-y-1/2 text-espresso/45 dark:text-[#b8a998] sm:left-4" />
           <input
             type="text"
             value={query}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="City, district, or cafe (e.g. Makati, Baguio)"
+            placeholder={
+              showAnimatedPlaceholder
+                ? ""
+                : "City, district, or cafe (e.g. Dasmariñas, Manila)"
+            }
             aria-label="Search city, district, or cafe"
             className="h-12 w-full rounded-xl border border-espresso/20 bg-white pl-10 pr-20 text-sm text-espresso shadow-[0_1px_0_rgba(35,26,18,0.04)] outline-none transition placeholder:text-espresso/45 focus:border-caramel focus:ring-3 focus:ring-caramel/15 dark:border-white/16 dark:bg-[#1c1612] dark:text-[#f5efe6] dark:placeholder:text-[#b8a998]/70 dark:focus:border-amber-400 dark:focus:ring-amber-400/20 sm:pl-11"
           />
+          {showAnimatedPlaceholder && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-10 right-20 flex items-center overflow-hidden whitespace-nowrap text-sm select-none sm:left-11"
+            >
+              <span className="text-espresso/45 dark:text-[#b8a998]/70">
+                Search cafes in&nbsp;
+              </span>
+              <span className="truncate font-medium text-espresso/75 dark:text-[#e7ddd0]/85">
+                {typedLocation}
+              </span>
+              {!reducedMotion && (
+                <span className="kw-caret ml-0.5 inline-block h-4 w-[1.5px] shrink-0 rounded-full bg-caramel dark:bg-amber-400" />
+              )}
+            </span>
+          )}
           <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">
             {query && (
               <button
