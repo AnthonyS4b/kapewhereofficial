@@ -190,8 +190,7 @@ export default function AboutPage() {
                 The developers behind KapeWhere
               </h2>
               <p className="mt-1.5 max-w-[44ch] text-sm leading-6 text-espresso/70 dark:text-[#b8a998]">
-                Designed, built, and maintained in the Philippines for everyday
-                coffee runs and reliable study sessions.
+                Built by graduating student developers from the Philippines, driven by our passion for creating useful technology
               </p>
             </div>
 

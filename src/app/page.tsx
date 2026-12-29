@@ -285,11 +285,11 @@ export default async function LandingPage() {
             <figure>
               <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-espresso/15 bg-latte dark:border-white/14 dark:bg-[#251d17]">
                 <Image
-                  src="/images/cafes/study-table.jpg"
-                  alt="Wooden cafe table by a bright window with an iced latte, laptop, and wall outlets"
+                  src="/images/cafes/cafe-corner.webp"
+                  alt="Warm wooden cafe corner table with glowing table lamp, rattan chairs, books, and coffee bags on shelves"
                   fill
                   sizes="(max-width: 1024px) 100vw, 500px"
-                  className="object-cover"
+                  className="object-cover object-[50%_72%]"
                 />
               </div>
               <figcaption className="mt-2.5 text-xs leading-5 text-espresso/60 dark:text-[#b8a998]">
