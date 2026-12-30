@@ -332,7 +332,7 @@ export default function SiteHeader() {
               aria-label="KapeWhere home"
               className="flex shrink-0 items-center"
             >
-              <BrandLogo preload className="h-7 w-auto sm:h-9" />
+              <BrandLogo variant="beta" preload className="h-7 w-auto sm:h-9" />
             </Link>
           </div>
 

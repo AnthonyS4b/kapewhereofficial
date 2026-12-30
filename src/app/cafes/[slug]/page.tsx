@@ -12,7 +12,7 @@ import {
 } from "@/components/directions-button";
 import DirectionsPanel from "@/components/directions-panel";
 import { PopularTimesCard } from "@/components/popular-times-card";
-import { SamplePhotoGallery } from "@/components/sample-photo-gallery";
+import { CafePhotoGallery } from "@/components/cafe-photo-gallery";
 import { SaveCafeButton } from "@/components/save-cafe-button";
 import { SimilarCafes } from "@/components/similar-cafes";
 import { VerifiedBadge } from "@/components/verified-badge";
@@ -216,14 +216,25 @@ export default async function CafePage({
         lat={cafe.lat}
         lng={cafe.lng}
       />
-      <SamplePhotoGallery
+      <CafePhotoGallery
         key={cafe.id}
-        seed={cafe.slug}
         cafeName={cafe.name}
         suggestHref={suggestUrl}
         variant="banner"
         fallbackGradient={`linear-gradient(135deg, ${cafe.toneFrom}, ${cafe.toneTo})`}
         spotKey={cafe.id}
+        initialPhoto={
+          cafe.coverPhotoUrl
+            ? {
+                id: `cover:${cafe.id}`,
+                url: cafe.coverPhotoUrl,
+                caption: cafe.coverPhotoAlt || `${cafe.name} cafe photo`,
+                attribution: "KapeWhere verified photo",
+                sourceUrl: null,
+                sourceType: "community",
+              }
+            : null
+        }
       />
 
       <div className="mx-auto max-w-5xl px-4">

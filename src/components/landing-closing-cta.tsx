@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { Bookmark, Compass, Plus } from "lucide-react";
-import BrandLogo from "@/components/brand-logo";
 import { useAuthSession } from "@/lib/auth-client";
 
 export default function LandingClosingCta() {
@@ -10,20 +9,20 @@ export default function LandingClosingCta() {
   const signedIn = Boolean(auth.user);
 
   return (
-    <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-      <div className="max-w-xl">
-        <BrandLogo variant="mark" alt="" className="h-8 w-auto" />
-        <h2 className="mt-3 font-display text-2xl font-bold leading-tight tracking-[-0.02em] text-espresso dark:text-[#f5efe6] sm:text-3xl">
-          Keep your neighborhood cafe map accurate
-        </h2>
-        <p className="mt-2 text-sm leading-6 text-espresso/70 dark:text-[#b8a998]">
-          {signedIn
-            ? "Check your saved shortlist and submission status in My Account, or submit updated hours, seating, or vibe notes for review."
-            : "Browse freely as a guest, or sign in with Google to save favorites across devices and submit hours, seating, or vibe updates for review."}
-        </p>
-      </div>
+    <div className="min-w-0">
+      <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-caramel-ink dark:text-amber-400">
+        Community-verified map
+      </p>
+      <h2 className="mt-2 font-display text-3xl font-bold leading-tight tracking-[-0.02em] text-espresso dark:text-[#f5efe6] sm:text-4xl">
+        Keep your neighborhood cafe map accurate
+      </h2>
+      <p className="mt-3 max-w-[48ch] text-sm leading-6 text-espresso/70 dark:text-[#b8a998]">
+        {signedIn
+          ? "Check your saved shortlist and submission status in My Account, or submit updated hours, seating, or vibe notes for review."
+          : "Browse freely as a guest, or sign in with Google to save favorites across devices and submit hours, seating, or vibe updates for review."}
+      </p>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="mt-6 flex flex-wrap items-center gap-3">
         {signedIn ? (
           <Link
             href="/me"

@@ -22,7 +22,7 @@ import { AppleMapsIcon, GoogleMapsIcon } from "@/components/maps-brand-icons";
 import NearbyLocationCard from "@/components/nearby-location-card";
 import { OsmStatusBadge } from "@/components/osm-status-badge";
 import { PopularTimesCard } from "@/components/popular-times-card";
-import { SamplePhotoGallery } from "@/components/sample-photo-gallery";
+import { CafePhotoGallery } from "@/components/cafe-photo-gallery";
 import { SaveCafeButton } from "@/components/save-cafe-button";
 import { SimilarCafes } from "@/components/similar-cafes";
 import { WorkScoreContributionDrawer } from "@/components/work-score-contribution-drawer";
@@ -688,9 +688,8 @@ export default function NearbyCafeDetail({
             />
           </div>
 
-          <SamplePhotoGallery
+          <CafePhotoGallery
             key={cafe.id}
-            seed={cafe.id}
             cafeName={cafe.name}
             suggestHref={suggestHref}
             spotKey={cafe.id}

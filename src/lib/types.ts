@@ -42,6 +42,8 @@ export interface Cafe {
   toneTo: string;
   verifiedAt: string;
   confirmations: number;
+  coverPhotoUrl?: string | null;
+  coverPhotoAlt?: string | null;
   isSample?: boolean;
 }
 

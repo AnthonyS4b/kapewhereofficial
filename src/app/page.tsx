@@ -1,6 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Clock, Compass, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  Compass,
+} from "lucide-react";
 import { CafeCard } from "@/components/cafe-card";
 import DitherBackground from "@/components/dither-background";
 import FaqAccordion from "@/components/faq-accordion";
@@ -149,10 +154,10 @@ export default async function LandingPage() {
 
               <Link
                 href="/cafes#areas"
-                className="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-caramel-ink transition hover:text-espresso dark:text-amber-400 dark:hover:text-amber-300 sm:self-auto"
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 self-start rounded-xl border border-espresso/15 bg-white px-4 text-xs font-semibold text-espresso shadow-2xs transition hover:border-espresso/30 hover:text-caramel-ink dark:border-white/14 dark:bg-[#1c1612] dark:text-[#f5efe6] dark:hover:border-white/30 dark:hover:text-amber-400 sm:self-auto"
               >
-                See all areas
-                <ArrowRight className="size-4" />
+                See all {PH_COFFEE_CORRIDORS.length} areas
+                <ArrowRight className="size-3.5" aria-hidden="true" />
               </Link>
             </div>
           </ScrollReveal>
@@ -395,35 +400,42 @@ export default async function LandingPage() {
       </section>
 
       {/* 6. Grounded Closing Band + Moderation Transparency */}
-      <section className="border-t border-espresso/15 bg-white/75 dark:border-white/12 dark:bg-[#1c1612]/80">
-        <ScrollReveal className="mx-auto max-w-6xl px-4 py-10 sm:py-12">
-          <LandingClosingCta />
+      <section className="border-t border-espresso/15 bg-white/80 dark:border-white/12 dark:bg-[#1c1612]/80">
+        <ScrollReveal className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-start lg:gap-14">
+            <LandingClosingCta />
 
-          <div className="mt-8 border-t border-espresso/12 pt-6 dark:border-white/12">
-            <div className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-espresso/75 dark:text-[#b8a998]">
-              <ShieldCheck
-                className="size-3.5 text-emerald-700 dark:text-emerald-400"
-                aria-hidden="true"
-              />
-              <span>How community edits get reviewed</span>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-3">
-              {MODERATION_STEPS.map((item) => (
-                <div
-                  key={item.step}
-                  className="rounded-xl border border-espresso/12 bg-[#faf7f2]/75 p-4 dark:border-white/12 dark:bg-[#251d17]/75"
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-espresso/65 dark:text-[#b8a998]">
+                  How community edits get reviewed
+                </p>
+                <Link
+                  href="/me"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-caramel-ink transition hover:text-espresso dark:text-amber-400 dark:hover:text-amber-300"
                 >
-                  <span className="font-mono text-[11px] font-semibold text-caramel-ink dark:text-amber-400">
-                    {item.step}
-                  </span>
-                  <h3 className="mt-1 font-display text-sm font-bold text-espresso dark:text-[#f5efe6]">
-                    {item.title}
-                  </h3>
-                  <p className="mt-1 text-xs leading-5 text-espresso/70 dark:text-[#b8a998]">
-                    {item.detail}
-                  </p>
-                </div>
-              ))}
+                  Track submissions
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+
+              <ol className="divide-y divide-espresso/12 border-y border-espresso/15 dark:divide-white/12 dark:border-white/15">
+                {MODERATION_STEPS.map((item) => (
+                  <li key={item.step} className="flex items-start gap-4 py-4">
+                    <span className="mt-0.5 w-6 shrink-0 font-mono text-xs font-semibold text-caramel-ink dark:text-amber-400">
+                      {item.step}
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="font-display text-base font-bold text-espresso dark:text-[#f5efe6]">
+                        {item.title}
+                      </h3>
+                      <p className="mt-1 max-w-[52ch] text-sm leading-6 text-espresso/70 dark:text-[#b8a998]">
+                        {item.detail}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
             </div>
           </div>
         </ScrollReveal>

@@ -75,6 +75,11 @@ export default function BrandLogo({
           <span className="font-display text-lg font-bold tracking-[-0.02em] text-[#f5efe6] sm:text-xl">
             Kape<span className="text-amber-400">Where</span>
           </span>
+          {variant === "beta" && (
+            <span className="rounded-full border border-white/25 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#b8a998]">
+              Beta
+            </span>
+          )}
         </span>
       </>
     );

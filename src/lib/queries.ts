@@ -4,6 +4,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 
 import { cafes as sampleCafes } from "@/data/cafes";
+import { buildStoragePhotoUrl } from "@/lib/cafe-photos";
 import { getPublicClient } from "@/lib/supabase/public";
 import type {
   Cafe,
@@ -46,6 +47,13 @@ interface AttributeRow {
   cafe_id: string;
   key: string;
   value: unknown;
+}
+
+interface CoverPhotoRow {
+  cafe_id: string;
+  storage_path: string;
+  alt: string | null;
+  sort_order: number | null;
 }
 
 const OUTLET_VALUES = new Set<OutletCoverage>(["none", "some", "most"]);
@@ -120,6 +128,7 @@ function groupAttributes(rows: AttributeRow[]) {
 function mapCafe(
   row: CafeRow,
   attributes: Map<string, unknown> | undefined,
+  coverPhoto: { url: string; alt: string | null } | undefined,
 ): Cafe {
   const attr = (key: string) => attributes?.get(key);
   const wifi = asNumber(row.wifi_mbps) ?? asNumber(attr("wifi_mbps"));
@@ -168,6 +177,8 @@ function mapCafe(
     verifiedAt:
       row.last_verified_at ?? row.updated_at ?? row.created_at ?? "",
     confirmations: row.confirmations ?? 0,
+    coverPhotoUrl: coverPhoto?.url ?? null,
+    coverPhotoAlt: coverPhoto?.alt ?? null,
     isSample: false,
   };
 }
@@ -247,7 +258,41 @@ async function fetchCafesFromDbOrThrow(slug?: string): Promise<Cafe[] | null> {
 
   const grouped = groupAttributes(allAttributeRows);
 
-  return cafeRows.map((row) => mapCafe(row, grouped.get(row.id)));
+  // Load the lead real photo (lowest sort_order) for each cafe. A photo query
+  // failure is logged and falls back to no cover photo so catalog pages stay up.
+  const coverPhotos = new Map<string, { url: string; alt: string | null }>();
+  for (let start = 0; start < cafeIds.length; start += ATTRIBUTE_ID_BATCH_SIZE) {
+    const idChunk = cafeIds.slice(start, start + ATTRIBUTE_ID_BATCH_SIZE);
+    const { data: photoRows, error: photoError } = await supabase
+      .from("cafe_photos")
+      .select("cafe_id, storage_path, alt, sort_order")
+      .in("cafe_id", idChunk)
+      .order("cafe_id")
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true });
+
+    if (photoError) {
+      console.error(`Could not load cafe cover photos: ${photoError.message}`);
+      break;
+    }
+
+    for (const row of (photoRows ?? []) as CoverPhotoRow[]) {
+      if (coverPhotos.has(row.cafe_id)) continue;
+      const url = buildStoragePhotoUrl(String(row.storage_path ?? ""));
+      if (!url) continue;
+      coverPhotos.set(row.cafe_id, {
+        url,
+        alt:
+          typeof row.alt === "string" && row.alt.trim()
+            ? row.alt.trim()
+            : null,
+      });
+    }
+  }
+
+  return cafeRows.map((row) =>
+    mapCafe(row, grouped.get(row.id), coverPhotos.get(row.id)),
+  );
 }
 
 async function loadPublishedCafesCached(): Promise<Cafe[]> {
